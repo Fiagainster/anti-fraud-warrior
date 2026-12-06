@@ -1015,6 +1015,61 @@ def test_r1_ui(zs: str) -> None:
               ("反诈大师", "反诈精英", "反诈中坚", "反诈学员", "反诈小白")))
 
 
+def test_r2_ui(zs: str) -> None:
+    """R2：无线电、成就、档案图鉴的接线与数据完整性。"""
+    print("\n== R2 界面：无线电 / 成就 / 图鉴 ==")
+    cvar = strip_comments(read(GAME / "cvarinfo" / "CVARINFO"))
+    radio = strip_comments(read(ZSCRIPT / "fz_radio.zs"))
+    ach = strip_comments(read(ZSCRIPT / "fz_achievements.zs"))
+    gal = strip_comments(read(ZSCRIPT / "fz_gallery.zs"))
+    hud = strip_comments(read(ZSCRIPT / "fz_hud.zs"))
+    menudef = strip_comments(read(GAME / "menudef" / "menudef.txt"))
+    mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
+    snd = read(GAME / "sndinfo" / "SNDINFO")
+    build = read(ROOT / "tools" / "build.py")
+
+    for name in ("fz_ach_flags", "fz_ach_kills", "fz_ach_wrongs",
+                 "fz_ach_first", "fz_gal_flags", "fz_gal_flags2"):
+        check("CVARINFO 声明 %s" % name, name in cvar)
+    check("build.py 打包 CVARINFO", '"CVARINFO"' in build)
+
+    # 无线电：台词、TTS 文件、SNDINFO、处理器
+    body = radio[radio.index("static String Text(int id)"):]
+    lines = re.findall(r'case\s+(\d+)\s*:\s*return\s*"([^"]+)"\s*;', body)
+    check("无线电至少 40 条台词", len(lines) >= 40, "实测 %d" % len(lines))
+    missing_wav = []
+    missing_snd = []
+    no_limit = []
+    for rid, _text in lines:
+        if not (GAME / "sounds" / "radio" / ("FZRADIO_%s.wav" % rid)).exists():
+            missing_wav.append(rid)
+        if ("$sound fz/radio/%s " % rid) not in snd:
+            missing_snd.append(rid)
+        if ("$limit fz/radio/%s " % rid) not in snd:
+            no_limit.append(rid)
+    check("每条台词都有 TTS 占位 WAV", not missing_wav, ",".join(missing_wav[:4]))
+    check("SNDINFO 登记了每条无线电", not missing_snd, ",".join(missing_snd[:4]))
+    check("无线电都有 $limit 1", not no_limit, ",".join(no_limit[:4]))
+    check("MAPINFO 注册 FZRadioHandler", "FZRadioHandler" in mapinfo)
+    check("HUD 绘制无线电", "DrawRadio()" in hud)
+    check("HUD 绘制成就弹窗", "DrawAchievementPopup()" in hud)
+    check("FZBriefingActor 不再推中间简报",
+          "FZMsgItemBase.Push(players[i].mo, id, 340)" not in zs)
+
+    # 成就
+    check("成就总数 20", re.search(r"static int Count\(\) \{ return 20; \}", ach) is not None)
+    check("成就弹窗是滑入/滑出", "age < 12" in hud and "bestLife < 12" in hud)
+    check("成就队列在 FZPlayEvents", "QueueAch" in zs and "TickAchQueue" in zs)
+
+    # 档案 / 图鉴
+    check("主菜单有行动档案", 'PatchItem "M_EPISOD", "a", "FZArchiveMenu"' in menudef)
+    check("档案菜单有图鉴/成就/简报", "FZArchiveMenu" in menudef
+          and "fz_gallery" in menudef and "fz_achievements" in menudef)
+    check("图鉴四页签", all(t in gal for t in ("人物", "妖魔", "装备", "骗术")))
+    check("图鉴有解锁位掩码读取", "fz_gal_flags" in gal and "fz_gal_flags2" in gal)
+    check("FZGlobal 接住图鉴/成就", "fz_gallery" in zs and "fz_achievements" in zs)
+
+
 def main() -> int:
     chapters = gen_maps.CHAPTERS
     doomed, chain = mapinfo()
@@ -1040,6 +1095,7 @@ def main() -> int:
     test_textures(chapters)
     test_voice(zs)
     test_r1_ui(zs)
+    test_r2_ui(zs)
 
     print()
     if FAILS:

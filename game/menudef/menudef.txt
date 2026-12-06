@@ -38,6 +38,9 @@ LISTMENU "MainMenu"
 			PatchItem "M_LOADG", "l", "LoadGameMenu", 0
 			PatchItem "M_SAVEG", "s", "SaveGameMenu", 0
 		}
+		// PatchItem 只认引擎已有的 patch 名；新造 M_ARCHIVE 会报 Unknown texture。
+		// 复用未使用的 M_EPISOD，图由 gen_menu_patches.py 覆盖成「行动档案」。
+		PatchItem "M_EPISOD", "a", "FZArchiveMenu"
 		ifOption(ReadThis)
 		{
 			PatchItem "M_RDTHIS", "r", "ReadThisMenu", 0
@@ -100,4 +103,13 @@ OptionValue "FZBlur"
 	-1, "自动"
 	0, "关"
 	1, "开"
+}
+
+// 行动档案：图鉴 / 成就 / 开场说明回看。
+OptionMenu "FZArchiveMenu"
+{
+	Title "行动档案"
+	Command "图鉴", "interfaceevent fz_gallery"
+	Command "成就", "interfaceevent fz_achievements"
+	Command "行动简报（开场说明）", "interfaceevent fz_intro"
 }

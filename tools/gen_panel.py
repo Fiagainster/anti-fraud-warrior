@@ -18,6 +18,7 @@ def main() -> None:
     img.save(OUT)
     bkpt = Image.new("RGBA", (8, 8), (6, 10, 14, 255))
     bkpt.save(OUT_BKPT)
+
     print(f"saved {OUT} (320x48) + {OUT_BKPT}")
 
 

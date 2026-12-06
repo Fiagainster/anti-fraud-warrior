@@ -1,0 +1,514 @@
+// 反诈战士 · 图鉴
+//
+// 四个页签：人物 / 妖魔 / 装备 / 骗术。条目数据集中在本文件的
+// FZGalleryData 里（纯函数，改内容不改菜单）；解锁状态走 CVARINFO 的两个
+// 位掩码，和成就一样写进 fz-settings.cfg。
+//
+// R2 先填现有的 6 种怪、2 把武器 + 常见道具、3 个主谋与 6 道题；
+// 第四章的新怪/新武器/APP 先留条目（锁着），R5 再接解锁条件。
+
+class FZGalleryData
+{
+	static int TabCount() { return 4; }
+
+	static String TabName(int tab)
+	{
+		switch (tab)
+		{
+			case 0: return "人物";
+			case 1: return "妖魔";
+			case 2: return "装备";
+			case 3: return "骗术";
+		}
+		return "";
+	}
+
+	static int Count(int tab)
+	{
+		switch (tab)
+		{
+			case 0: return 5;
+			case 1: return 6;
+			case 2: return 15;
+			case 3: return 6;
+		}
+		return 0;
+	}
+
+	static String Name(int tab, int idx)
+	{
+		if (tab == 0)
+		{
+			switch (idx)
+			{
+				case 0: return "反诈战士";
+				case 1: return "周队";
+				case 2: return "群主「闪电哥」";
+				case 3: return "黑市商人「暗影」";
+				case 4: return "影子会长";
+			}
+		}
+		else if (tab == 1)
+		{
+			switch (idx)
+			{
+				case 0: return "刷手";
+				case 1: return "跑分马仔";
+				case 2: return "黄牛";
+				case 3: return "黑市掮客";
+				case 4: return "假警察";
+				case 5: return "影子会长";
+			}
+		}
+		else if (tab == 2)
+		{
+			switch (idx)
+			{
+				case 0: return "证据链手枪";
+				case 1: return "反诈喇叭";
+				case 2: return "连环举报（R5）";
+				case 3: return "净网脉冲（R5）";
+				case 4: return "拳头";
+				case 5: return "一盒线索";
+				case 6: return "一盒话术弹";
+				case 7: return "警惕能量";
+				case 8: return "防骗急救包";
+				case 9: return "防骗盾";
+				case 10: return "防骗盾碎片";
+				case 11: return "证据碎片";
+				case 12: return "红卡";
+				case 13: return "主谋证据";
+				case 14: return "国家反诈中心 APP（R5）";
+			}
+		}
+		else if (tab == 3)
+		{
+			int gid = GateId(idx);
+			return FZGateData.Get(gid).title;
+		}
+		return "???";
+	}
+
+	static String Desc(int tab, int idx)
+	{
+		if (tab == 0)
+		{
+			switch (idx)
+			{
+				case 0: return "净网特勤队最年轻的见习探员。";
+				case 1: return "52 岁，刑警转反诈十二年，话少、准。";
+				case 2: return "刷单群主，用「垫付返利」养熟再宰。";
+				case 3: return "黑市商人，专做脱离平台的私下交易。";
+				case 4: return "三个主谋背后出钱的人，从不直接打电话。";
+			}
+		}
+		else if (tab == 1)
+		{
+			switch (idx)
+			{
+				case 0: return "群里的业务员，抱着手机群发刷单广告。";
+				case 1: return "跑分链条上的马仔，负责收卡、走流水。";
+				case 2: return "倒卖账号与皮肤的二道贩子。";
+				case 3: return "黑市中间人，只做近身冲撞式的强买强卖。";
+				case 4: return "穿制服的假警察，用恐吓替代执法。";
+				case 5: return "本章主谋，站在骗术链条的最里面。";
+			}
+		}
+		else if (tab == 2)
+		{
+			switch (idx)
+			{
+				case 0: return "用线索弹点射，弹药多、适合中距离。";
+				case 1: return "话术弹，近距离一枪能放倒一片。";
+				case 2: return "连发线索弹，R5 随第三章后半解锁。";
+				case 3: return "净网能量脉冲，R5 随第四章解锁。";
+				case 4: return "没有子弹时的「事实核查」，近身才有效。";
+				case 5: return "手枪弹药，拾取 +20。";
+				case 6: return "霰弹弹药，拾取 +8。";
+				case 7: return "恢复警惕值的小罐能量。";
+				case 8: return "防骗急救包，警惕值回满。";
+				case 9: return "吸收话术伤害的护甲。";
+				case 10: return "防骗盾碎片，拾取 +1。";
+				case 11: return "聊天记录、资金流水、话术剧本的碎片。";
+				case 12: return "证据链完整后发放，审判门的钥匙。";
+				case 13: return "主谋伏法后掉落，结案凭证。";
+				case 14: return "警惕值上限 +50，R5 每章隐藏区 1 个。";
+			}
+		}
+		else if (tab == 3)
+		{
+			switch (idx)
+			{
+				case 0: return "垫付 299 抢大单：刷单本身违法，没有安全的小单。";
+				case 1: return "共享屏幕「指导返款」：短信验证码会直接跳给对方。";
+				case 2: return "加微信直转：脱离平台就失去一切保障。";
+				case 3: return "钓鱼链接要账号密码：任何账号密码都不能给。";
+				case 4: return "安全账户：公检法没有这种账户，转账就是被骗。";
+				case 5: return "协查 APP + 保密：真警察不会电话办案，更不会让你瞒家人。";
+			}
+		}
+		return "";
+	}
+
+	static String Reality(int tab, int idx)
+	{
+		if (tab == 1)
+		{
+			switch (idx)
+			{
+				case 0: return "现实对应：刷单返利类发案率最高。";
+				case 1: return "现实对应：跑分洗钱，涉嫌帮信罪。";
+				case 2: return "现实对应：账号、皮肤私下交易诈骗。";
+				case 3: return "现实对应：黑市中间人抽成后失联。";
+				case 4: return "现实对应：冒充公检法，最容易被恐吓的一类。";
+				case 5: return "现实对应：诈骗集团的金主/盘总。";
+			}
+		}
+		if (tab == 2 && idx >= 9 && idx <= 13)
+			return "现实对应：反诈取证里的物证与凭证。";
+		if (tab == 3)
+			return "记住 96110：接到可疑电话，先挂断再核实。";
+		return "";
+	}
+
+	static String Sprite(int tab, int idx)
+	{
+		if (tab == 0)
+		{
+			switch (idx)
+			{
+				case 0: return "FZINTRO2";
+				case 1: return "FZPORT";
+				case 2: return "FZCHA0";
+				case 3: return "FZCHA0";
+				case 4: return "FZCHA0";
+			}
+		}
+		else if (tab == 1)
+		{
+			switch (idx)
+			{
+				case 0: return "FZFRA0";
+				case 1: return "FZRNA0";
+				case 2: return "FZSCA0";
+				case 3: return "FZBKA0";
+				case 4: return "FZCPA0";
+				case 5: return "FZCHA0";
+			}
+		}
+		else if (tab == 2)
+		{
+			switch (idx)
+			{
+				case 0: return "PISTA0";
+				case 1: return "SHOTA0";
+				case 2: return "PISTA0";
+				case 3: return "SHOTA0";
+				case 4: return "";
+				case 5: return "CLIPA0";
+				case 6: return "SHELA0";
+				case 7: return "STIMA0";
+				case 8: return "MEDIA0";
+				case 9: return "ARM1A0";
+				case 10: return "BONUA0";
+				case 11: return "FZEVA0";
+				case 12: return "BKEYA0";
+				case 13: return "FZPFA0";
+				case 14: return "";
+			}
+		}
+		else if (tab == 3)
+			return "FZGTA0";
+		return "";
+	}
+
+	static int GateId(int idx)
+	{
+		switch (idx)
+		{
+			case 0: return 11;
+			case 1: return 12;
+			case 2: return 21;
+			case 3: return 22;
+			case 4: return 31;
+			case 5: return 32;
+		}
+		return 11;
+	}
+
+	static int GateIndex(int gid)
+	{
+		switch (gid)
+		{
+			case 11: return 0;
+			case 12: return 1;
+			case 21: return 2;
+			case 22: return 3;
+			case 31: return 4;
+			case 32: return 5;
+		}
+		return -1;
+	}
+}
+
+class FZGallery : Object play
+{
+	static clearscope CVar Cv(String name) { return CVar.FindCVar(name); }
+
+	static clearscope int Flags()
+	{
+		CVar c = Cv("fz_gal_flags");
+		return c == null ? 0 : c.GetInt();
+	}
+
+	static clearscope int Flags2()
+	{
+		CVar c = Cv("fz_gal_flags2");
+		return c == null ? 0 : c.GetInt();
+	}
+
+	// 人物 0/1（主角、周队）开局即 unlocked；其余按位。
+	static clearscope bool Has(int tab, int idx)
+	{
+		if (tab == 0)
+		{
+			if (idx <= 1) return true;
+			return (Flags2() & (1 << idx)) != 0;
+		}
+		if (tab == 1)
+			return (Flags() & (1 << idx)) != 0;
+		if (tab == 2)
+			return (Flags() & (1 << (6 + idx))) != 0;
+		if (tab == 3)
+			return (Flags2() & (1 << (5 + idx))) != 0;
+		return false;
+	}
+
+	static void SetFlag(int bit)
+	{
+		if (bit < 0 || bit >= 32) return;
+		CVar c = Cv("fz_gal_flags");
+		if (c != null) c.SetInt(Flags() | (1 << bit));
+	}
+
+	static void SetFlag2(int bit)
+	{
+		if (bit < 0 || bit >= 32) return;
+		CVar c = Cv("fz_gal_flags2");
+		if (c != null) c.SetInt(Flags2() | (1 << bit));
+	}
+
+	static void CheckAll(Actor pl)
+	{
+		if ((Flags() & 0x1FFFFF) == 0x1FFFFF) FZAch.Unlock(pl, 16);
+	}
+
+	static void UnlockMonster(Actor pl, name cls)
+	{
+		int bit = -1;
+		if (cls == 'FZShill') bit = 0;
+		else if (cls == 'FZRunner') bit = 1;
+		else if (cls == 'FZScalper') bit = 2;
+		else if (cls == 'FZBroker') bit = 3;
+		else if (cls == 'FZFakeCop') bit = 4;
+		else if (cls == 'FZChairman' || cls == 'BaronOfHell') bit = 5;
+		if (bit < 0) return;
+		SetFlag(bit);
+		if (bit == 5) SetFlag2(4);
+		CheckAll(pl);
+	}
+
+	static void UnlockQuestion(Actor pl, int gid)
+	{
+		int idx = FZGalleryData.GateIndex(gid);
+		if (idx < 0) return;
+		SetFlag2(5 + idx);
+	}
+
+	static void UnlockChar(int ch)
+	{
+		// ch 1..3 -> 闪电哥 / 暗影 / 影子会长
+		if (ch >= 1 && ch <= 3) SetFlag2(1 + ch);
+	}
+
+	// 每 35 tics 扫一次玩家背包，把当前持有的武器/道具点亮。
+	static void Scan(Actor pl)
+	{
+		if (pl == null || pl.player == null) return;
+		if (pl.CountInv("FZPistol") > 0 || pl.CountInv("Pistol") > 0) SetFlag(6);
+		if (pl.CountInv("FZShotgun") > 0 || pl.CountInv("Shotgun") > 0) SetFlag(7);
+		if (pl.CountInv("Fist") > 0) SetFlag(10);
+		if (pl.CountInv("FZClip") > 0 || pl.CountInv("Clip") > 0) SetFlag(11);
+		if (pl.CountInv("FZShell") > 0 || pl.CountInv("Shell") > 0) SetFlag(12);
+		if (pl.CountInv("FZStimpack") > 0 || pl.CountInv("Stimpack") > 0) SetFlag(13);
+		if (pl.CountInv("FZMedikit") > 0 || pl.CountInv("Medikit") > 0) SetFlag(14);
+		if (pl.CountInv("FZGreenArmor") > 0 || pl.CountInv("GreenArmor") > 0) SetFlag(15);
+		if (pl.CountInv("FZArmorBonus") > 0 || pl.CountInv("ArmorBonus") > 0) SetFlag(16);
+		if (pl.CountInv("FZEvidence") > 0) SetFlag(17);
+		if (pl.CountInv("RedCard") > 0 || pl.CountInv("FZRedCard") > 0) SetFlag(18);
+		if (pl.CountInv("FZStage3") > 0) SetFlag(19);
+		CheckAll(pl);
+	}
+}
+
+class FZGalleryMenu : Menu
+{
+	int mTab;
+	int mSel;
+	Font mFont;
+	Font mGold;
+	Font mGray;
+	Font mGreen;
+	Font mRed;
+
+	private int VH()
+	{
+		int sw = int(screen.GetWidth());
+		int sh = int(screen.GetHeight());
+		if (sw <= 0 || sh <= 0) return 225;
+		int vh = int(400 * double(sh) / double(sw));
+		if (vh < 200) vh = 200;
+		if (vh > 330) vh = 330;
+		return vh;
+	}
+
+	private void VT(Font f, double x, double y, String s, double scale = 1.0)
+	{
+		int vh = VH();
+		screen.DrawText(f, Font.CR_UNTRANSLATED, x, y, s,
+			DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
+			DTA_ScaleX, scale, DTA_ScaleY, scale);
+	}
+
+	static void Open()
+	{
+		let m = new("FZGalleryMenu");
+		m.Init(Menu.GetCurrentMenu());
+		m.Setup();
+		m.ActivateMenu();
+	}
+
+	private void Setup()
+	{
+		mTab = 0;
+		mSel = 0;
+		mFont = "fzfont";
+		mGold = "fzfont_gold";
+		mGray = "fzfont_gray";
+		mGreen = "fzfont_green";
+		mRed = "fzfont_red";
+	}
+
+	private void DrawTabs()
+	{
+		int x = 24;
+		for (int i = 0; i < FZGalleryData.TabCount(); i++)
+		{
+			String t = FZGalleryData.TabName(i);
+			Font f = (i == mTab) ? mGold : mGray;
+			VT(f, x, 42, t, 1.0);
+			x += 64;
+		}
+	}
+
+	private void DrawEntry()
+	{
+		int n = FZGalleryData.Count(mTab);
+		if (mSel < 0 || mSel >= n) return;
+		bool got = FZGallery.Has(mTab, mSel);
+		int vh = VH();
+
+		// list (left)
+		int y = 86;
+		int first = max(0, mSel - 5);
+		for (int i = first; i < n && i < first + 8; i++)
+		{
+			bool ok = FZGallery.Has(mTab, i);
+			String nm = ok ? FZGalleryData.Name(mTab, i) : "？？？";
+			Font f = (i == mSel) ? mGreen : (ok ? mFont : mGray);
+			VT(f, 24, y, nm, 1.0);
+			y += 16;
+		}
+
+		// detail (right)
+		double dx = 190;
+		if (got)
+		{
+			String sp = FZGalleryData.Sprite(mTab, mSel);
+			TextureID tex = TexMan.CheckForTexture(sp, TexMan.Type_Any);
+			if (tex.IsValid())
+				screen.DrawTexture(tex, true, dx, 82,
+					DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
+					DTA_DestWidth, 64, DTA_DestHeight, 64);
+			else
+				screen.Dim(0xff10202c, 0.9, dx * (screen.GetWidth() / 400.0),
+					82 * (screen.GetHeight() / double(vh)), 64, 64);
+			VT(mGold, dx + 72, 82, FZGalleryData.Name(mTab, mSel), 1.0);
+			let dl = mFont.BreakLines(FZGalleryData.Desc(mTab, mSel), 128);
+			double yy = 102;
+			for (int i = 0; i < min(dl.Count(), 2); i++)
+			{
+				VT(mFont, dx + 72, yy, dl.StringAt(i), 1.0);
+				yy += 15;
+			}
+			String r = FZGalleryData.Reality(mTab, mSel);
+			if (r != "")
+			{
+				let rl = mFont.BreakLines(r, 128);
+				for (int i = 0; i < min(rl.Count(), 2); i++)
+				{
+					VT(mGray, dx + 72, yy, rl.StringAt(i), 1.0);
+					yy += 15;
+				}
+			}
+		}
+		else
+		{
+			VT(mGray, dx, 86, "？？？", 2.0);
+			VT(mRed, dx, 116, "尚未解锁", 1.0);
+			VT(mGray, dx, 134, "在游戏里首次遭遇/拾取后出现。", 1.0);
+		}
+	}
+
+	override void Drawer()
+	{
+		int vh = VH();
+		screen.Dim(0, 0.9, 0, 0, screen.GetWidth(), screen.GetHeight());
+		VT(mGold, 24, 4, "图鉴", 2.0);
+		DrawTabs();
+		screen.Dim(0xff2a4050, 0.5, 24 * (screen.GetWidth() / 400.0),
+			76 * (screen.GetHeight() / double(vh)),
+			352 * (screen.GetWidth() / 400.0), 1);
+		DrawEntry();
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		switch (mkey)
+		{
+			case MKEY_Left:
+				mTab = (mTab + FZGalleryData.TabCount() - 1) % FZGalleryData.TabCount();
+				mSel = 0;
+				MenuSound("menu/cursor");
+				return true;
+			case MKEY_Right:
+				mTab = (mTab + 1) % FZGalleryData.TabCount();
+				mSel = 0;
+				MenuSound("menu/cursor");
+				return true;
+			case MKEY_Up:
+				if (mSel > 0) mSel--;
+				MenuSound("menu/cursor");
+				return true;
+			case MKEY_Down:
+				if (mSel + 1 < FZGalleryData.Count(mTab)) mSel++;
+				MenuSound("menu/cursor");
+				return true;
+			case MKEY_Back:
+				MenuSound("menu/backup");
+				Close();
+				return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+}

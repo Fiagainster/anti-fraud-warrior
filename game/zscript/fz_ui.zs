@@ -274,5 +274,28 @@ class FZGlobal : StaticEventHandler
 			let cur = FZIntroMenu(Menu.GetCurrentMenu());
 			if (cur == null) FZIntroMenu.Open(true);
 		}
+		else if (e.Name == 'fz_gallery')
+		{
+			FZGalleryMenu.Open();
+		}
+		else if (e.Name == 'fz_achievements')
+		{
+			FZAchMenu.Open();
+		}
+	}
+
+	// R 重播无线电。这里只负责发网络事件；真正播放在 play 侧的
+	// FZRadioHandler.NetworkProcess。没有绑定 R 也不会和武器冲突。
+	override bool InputProcess(InputEvent e)
+	{
+		if (e.type == InputEvent.Type_KeyDown && e.KeyScan == 0x13)
+		{
+			if (Menu.GetCurrentMenu() == null)
+			{
+				EventHandler.SendNetworkEvent('FZRadioReplay', 0, 0);
+				return true;
+			}
+		}
+		return false;
 	}
 }

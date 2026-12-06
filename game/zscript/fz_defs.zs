@@ -224,6 +224,7 @@ class FZEvidenceChain : Object play
 			return;
 		}
 		pl.GiveInventory("RedCard", 1);
+		FZRadioHandler.SayGlobal(1401, 1);
 		FZMsgItemBase.Push(pl, 904, 320);
 	}
 
@@ -244,6 +245,7 @@ class FZEvidenceChain : Object play
 class FZGateTerminal : Inventory abstract
 {
 	bool done;
+	bool mSaidApproach;
 	// Per-terminal cooldown in tics. The player-level FZGateCool token is a
 	// one-shot (the next touch eats it), which is useless while the player
 	// stands inside the terminal: the very next tic opens the menu again.
@@ -309,6 +311,11 @@ class FZGateTerminal : Inventory abstract
 		{
 			toucher.TakeInventory("FZGateCool", 1);
 			return false;
+		}
+		if (!mSaidApproach)
+		{
+			mSaidApproach = true;
+			FZRadioHandler.SayGlobal(FZRadioData.Approach(GateId()), 1);
 		}
 
 		let lock = FZGateLock(Actor.Spawn("FZGateLock"));
@@ -392,6 +399,7 @@ class FZMasterProof : Inventory
 	{
 		if (toucher == null || toucher.player == null) return false;
 		toucher.GiveInventory("FZStage3", 1);
+		FZRadioHandler.SayGlobal(1402, 1);
 		FZMsgItemBase.Push(toucher, 903, 260);
 		GoAwayAndDie();
 		return true;
@@ -426,18 +434,10 @@ class FZBriefingActor : Actor
 	override void Tick()
 	{
 		Super.Tick();
+		// R2 起开场引导由无线电（周队）承担，中间不再刷三条简报横幅。
+		// 物件保留：地图生成与 FZBOT: spawns brief=1 的探针仍要能看见它。
 		if (--mTimer > 0) return;
-		int id = NextBriefId();
-		if (id <= 0)
-		{
-			Destroy();
-			return;
-		}
-		for (int i = 0; i < MAXPLAYERS; i++)
-		{
-			if (playeringame[i] && players[i].mo != null) FZMsgItemBase.Push(players[i].mo, id, 340);
-		}
-		mTimer = 300;
+		Destroy();
 	}
 
 	private int NextBriefId()

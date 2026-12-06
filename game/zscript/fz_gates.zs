@@ -368,6 +368,11 @@ class FZPlayEvents : EventHandler
 	int StEvAtExit;
 	bool StBossDown;
 	String StLastMap;
+	int mScanTicks;
+	// 成就弹窗队列：每 3 秒放一个，避免章节结案时一次弹三四个互相覆盖。
+	int AchQ[16];
+	int AchN;
+	int AchDelay;
 
 	// 每次进图调用。同一张图重开（阵亡后重来）只清快照，保留答题记录
 	// 和阵亡数：死了重来分数不该回到满分，错题也该留在复盘里。换图才
@@ -613,6 +618,7 @@ class FZPlayEvents : EventHandler
 		let pl = players[pnum].mo;
 		if (pl == null) return;
 		pl.GiveInventory("FZIntroSeen", 1);
+		FZAch.OnIntroDone(pl);
 	}
 
 	private void GateChoice(int pnum, int gid, int choice)
@@ -638,10 +644,12 @@ class FZPlayEvents : EventHandler
 
 		if (choice == GateCorrect(gid))
 		{
+			FZAch.OnCorrect(pl);
+			FZGallery.UnlockQuestion(pl, gid);
+			FZRadioHandler.SayGlobal(FZRadioData.Correct(gid), 1);
 			pl.A_StartSound("fz/gate_close", CHAN_AUTO);
 			pl.GiveInventory(GateStage(gid), 1);
 			pl.GiveInventory("ArmorBonus", 10); // 防骗盾 +10
-			FZMsgItemBase.Push(pl, GateMsgRight(gid), 300);
 			// 复核而不是加分：证据只由三个证据箱提供（答对不再给证据，
 			// 否则箱子会多出来、捡不起来）。这里补的是"先捡满箱子、后答
 			// 题"的顺序——那种顺序下红卡必须在答题这一刻才发得出来。
@@ -650,10 +658,11 @@ class FZPlayEvents : EventHandler
 		}
 		else
 		{
+			FZAch.OnWrong(pl);
+			FZRadioHandler.SayGlobal(FZRadioData.Wrong(gid), 2);
 			pl.A_StartSound("fz/alarm", CHAN_AUTO);
 			pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');
 			Ambush(pl, gid);
-			FZMsgItemBase.Push(pl, GateMsgWrong(gid), 340);
 		}
 
 		// Per-terminal bookkeeping, both branches: a correct answer retires
@@ -693,6 +702,15 @@ class FZPlayEvents : EventHandler
 		// 怪物已换成自制类（fz_actors.zs 里 FZChairman replaces BaronOfHell），
 		// 类名不再叫 BaronOfHell，所以两个名字都要认；只删掉旧的判断会让
 		// 结局永远不触发。
+		if (e.Thing.bIsMonster && e.Thing.player == null)
+		{
+			Actor p = players[0].mo;
+			if (p != null)
+			{
+				FZAch.OnKill(p);
+				FZGallery.UnlockMonster(p, e.Thing.GetClassName());
+			}
+		}
 		name cls = e.Thing.GetClassName();
 		if (cls != 'BaronOfHell' && cls != 'FZChairman') return;
 		// chapter boss downed: drop the master proof
@@ -758,6 +776,7 @@ class FZPlayEvents : EventHandler
 		if (mo.CountInv("FZStage3") > 0)
 		{
 			Snapshot(mo, 0, 0);   // 已结案，放行
+			FinishChapter(mo);
 			return;
 		}
 		int total, alive;
@@ -767,9 +786,11 @@ class FZPlayEvents : EventHandler
 			// 放行（本章没有 Boss / Boss 已倒）：先把结算页要用的数字定格下来，
 			// 换图之后玩家的物品栏就查不到了。
 			Snapshot(mo, total, alive);
+			FinishChapter(mo);
 			return;
 		}
 		e.ShouldActivate = false;
+		FZRadioHandler.SayGlobal(1403, 1);
 		FZMsgItemBase.Push(mo, 906, 220);
 		mo.A_StartSound("fz/alarm", CHAN_AUTO);
 		// test seam: 只有自动化开了 fz_bot 才打印，正常游玩不刷日志。
@@ -777,6 +798,55 @@ class FZPlayEvents : EventHandler
 		if (dbg != null && dbg.GetInt() == 1)
 			Console.Printf("FZDBG: exit blocked map=%s st3=%d boss=%d/%d",
 				level.mapname, mo.CountInv("FZStage3"), alive, total);
+	}
+
+	// 出口放行一次就把本章的成就结算掉；重复触发由 FZAch 的位掩码去重。
+	private void FinishChapter(Actor mo)
+	{
+		int ch = 0;
+		if (level.mapname == "FZ01") ch = 1;
+		else if (level.mapname == "FZ02") ch = 2;
+		else if (level.mapname == "FZ03") ch = 3;
+		if (ch > 0)
+		{
+			FZAch.OnChapterExit(mo, ch);
+			FZGallery.UnlockChar(ch);
+			FZRadioHandler.SayGlobal(1421, 0);
+		}
+	}
+
+	void QueueAch(int id)
+	{
+		if (AchN >= 16) return;
+		AchQ[AchN++] = id;
+	}
+
+	private void TickAchQueue()
+	{
+		if (AchDelay > 0)
+		{
+			AchDelay--;
+			return;
+		}
+		if (AchN <= 0) return;
+		int id = AchQ[0];
+		for (int i = 0; i < AchN - 1; i++) AchQ[i] = AchQ[i + 1];
+		AchN--;
+		AchDelay = 3 * TICRATE + 10;
+		for (int i = 0; i < MAXPLAYERS; i++)
+			if (playeringame[i] && players[i].mo != null)
+				FZAchPopupBase.Push(players[i].mo, id);
+	}
+
+	override void WorldTick()
+	{
+		TickAchQueue();
+		// 背包扫描不用每 tic 做；一秒一次足够把持有的武器/道具点亮。
+		mScanTicks++;
+		if (mScanTicks % 35 != 0) return;
+		for (int i = 0; i < MAXPLAYERS; i++)
+			if (playeringame[i] && players[i].mo != null)
+				FZGallery.Scan(players[i].mo);
 	}
 
 	override void PlayerDied(PlayerEvent e)

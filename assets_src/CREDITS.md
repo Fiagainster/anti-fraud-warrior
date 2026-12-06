@@ -20,6 +20,8 @@
 | `game/graphics/TITLEPIC.png`、`FZENDPIC.png` | 标题 / 终章图 | 上述插画 + 脚本叠字 | 同左 + `tools/gen_title.py` | CC BY-NC-SA 4.0* | 是 | 中文标题、压暗、降色数由脚本完成 |
 | `art/intro/raw/FZINTRO1..4.png`、`game/graphics/FZINTRO1..4.png` | 开场说明插画 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 2048×1152 底稿；`tools/gen_intro.py` 缩到 320×180、48 色。画面无文字，中文全部由 `fz_ui.zs` 叠字 |
 | `art/recap/raw/FZBKGRD.png`、`game/graphics/FZBKGRD1..3.png` | 章末卷宗底图 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 案件卷宗桌面；`tools/gen_recap_bg.py` 缩到 1280×720，按三章强调色各染一版。文字全部由 `fz_recap.zs` 叠字 |
+| `art/portrait/raw/FZPORTRAIT.png`、`game/graphics/FZPORT.png` | 周队头像 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 48×48、28 色像素头像；`tools/gen_portrait.py` 裁切/降采样/量化 |
+| `game/sounds/radio/FZRADIO_*.wav`、`SNDINFO` 无线电段 | 无线电 TTS 占位 | 系统语音合成 | Microsoft Huihui / Windows SAPI / 2026-12-06 | 仅开发占位，真人录音后同名替换 | 否 | `tools/gen_radio_voice.py` 解析台词生成；16 kHz 单声道 |
 | `game/graphics/FZCRED1.png`、`FZCRED2.png`、`FZCASTBG.png` | 轮播页 / 巡礼底图 | 自制（纯脚本绘制） | 本项目 | CC BY-NC-SA 4.0* | 无 | `tools/gen_title.py` 生成，无 AI 插画 |
 | `game/graphics/FZSELECT.png` | 难度菜单光标 | 自制（纯脚本绘制） | 本项目 | CC BY-NC-SA 4.0* | 无 | `tools/gen_menu_cursor.py` 画放大镜，16×16 放大 2 倍 |
 | `docs/剧情.md` 等 | 文案 | 自制 | 本项目 | CC BY-NC-SA 4.0* | 无 | 发布前需宣传口径审校 |
@@ -35,6 +37,14 @@
 | 提示词摘要 | 封面（第二版，采用）："像素风厚涂，深蓝黑数据空间，反诈特勤队队员背影（深色战术制服、反光条、臂章），面对一整面悬浮聊天窗口墙——刷单群/红包/转账/二维码的抽象图形，部分窗口伸出黑色的手与剪影，地面发光网格与数据碎片，冷蓝主调、青绿与品红点缀，上方留白给标题，不要文字/logo"；终章（第二版）："数据空间崩塌，聊天窗口碎裂成像素，六道妖魔剪影消散，三枚证据碎片聚拢，深蓝过渡到破晓青，上下留暗部给文字" |
 | 人工修改 | 裁切为 16:9、左上/底部压暗、降色数到 56 色保住像素块面；中文标题、章节名、"按 ENTER"、96110、操作提示全部由 `tools/gen_title.py` 用 Fusion Pixel 字体叠加，未使用模型生成文字 |
 
+### 周队头像的 AI 登记
+
+| 项 | 内容 |
+|---|---|
+| 模型 / 工具 | 火山方舟 Ark，Seedream 5.0 Pro（`doubao-seedream-5-0-pro-260628`），1024×1024 |
+| 日期 | 2026-12-06 |
+| 提示词摘要 | "像素画，16-bit 游戏头像，48x48 像素风格，扁平色块、清晰像素颗粒、有限 16 色调色板；52 岁中国男性刑警，短发、鬓角微白，深蓝黑战术夹克、反光条、悬臂麦克风耳机，正面半身，深蓝黑背景，不要文字" |
+| 人工修改 | 居中裁切、缩到 48×48、量化到 28 色（不抖动）；HUD 以 34×34 绘制，保持像素块面 |
 ### 章末卷宗底图的 AI 登记
 
 | 项 | 内容 |

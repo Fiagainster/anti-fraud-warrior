@@ -173,7 +173,10 @@ class FZStatusBar : BaseStatusBar
 		let lines = f.BreakLines(text, 300);
 		int h = f.GetHeight() + 3;
 		int boxh = lines.Count() * h + 10;
-		int top = 152 - boxh - 3;
+		// 周队的无线电固定在底部（96..148）；普通反馈抬到上部，
+		// 两者不抢同一块区域。
+		int top = 92 - boxh;
+		if (top < 4) top = 4;
 
 		DrawImage("FZBKPT", (8, top), DI_ITEM_LEFT_TOP, 0.72, (304, boxh));
 		double y = top + 5;
@@ -183,6 +186,176 @@ class FZStatusBar : BaseStatusBar
 			DrawString(mWhite, lines.StringAt(i), (160 - lw / 2.0, y), 0, Font.CR_UNTRANSLATED);
 			y += h;
 		}
+	}
+
+	// -- top overlays -------------------------------------------------------
+	//
+	// 用 screen.DrawTexture/DrawText + 显式 320x200 虚拟画布，而不是
+	// DrawImage/DrawString：后两者是状态栏画布，顶部会被裁掉（实机截图里
+	// 只有文字、没有面板，就是这里踩的坑）。
+
+	private void OverlayTexture(String name, double x, double y,
+		int w, int h, double alpha = 1.0)
+	{
+		TextureID t = TexMan.CheckForTexture(name, TexMan.Type_Any);
+		if (!t.IsValid()) return;
+		screen.DrawTexture(t, false, x, y,
+			DTA_VirtualWidth, 320, DTA_VirtualHeight, 200,
+			DTA_DestWidth, w, DTA_DestHeight, h,
+			DTA_Alpha, alpha);
+	}
+
+	private void OverlayText(Font f, double x, double y, String s,
+		double scale = 1.0)
+	{
+		screen.DrawText(f, Font.CR_UNTRANSLATED, x, y, s,
+			DTA_VirtualWidth, 320, DTA_VirtualHeight, 200,
+			DTA_ScaleX, scale, DTA_ScaleY, scale);
+	}
+
+	private void OverlayRect(double x, double y, double w, double h,
+		int color, double alpha = 1.0)
+	{
+		// 和 screen.DrawText 的 DTA_VirtualWidth/Height 用同一套 4:3
+		// 适配：按高度缩放并水平居中。之前用整屏拉伸，面板和文字会错位。
+		double sw = double(screen.GetWidth());
+		double sh = double(screen.GetHeight());
+		double s = sw / 320.0;
+		double s2 = sh / 200.0;
+		if (s2 < s) s = s2;
+		double ox = (sw - 320.0 * s) / 2.0;
+		double oy = (sh - 200.0 * s) / 2.0;
+		screen.Dim(color, alpha, ox + x * s, oy + y * s, w * s, h * s);
+	}
+
+	private bool OverlayImage(String name, double x, double y, double w, double h)
+	{
+		TextureID t = TexMan.CheckForTexture(name, TexMan.Type_Any);
+		if (!t.IsValid()) return false;
+		double sw = double(screen.GetWidth());
+		double sh = double(screen.GetHeight());
+		double s = sw / 320.0;
+		double s2 = sh / 200.0;
+		if (s2 < s) s = s2;
+		double ox = (sw - 320.0 * s) / 2.0;
+		double oy = (sh - 200.0 * s) / 2.0;
+		screen.DrawTexture(t, false, ox + x * s, oy + y * s,
+			DTA_DestWidth, int(w * s), DTA_DestHeight, int(h * s));
+		return true;
+	}
+
+	private void DrawRadio()
+	{
+		let h = FZRadioHandler(EventHandler.Find('FZRadioHandler'));
+		if (h == null || !h.Visible()) return;
+		int id = h.Current();
+		String text = FZRadioData.Text(id);
+		if (text == "") return;
+
+		Font gold = "fzfont_gold";
+		Font white = "fzfont";
+		Font gray = "fzfont_gray";
+
+		// 先按正文宽度换行；超过两行就缩字号重排，最坏允许三行。
+		// 这样既不会横向溢出，也不会把第三行裁掉。
+		let lines = white.BreakLines(text, 240);
+		double sc = 1.0;
+		if (lines.Count() > 2)
+		{
+			sc = 0.8;
+			lines = white.BreakLines(text, 280);
+		}
+		if (lines.Count() > 2)
+		{
+			sc = 0.7;
+			lines = white.BreakLines(text, 300);
+		}
+		int n = min(lines.Count(), 3);
+		int lineH = int(16.0 * sc);
+
+		// 面板固定 90..148：两行时宽松，三行时也放得下。
+		OverlayRect(10, 90, 300, 58, 0xff060a11, 0.55);
+		OverlayRect(10, 90, 300, 1, 0xff00c8a0, 0.8);
+		OverlayRect(10, 147, 300, 1, 0xff005a50, 0.8);
+		OverlayRect(10, 90, 1, 58, 0xff0096be, 0.8);
+		OverlayRect(14, 96, 36, 36, 0xff0a1420, 0.7);
+		OverlayRect(14, 96, 36, 1, 0xff0096be, 0.7);
+		OverlayRect(14, 131, 36, 1, 0xff0096be, 0.7);
+		OverlayRect(14, 96, 1, 36, 0xff0096be, 0.7);
+		OverlayRect(49, 96, 1, 36, 0xff0096be, 0.7);
+		if (!OverlayImage("FZPORT", 15, 97, 34, 34))
+		{
+			OverlayRect(22, 102, 10, 10, 0xffc69e7c, 1.0);
+			OverlayRect(22, 100, 10, 3, 0xff222024, 1.0);
+			OverlayRect(18, 114, 20, 7, 0xff162638, 1.0);
+		}
+
+		OverlayText(gold, 54, 92, "周队");
+		OverlayText(gray, 286, 92, "[R]");
+		if ((level.time / 9) % 2 == 0)
+			OverlayRect(297, 93, 4, 4, 0xff33ffcc, 0.9);
+
+		double y = 109;
+		for (int i = 0; i < n; i++)
+		{
+			OverlayText(white, 54, y, lines.StringAt(i), sc);
+			y += lineH;
+		}
+	}
+
+	private void DrawAchievementPopup()
+	{
+		let mo = CPlayer == null ? null : CPlayer.mo;
+		if (mo == null) return;
+
+		int aid = -1;
+		int bestLife = -1;
+		for (let inv = mo.Inv; inv != null; inv = inv.Inv)
+		{
+			let p = FZAchPopupBase(inv);
+			if (p != null && p.Life > bestLife)
+			{
+				bestLife = p.Life;
+				aid = p.AchId;
+			}
+		}
+		if (aid < 0) return;
+
+		int total = 3 * TICRATE;
+		int age = total - bestLife;
+		double x = 170.0;
+		double alpha = 1.0;
+		if (age < 12)
+		{
+			double t = age / 12.0;
+			t = 1.0 - (1.0 - t) * (1.0 - t);
+			x = 320.0 - (320.0 - 170.0) * t;
+			alpha = 0.35 + 0.65 * t;
+		}
+		else if (bestLife < 12)
+		{
+			double t = bestLife / 12.0;
+			x = 170.0 + (320.0 - 170.0) * (1.0 - t);
+			alpha = 0.35 + 0.65 * t;
+		}
+
+		OverlayRect(x, 6, 150, 44, 0xff080a0e, 0.95 * alpha);
+		OverlayRect(x, 6, 4, 44, 0xffdaaa46, alpha);
+		OverlayRect(x, 6, 150, 1, 0xff7a5a28, alpha);
+		OverlayRect(x, 49, 150, 1, 0xff4a3618, alpha);
+		// 抽象奖章：金框 + 深底 + 金点
+		OverlayRect(x + 9, 14, 24, 24, 0xffdaaa46, alpha);
+		OverlayRect(x + 13, 18, 16, 16, 0xff141210, alpha);
+		OverlayRect(x + 19, 24, 4, 4, 0xfff8d678, alpha);
+
+		Font gold = "fzfont_gold";
+		Font white = "fzfont";
+		OverlayText(gold, x + 42, 10, "成就解锁");
+		OverlayText(white, x + 42, 24, FZAchData.Name(aid));
+		// 3 秒进度条：滑入时从 0 长满
+		double pw = 88.0 * min(1.0, age / 60.0);
+		OverlayRect(x + 42, 37, 88, 2, 0xff3a2c16, alpha);
+		OverlayRect(x + 42, 37, pw, 2, 0xfff8d678, alpha);
 	}
 
 	// -- main draw -----------------------------------------------------------
@@ -217,7 +390,9 @@ class FZStatusBar : BaseStatusBar
 		// leaves the panel narrower than the text row (world shows through).
 		BeginStatusBar(true, 320, 200);
 
+		DrawRadio();
 		DrawMessages();
+		DrawAchievementPopup();
 
 		let mo = CPlayer == null ? null : CPlayer.mo;
 		if (mo == null) return;

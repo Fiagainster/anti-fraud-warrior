@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v0.4:
+Layout of dist/fanzha-demo-v0.5:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v0.4"
+NAME = "fanzha-demo-v0.5"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -108,7 +108,7 @@ popd
 exit /b 1
 """
 
-README = """反诈战士 · 三章试玩版 v0.4
+README = """反诈战士 · 三章试玩版 v0.5
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
@@ -150,6 +150,8 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
 三章：刷单深渊 / 装备黑市 / 警服幻影。每章结束是自制的「案件卷宗」
 （评分 / 评级 / 答错复盘），回车进下一章。新游戏第一次进第一章有 4 页开场说明，
 主菜单「设置」含灵敏度、视野、晃屏、音量与一键防晕眩。
+周队会在底部半透明字幕里引导（按 R 重播）；主菜单「行动档案」可翻图鉴、
+20 项成就与行动简报，成就解锁时右上角有滑入弹窗。
 
 提示：游戏内按 F1 可看物品帮助；如遇启动崩溃，删除
 %LOCALAPPDATA%\\doom\\uzdoom\\vulkanpipelinecache 后重试。

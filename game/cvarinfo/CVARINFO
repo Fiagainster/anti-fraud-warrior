@@ -1,0 +1,14 @@
+// 反诈战士 · 存档级进度
+//
+// server CVar 会写进引擎当前使用的配置文件（交付包里是 fz-settings.cfg），
+// 退出游戏后仍然保留；这就是成就/图鉴不需要自定义存档格式的原因。
+// 用位掩码而不是每项一个 CVar：20 个成就塞进一个 int，图鉴分两个 int。
+
+server int fz_ach_flags;
+server int fz_ach_kills;
+server int fz_ach_wrongs;
+server int fz_ach_first;    // bit0..2 = 第 1..3 章两题都首答对
+server int fz_ach_streak;
+server int fz_ach_best;
+server int fz_gal_flags;    // bit0..5 妖魔, 6..10 装备, 11..20 道具
+server int fz_gal_flags2;   // bit0..3 人物, 4..15 骗术

@@ -10,6 +10,7 @@ gameinfo
 	// statusscreen_single 在这个块里不认，写了也不会报错。
 	statscreen_single = "FZRecapScreen"
 	eventhandlers = "FZPlayEvents"
+	eventhandlers = "FZRadioHandler"
 	// 静态处理器：主菜单阶段的菜单命令（fz_intro）由它接
 	addeventhandlers = "FZGlobal"
 	titleMusic = "music/title.ogg"

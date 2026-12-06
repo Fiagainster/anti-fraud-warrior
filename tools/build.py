@@ -94,6 +94,10 @@ def main() -> None:
         # pk3 root and is the *last* GAMEINFO the engine sees (d_main:CheckGameInfo).
         if (GAME / "gameinfo" / "GAMEINFO").exists():
             z.write(GAME / "gameinfo" / "GAMEINFO", "GAMEINFO")
+        # CVARINFO declares the archived server CVars used for achievements
+        # and gallery unlocks (bitmasks, saved in fz-settings.cfg).
+        if (GAME / "cvarinfo" / "CVARINFO").exists():
+            z.write(GAME / "cvarinfo" / "CVARINFO", "CVARINFO")
         # textures/flats/patches are read by the engine as image namespaces,
         # music by MAPINFO's Music field. All four are optional: a checkout
         # with no custom art still builds.
