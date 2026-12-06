@@ -24,6 +24,7 @@
 | `gen_panel.py` | `game/graphics/FZPANEL.png`（HUD 底栏 320×48） |
 | `gen_titlepic.py` | `game/graphics/TITLEPIC.png` |
 | `gen_intermission.py` | `game/graphics/FZBKGRD1-3.png`（章节卷宗背景，预留） |
+| `import_voice.py` | 把配音素材（默认 `配音大赏/`）规整成 `game/sounds/voice/FZ<角色>_<槽位>.wav`：44.1k/单声道、裁头尾静音、压内部长停顿、轻提速、`speechnorm` 拉齐响度；原始素材备份到 `assets_src/voice/`。`--dry-run` 只出报告 |
 
 ## 检查
 

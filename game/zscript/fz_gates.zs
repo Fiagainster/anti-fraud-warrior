@@ -427,6 +427,10 @@ class FZPlayEvents : EventHandler
 		mo.TakeInventory("FZMsg1", 1);
 		mo.TakeInventory("FZMsg2", 1);
 		mo.TakeInventory("FZMsg3", 1);
+		// 语音限频的冷却：不清的话进第二章头几秒一句话都不会有
+		mo.TakeInventory("FZVoiceSightCool", 1);
+		mo.TakeInventory("FZVoicePainCool", 1);
+		mo.TakeInventory("FZVoiceDeathCool", 1);
 	}
 
 	override void WorldLoaded(WorldEvent e)

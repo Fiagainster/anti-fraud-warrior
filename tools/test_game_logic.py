@@ -740,6 +740,148 @@ def test_reachability(chapters):
                   "sector %d has no neighbours" % sec)
 
 
+# ---------------------------------------------------------------- voice --
+
+VOICE_CHARS = {
+    "FZShill": "shill",
+    "FZRunner": "runner",
+    "FZScalper": "scalper",
+    "FZBroker": "broker",
+    "FZFakeCop": "cop",
+    "FZChairman": "chairman",
+}
+VOICE_SLOTS = ("sight", "pain", "death")
+# 这三类数量最多：登场白只播一次（令牌），受击不挂（频率太高）
+VOICE_MANY = {"FZShill", "FZRunner", "FZScalper"}
+
+
+def sndinfo() -> tuple[dict[str, str], dict[str, tuple[int, float | None]]]:
+    src = strip_comments(read(GAME / "sndinfo" / "SNDINFO"))
+    sounds = {m.group(1): m.group(2)
+              for m in re.finditer(r"\$sound\s+(\S+)\s+(\S+)", src)}
+    limits = {}
+    for m in re.finditer(r"\$limit\s+(\S+)\s+(\d+)(?:\s+([\d.]+))?", src):
+        limits[m.group(1)] = (int(m.group(2)),
+                              float(m.group(3)) if m.group(3) else None)
+    return sounds, limits
+
+
+def actor_default(zs: str, cls: str) -> str:
+    m = re.search(r"class\s+%s\s*:[^{]*\{(.*?)\bStates\b" % cls, zs, re.S)
+    return m.group(1) if m else ""
+
+
+def test_voice(zs):
+    print("\n== 敌人语音 ==")
+    sounds, limits = sndinfo()
+
+    # 1) 18 条定义齐全，引用的文件真实存在且格式对
+    voice = {k: v for k, v in sounds.items() if k.startswith("fz/voice/")}
+    check("SNDINFO 定义 18 条敌人语音", len(voice) == 18, "实测 %d" % len(voice))
+    bad_missing = [k for k, v in voice.items() if not (GAME / v).is_file()]
+    check("18 条语音文件都在 game/ 下", not bad_missing, ",".join(bad_missing[:3]))
+
+    import wave
+    bad_fmt = []
+    for k, v in voice.items():
+        f = GAME / v
+        if not f.is_file():
+            continue
+        with wave.open(str(f)) as w:
+            if (w.getnchannels(), w.getframerate(),
+                    w.getsampwidth()) != (1, 44100, 2):
+                bad_fmt.append(k)
+    check("语音统一 44.1k/16-bit/单声道", not bad_fmt, ",".join(bad_fmt[:3]))
+
+    # 2) 六个角色 × 三个槽位都能在 SNDINFO 里找到
+    missing_slot = [f"fz/voice/{c}_{s}" for c in VOICE_CHARS.values()
+                    for s in VOICE_SLOTS if f"fz/voice/{c}_{s}" not in voice]
+    check("六角色三槽位在 SNDINFO 中齐全", not missing_slot, ",".join(missing_slot[:3]))
+
+    # 3) actor 槽位：不能漏回原版叫声，也不能和自定义播音双重播放
+    for cls, ch in VOICE_CHARS.items():
+        body = actor_default(zs, cls)
+        def val(rx, _b=body):
+            m = re.search(rx, _b)
+            return m.group(1) if m else None
+        see = val(r'SeeSound\s+"([^"]*)"')
+        pain = val(r'PainSound\s+"([^"]*)"')
+        dead = val(r'DeathSound\s+"([^"]*)"')
+        if cls in VOICE_MANY:
+            # 数量多的三类：登场白与受击都走闸门，槽位必须留空
+            check("%s 的 SeeSound 留空（走概率闸门）" % cls, see == "",
+                  repr(see))
+            check("%s 的 PainSound 留空（受击不挂）" % cls, pain == "",
+                  repr(pain))
+            check("%s 的 DeathSound 指向自己的语音" % cls,
+                  dead == f"fz/voice/{ch}_death", repr(dead))
+        elif cls in ("FZBroker", "FZFakeCop"):
+            # 数量少：登场白用原生，受击/死亡走闸门，所以后两者留空
+            check("%s 的 SeeSound 指向自己的语音" % cls,
+                  see == f"fz/voice/{ch}_sight", repr(see))
+            check("%s 的 PainSound 留空（走概率闸门）" % cls, pain == "",
+                  repr(pain))
+            check("%s 的 DeathSound 留空（走概率闸门）" % cls, dead == "",
+                  repr(dead))
+        else:  # FZChairman：只有一只，三槽位全走原生
+            check("%s 的 SeeSound 指向自己的语音" % cls,
+                  see == f"fz/voice/{ch}_sight", repr(see))
+            check("%s 的 PainSound 指向自己的语音" % cls,
+                  pain == f"fz/voice/{ch}_pain", repr(pain))
+            check("%s 的 DeathSound 指向自己的语音" % cls,
+                  dead == f"fz/voice/{ch}_death", repr(dead))
+
+    # 4) 限频冷却：类必须在脚本里定义、在换章时清掉
+    for tok in ("FZVoiceSightCool", "FZVoicePainCool", "FZVoiceDeathCool"):
+        check("%s 已定义" % tok, bool(re.search(r"class\s+%s\s*:" % tok, zs)))
+        check("换章清掉 %s" % tok, 'TakeInventory("%s"' % tok in zs)
+    check("闸门是 static 方法（ZScript 没有顶层函数）",
+          bool(re.search(r"static void Sight\(Actor mo, sound snd, int chance\)", zs)))
+    check("冷却有倒计时销毁", "Life--" in zs and "Destroy();" in zs)
+
+    # 5) 数量多的三类：See 首帧走闸门；Death / XDeath 都不能再调原版播音
+    #    A_XScream 播的是 IWAD 的 misc/gibbed，跟 DeathSound 无关——
+    #    被打碎时会漏回原版响声，所以 XDeath 也必须换成 A_DeathVoice。
+    for cls in sorted(VOICE_MANY):
+        body = re.search(r"class\s+%s\s*:[^{]*\{(.*?)\n\}" % cls, zs, re.S)
+        src = body.group(1) if body else ""
+        check("%s 的 See 首帧调用 A_SightVoice" % cls,
+              bool(re.search(r"See:\s*\n\s*\w+ \w+ 1 A_SightVoice;", src)))
+        check("%s 的 SeeSound/PainSound 都留空" % cls,
+              len(re.findall(r'(?:See|Pain)Sound "";', src)) >= 2)
+        check("%s 的 Death/XDeath 都换成 A_DeathVoice" % cls,
+              src.count("A_DeathVoice") >= 2 and "A_XScream" not in src,
+              "A_DeathVoice x%d" % src.count("A_DeathVoice"))
+
+    # 6) 少数三类：受击/死亡也必须走闸门，不允许每次必响
+    for cls in ("FZBroker", "FZFakeCop"):
+        body = re.search(r"class\s+%s\s*:[^{]*\{(.*?)\n\}" % cls, zs, re.S)
+        src = body.group(1) if body else ""
+        check("%s 的 Pain 走 A_PainVoice" % cls, "A_PainVoice" in src)
+        check("%s 的 Death 走 A_DeathVoice" % cls, "A_DeathVoice" in src)
+        check("%s 的 PainSound/DeathSound 留空（避免双重播放）" % cls,
+              len(re.findall(r'(?:Pain|Death)Sound "";', src)) >= 2)
+
+    # 7) Boss 例外：只有一只，保持原生每次都响
+    boss = re.search(r"class\s+FZChairman\s*:[^{]*\{(.*?)\n\}", zs, re.S)
+    bsrc = boss.group(1) if boss else ""
+    check("FZChairman 保留原生 A_Scream/A_Pain（Boss 每次都该响）",
+          "A_Scream" in bsrc and "A_Pain" in bsrc)
+
+
+    # 8) 挂载了的声音必须有并发上限，且不允许无限叠
+    mounted = set()
+    for cls, ch in VOICE_CHARS.items():
+        body = actor_default(zs, cls)
+        for snd in re.findall(r'(?:See|Pain|Death)Sound\s+"(fz/voice/[^"]+)"', body):
+            mounted.add(snd)
+    no_limit = sorted(m for m in mounted if m not in limits)
+    check("挂载的语音都设了 $limit", not no_limit, ",".join(no_limit[:3]))
+    too_loose = sorted(m for m in mounted
+                       if m in limits and limits[m][0] > 1)
+    check("挂载的语音并发上限 ≤ 1", not too_loose, ",".join(too_loose[:3]))
+
+
 def test_map_chain(chapters, chain, doomed):
     print("\n== 章节链与注册表 ==")
     names = [ch["name"] for ch in chapters]
@@ -829,6 +971,7 @@ def main() -> int:
     test_headroom(chapters)
     test_reachability(chapters)
     test_textures(chapters)
+    test_voice(zs)
 
     print()
     if FAILS:

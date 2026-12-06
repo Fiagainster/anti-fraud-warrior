@@ -38,6 +38,84 @@ class FZGateCool : Inventory
 	Default { Inventory.MaxAmount 1; }
 }
 
+// 语音限频。挂在玩家身上，Life 走完自毁。
+// 只有"每次必响"和"整局一次"两档都不像活人：前者一房间十只怪一起喊，
+// 后者一整局只听见一句。概率 + 冷却（见 fz_actors.zs 的 A_VoiceOn*）才像
+// 有人在说话——听得到，但不吵。
+class FZVoiceCoolBase : Inventory abstract
+{
+	int Life;
+
+	Default
+	{
+		Inventory.MaxAmount 1;
+		Height 0;
+		Radius 0;
+		RenderStyle "None";
+		+INVENTORY.UNDROPPABLE
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (Life > 0)
+		{
+			Life--;
+			// Dispose like FZMsgItemBase: Destroy(), not Amount = 0, or a
+			// zero-count ghost stays in the inventory and keeps blocking.
+			if (Life <= 0) Destroy();
+		}
+	}
+
+	static void Arm(Actor pl, name cls, int tics)
+	{
+		if (pl == null || pl.player == null) return;
+		pl.TakeInventory(cls, 1);
+		let c = FZVoiceCoolBase(Actor.Spawn(cls));
+		if (c == null) return;
+		c.Life = tics;
+		c.AttachToOwner(pl);
+	}
+
+	// 三个闸门。ZScript 没有顶层自由函数，只能挂在类上当 static。
+	static void Sight(Actor mo, sound snd, int chance)
+	{
+		if (mo == null || mo.target == null || mo.target.player == null) return;
+		Actor p = mo.target;
+		if (p.CountInv("FZVoiceSightCool") > 0) return;
+		if (Random(0, 255) >= chance) return;
+		Arm(p, 'FZVoiceSightCool', 8 * TICRATE);
+		mo.A_StartSound(snd, CHAN_VOICE);
+	}
+
+	static void Pain(Actor mo, sound snd, int chance)
+	{
+		if (mo == null || mo.target == null || mo.target.player == null) return;
+		Actor p = mo.target;
+		if (p.CountInv("FZVoicePainCool") > 0) return;
+		if (Random(0, 255) >= chance) return;
+		Arm(p, 'FZVoicePainCool', 4 * TICRATE);
+		mo.A_StartSound(snd, CHAN_VOICE);
+	}
+
+	static void Death(Actor mo, sound snd)
+	{
+		// 有玩家当前目标时才走冷却：一枪打死三只只留一句。
+		// 环境致死（掉坑/脚本）没有目标，正常播。
+		Actor p = mo == null ? null : mo.target;
+		if (p != null && p.player != null)
+		{
+			if (p.CountInv("FZVoiceDeathCool") > 0) return;
+			Arm(p, 'FZVoiceDeathCool', 5 * TICRATE);
+		}
+		if (mo != null) mo.A_StartSound(snd, CHAN_VOICE);
+	}
+}
+
+class FZVoiceSightCool : FZVoiceCoolBase {}
+class FZVoicePainCool : FZVoiceCoolBase {}
+class FZVoiceDeathCool : FZVoiceCoolBase {}
+
 // ------------------------------------------------------------ messages --
 
 // Message carrier attached to the player. The HUD (ui scope) reads MsgId and

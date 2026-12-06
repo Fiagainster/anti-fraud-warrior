@@ -29,6 +29,11 @@ __pycache__/
 # 音效预听包（`python tools/gen_sfx.py` 重出，成品在 game/sounds/）
 /sfx_preview/
 
+# 配音原始素材（外部交付目录，处理后由 tools/import_voice.py 入库到
+# game/sounds/voice/，原始文件备份在 assets_src/voice/；这份是收件箱，不进库）
+/配音大赏/
+/配音大赏.zip
+
 # 编辑器与系统
 .vscode/
 .idea/

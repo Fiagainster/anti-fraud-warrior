@@ -24,3 +24,54 @@ $sound fz/alarm           sounds/fz_alarm.wav
 $sound menu/cursor        sounds/fz_menu_move.wav
 $sound menu/choose        sounds/fz_menu_ok.wav
 $sound menu/backup        sounds/fz_menu_back.wav
+
+// ---- 敌人语音（18 条，规范见 docs/配音设计.md）----
+// 素材经 tools/import_voice.py 处理：44.1k/单声道/16-bit、裁头尾静音、
+// 内部长停顿压到 0.28 s、speechnorm 拉齐到 -16 LUFS 附近。
+$sound fz/voice/shill_sight     sounds/voice/FZSHL_SIGHT.wav
+$sound fz/voice/shill_pain      sounds/voice/FZSHL_PAIN.wav
+$sound fz/voice/shill_death     sounds/voice/FZSHL_DEATH.wav
+$sound fz/voice/runner_sight    sounds/voice/FZRUN_SIGHT.wav
+$sound fz/voice/runner_pain     sounds/voice/FZRUN_PAIN.wav
+$sound fz/voice/runner_death    sounds/voice/FZRUN_DEATH.wav
+$sound fz/voice/scalper_sight   sounds/voice/FZSCP_SIGHT.wav
+$sound fz/voice/scalper_pain    sounds/voice/FZSCP_PAIN.wav
+$sound fz/voice/scalper_death   sounds/voice/FZSCP_DEATH.wav
+$sound fz/voice/broker_sight    sounds/voice/FZBRK_SIGHT.wav
+$sound fz/voice/broker_pain     sounds/voice/FZBRK_PAIN.wav
+$sound fz/voice/broker_death    sounds/voice/FZBRK_DEATH.wav
+$sound fz/voice/cop_sight       sounds/voice/FZCOP_SIGHT.wav
+$sound fz/voice/cop_pain        sounds/voice/FZCOP_PAIN.wav
+$sound fz/voice/cop_death       sounds/voice/FZCOP_DEATH.wav
+$sound fz/voice/chairman_sight  sounds/voice/FZCHM_SIGHT.wav
+$sound fz/voice/chairman_pain   sounds/voice/FZCHM_PAIN.wav
+$sound fz/voice/chairman_death  sounds/voice/FZCHM_DEATH.wav
+
+// 并发上限（$limit <名字> <路数> [<距离>]）。语音走各自的 CHAN_VOICE，
+// "一条通道只播一条"只保证单只怪不叠，挡不住一个房间十只怪同时开口——
+// 真正管住叠音的是这里。
+//
+// 一律 1：同一句台词全世界同时只放一条。数量最多的三类死亡声再加 1200 单位的
+// 近处窗口，远处怪死了不占名额，不然"隔壁房间死一只"会把眼前这一句挤掉。
+// 受击语音只挂在数量少的三类（黑市/假警察/会长），刷手/马仔/黄牛的 PainSound
+// 留空，所以下面没有它们的 $limit——素材仍在包里，改回挂载时补一行即可。
+$limit fz/voice/shill_sight     1 1200
+$limit fz/voice/shill_death     1 1200
+$limit fz/voice/runner_sight    1 1200
+$limit fz/voice/runner_death    1 1200
+$limit fz/voice/scalper_sight   1 1200
+$limit fz/voice/scalper_death   1 1200
+$limit fz/voice/broker_sight    1
+$limit fz/voice/broker_pain     1
+$limit fz/voice/broker_death    1
+$limit fz/voice/cop_sight       1
+$limit fz/voice/cop_pain        1
+$limit fz/voice/cop_death       1
+$limit fz/voice/chairman_sight  1
+$limit fz/voice/chairman_pain   1
+$limit fz/voice/chairman_death  1
+
+// Boss 用 ATTN_IDLE(2) 拉远衰减：在门外就能听见他在说话，知道里面是谁
+$attenuation fz/voice/chairman_sight 2
+$attenuation fz/voice/chairman_pain 2
+$attenuation fz/voice/chairman_death 2

@@ -21,6 +21,17 @@
 //   FZCP 假警察    ← 原 Cacodemon    （家族 C 原型）
 //   FZCH 影子会长  ← 原 BaronOfHell  （FZCP 黑红变体，放大 1.7 倍当 Boss）
 
+// ------------------------------------------------------- 语音闸门 --
+// 三类怪（刷手/跑分马仔/黄牛）数量最多，三类最少（黑市/假警察/会长）就几只。
+// 两头的做法都不对：
+//   - 每只都喊：一个房间十只刷手同时看见你，十条"亲，刷单返利"叠在一起；
+//   - 每章只喊一次：一整局就听见一句，太假。
+// 所以用"冷却 + 概率"：同一个玩家 8 秒内只会触发一次登场白，且只有约 4 成
+// 概率真的开口。一章打下来能听到十来次，但同一时刻不会叠。
+// 死亡/受伤的冷却更短（5 s / 4 s），因为一枪打死一片时更该"只留一句"。
+//
+// 逻辑放在这里，各类只留一层薄包装（A_SightVoice 等），免得三份拷贝走样。
+
 // ---------------------------------------------------------------- 刷手
 class FZShill : ZombieMan replaces ZombieMan
 {
@@ -31,7 +42,19 @@ class FZShill : ZombieMan replaces ZombieMan
 		PainChance 190;
 		BloodColor "50 55 45";
 		Obituary "%o 被刷手拉着一起刷了单，再没醒。";
+		// 登场白交给下面的 A_SightVoice（每章只响一次），所以 SeeSound 必须留空：
+		// 不写的话引擎转 See 时会先播一遍继承来的原版叫声，等于多一层"怪叫"。
+		SeeSound "";
+		// 受击不挂：刷手数量最多，PainChance 190 意味着几乎每发子弹都触发，
+		// 挂上就是"整场都有人在喊别打了"。受击的反馈靠血花和退步已经够了。
+		// 素材仍在包里（FZSHL_PAIN），要改回来只需把这里指回去。
+		PainSound "";
+		DeathSound "fz/voice/shill_death";
 	}
+
+	// 薄包装：逻辑在文件顶部的 FZVoiceSight / FZVoiceDeath
+	action void A_SightVoice() { FZVoiceCoolBase.Sight(self, "fz/voice/shill_sight", 100); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/shill_death"); }
 
 	States
 	{
@@ -39,7 +62,8 @@ class FZShill : ZombieMan replaces ZombieMan
 		FZFR A 10 A_Look;
 		Loop;
 	See:
-		FZFR B 4 A_Chase;
+		FZFR B 1 A_SightVoice;
+		FZFR B 3 A_Chase;
 		FZFR C 4 A_Chase;
 		FZFR D 4 A_Chase;
 		FZFR E 4 A_Chase;
@@ -52,7 +76,7 @@ class FZShill : ZombieMan replaces ZombieMan
 		FZFR H 3 A_Pain;
 		Goto See;
 	Death:
-		FZFR I 5 A_Scream;
+		FZFR I 5 A_DeathVoice;
 		FZFR J 5 A_Fall;
 		FZFR K 5;
 		FZFR L 5 A_NoBlocking;
@@ -60,8 +84,10 @@ class FZShill : ZombieMan replaces ZombieMan
 		Stop;
 	// 原版 ZombieMan 有 XDeath（被霰弹/爆炸打成碎块时走这条），不覆盖的话
 	// 引擎会回退到原版的 POSS 帧，玩家就会看见一张 Freedoom 图。
+	// 注意 XDeath 走的是 A_XScream——它播的是 IWAD 的 misc/gibbed，
+	// 跟 DeathSound 无关。不换成自己的语音，被打碎时还是会听见原版响声。
 	XDeath:
-		FZFR I 5 A_XScream;
+		FZFR I 5 A_DeathVoice;
 		FZFR J 5 A_Fall;
 		FZFR K 5;
 		FZFR L 5 A_NoBlocking;
@@ -77,7 +103,13 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 	Default
 	{
 		Obituary "%o 的流水跑到头了。";
+		SeeSound "";                                  // 见 A_SightVoice
+		PainSound "";                                 // 理由同 FZShill：中距连射怪，受击太密
+		DeathSound "fz/voice/runner_death";
 	}
+
+	action void A_SightVoice() { FZVoiceCoolBase.Sight(self, "fz/voice/runner_sight", 100); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/runner_death"); }
 
 	States
 	{
@@ -85,7 +117,8 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 		FZRN A 10 A_Look;
 		Loop;
 	See:
-		FZRN B 3 A_Chase;
+		FZRN B 1 A_SightVoice;
+		FZRN B 2 A_Chase;
 		FZRN C 3 A_Chase;
 		FZRN D 3 A_Chase;
 		FZRN E 3 A_Chase;
@@ -100,14 +133,14 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 		FZRN H 3 A_Pain;
 		Goto See;
 	Death:
-		FZRN I 5 A_Scream;
+		FZRN I 5 A_DeathVoice;
 		FZRN J 5 A_Fall;
 		FZRN K 5;
 		FZRN L 5 A_NoBlocking;
 		FZRN M -1;
 		Stop;
 	XDeath:
-		FZRN I 5 A_XScream;
+		FZRN I 5 A_DeathVoice;
 		FZRN J 5 A_Fall;
 		FZRN K 5;
 		FZRN L 5 A_NoBlocking;
@@ -123,7 +156,13 @@ class FZScalper : DoomImp replaces DoomImp
 	Default
 	{
 		Obituary "%o 成了又一茬韭菜。";
+		SeeSound "";                                  // 见 A_SightVoice
+		PainSound "";                                 // 理由同 FZShill：远程火球手，挨打频率高
+		DeathSound "fz/voice/scalper_death";
 	}
+
+	action void A_SightVoice() { FZVoiceCoolBase.Sight(self, "fz/voice/scalper_sight", 100); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/scalper_death"); }
 
 	States
 	{
@@ -131,7 +170,8 @@ class FZScalper : DoomImp replaces DoomImp
 		FZSC A 10 A_Look;
 		Loop;
 	See:
-		FZSC B 3 A_Chase;
+		FZSC B 1 A_SightVoice;
+		FZSC B 2 A_Chase;
 		FZSC C 3 A_Chase;
 		FZSC D 3 A_Chase;
 		FZSC E 3 A_Chase;
@@ -145,7 +185,7 @@ class FZScalper : DoomImp replaces DoomImp
 		FZSC H 3 A_Pain;
 		Goto See;
 	Death:
-		FZSC I 5 A_Scream;
+		FZSC I 5 A_DeathVoice;
 		FZSC J 5 A_Fall;
 		FZSC K 5;
 		FZSC L 5 A_NoBlocking;
@@ -153,7 +193,7 @@ class FZScalper : DoomImp replaces DoomImp
 		Stop;
 	// 原版 DoomImp 有 XDeath，理由同 FZShill。
 	XDeath:
-		FZSC I 5 A_XScream;
+		FZSC I 5 A_DeathVoice;
 		FZSC J 5 A_Fall;
 		FZSC K 5;
 		FZSC L 5 A_NoBlocking;
@@ -169,7 +209,16 @@ class FZBroker : Demon replaces Demon
 	Default
 	{
 		Obituary "%o 被中间人抽走了最后一笔。";
+		// 数量少，登场白直接用原生 SeeSound，不需要闸门
+		SeeSound "fz/voice/broker_sight";
+		// 受击/死亡改用 A_PainVoice / A_DeathVoice（概率 + 冷却），这里必须留空，
+		// 否则 A_Pain 先播一遍、自定义的再叠一遍。
+		PainSound "";
+		DeathSound "";
 	}
+
+	action void A_PainVoice() { FZVoiceCoolBase.Pain(self, "fz/voice/broker_pain", 150); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/broker_death"); }
 
 	States
 	{
@@ -187,10 +236,10 @@ class FZBroker : Demon replaces Demon
 		FZBK G 8 A_SargAttack;
 		Goto See;
 	Pain:
-		FZBK H 2 A_Pain;
+		FZBK H 2 A_PainVoice;
 		Goto See;
 	Death:
-		FZBK I 8 A_Scream;
+		FZBK I 8 A_DeathVoice;
 		FZBK J 8 A_Fall;
 		FZBK K 8;
 		FZBK L 8 A_NoBlocking;
@@ -206,7 +255,13 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 	Default
 	{
 		Obituary "%o 被「王警官」要求配合调查，再没回来。";
+		SeeSound "fz/voice/cop_sight";
+		PainSound "";
+		DeathSound "";
 	}
+
+	action void A_PainVoice() { FZVoiceCoolBase.Pain(self, "fz/voice/cop_pain", 150); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/cop_death"); }
 
 	States
 	{
@@ -225,10 +280,10 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 		FZCP G 5 A_HeadAttack;
 		Goto See;
 	Pain:
-		FZCP H 3 A_Pain;
+		FZCP H 3 A_PainVoice;
 		Goto See;
 	Death:
-		FZCP I 8 A_Scream;
+		FZCP I 8 A_DeathVoice;
 		FZCP J 8 A_Fall;
 		FZCP K 8;
 		FZCP L 8 A_NoBlocking;
@@ -246,6 +301,10 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	{
 		Scale 1.7;
 		Obituary "%o 在影子会长的判决书上签了字。";
+		// Boss 三个槽位全挂：全场只有一只，不会叠音，也值一句完整的话
+		SeeSound "fz/voice/chairman_sight";
+		PainSound "fz/voice/chairman_pain";
+		DeathSound "fz/voice/chairman_death";
 	}
 
 	States
