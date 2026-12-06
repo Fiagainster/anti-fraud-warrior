@@ -430,43 +430,46 @@ class FZGalleryMenu : Menu
 			y += 16;
 		}
 
-		// detail (right)
+		// detail (right)：立绘放进独立框，固定在标题/页签下方的 100..164。
+		// DTA_NOOFFSET 很关键——sprite 自带偏移会把图顶到标题上。
 		double dx = 190;
 		if (got)
 		{
 			String sp = FZGalleryData.Sprite(mTab, mSel);
 			TextureID tex = TexMan.CheckForTexture(sp, TexMan.Type_Any);
+			double sx = screen.GetWidth() / 400.0;
+			double sy = screen.GetHeight() / double(vh);
+			screen.Dim(0xff10202c, 0.35, (dx - 4) * sx, 96 * sy,
+				72 * sx, 72 * sy);
 			if (tex.IsValid())
-				screen.DrawTexture(tex, true, dx, 82,
+				screen.DrawTexture(tex, true, dx, 100,
 					DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
-					DTA_DestWidth, 64, DTA_DestHeight, 64);
-			else
-				screen.Dim(0xff10202c, 0.9, dx * (screen.GetWidth() / 400.0),
-					82 * (screen.GetHeight() / double(vh)), 64, 64);
-			VT(mGold, dx + 72, 82, FZGalleryData.Name(mTab, mSel), 1.0);
-			let dl = mFont.BreakLines(FZGalleryData.Desc(mTab, mSel), 128);
-			double yy = 102;
+					DTA_DestWidth, 64, DTA_DestHeight, 64,
+					DTA_NOOFFSET, true);
+			VT(mGold, dx + 76, 100, FZGalleryData.Name(mTab, mSel), 1.0);
+			let dl = mFont.BreakLines(FZGalleryData.Desc(mTab, mSel), 124);
+			double yy = 122;
 			for (int i = 0; i < min(dl.Count(), 2); i++)
 			{
-				VT(mFont, dx + 72, yy, dl.StringAt(i), 1.0);
+				VT(mFont, dx + 76, yy, dl.StringAt(i), 1.0);
 				yy += 15;
 			}
 			String r = FZGalleryData.Reality(mTab, mSel);
 			if (r != "")
 			{
-				let rl = mFont.BreakLines(r, 128);
+				let rl = mFont.BreakLines(r, 124);
 				for (int i = 0; i < min(rl.Count(), 2); i++)
 				{
-					VT(mGray, dx + 72, yy, rl.StringAt(i), 1.0);
+					VT(mGray, dx + 76, yy, rl.StringAt(i), 1.0);
 					yy += 15;
 				}
 			}
 		}
 		else
 		{
-			VT(mGray, dx, 86, "？？？", 2.0);
-			VT(mRed, dx, 116, "尚未解锁", 1.0);
-			VT(mGray, dx, 134, "在游戏里首次遭遇/拾取后出现。", 1.0);
+			VT(mGray, dx, 100, "？？？", 2.0);
+			VT(mRed, dx, 130, "尚未解锁", 1.0);
+			VT(mGray, dx, 148, "在游戏里首次遭遇/拾取后出现。", 1.0);
 		}
 	}
 
