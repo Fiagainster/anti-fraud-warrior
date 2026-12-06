@@ -57,7 +57,7 @@ python tools\fz_ctl.py tour     # 第一章自动化回归（预期 9/9）
 本机实测可用的写法是**只对这一次命令挂代理**，不改全局配置：
 
 ```powershell
-git -c http.proxy=http://127.0.0.1:7893 push
+git -c http.proxy=http://127.0.0.1:7890 push     # 端口看本机代理实际开哪个
 ```
 
 两个坑：一是环境里可能有别的代理变量（`http_proxy`/`https_proxy`）指着另一个端口，
@@ -67,7 +67,7 @@ git -c http.proxy=http://127.0.0.1:7893 push
 先分头测一遍再决定用哪条：
 
 ```powershell
-curl -s -o /dev/null -w "%{http_code}\n" --max-time 15 -x http://127.0.0.1:7893 https://github.com/
+curl -s -o /dev/null -w "%{http_code}\n" --max-time 15 -x http://127.0.0.1:7890 https://github.com/
 curl -s -o /dev/null -w "%{http_code}\n" --max-time 12 https://api.github.com/
 ```
 
