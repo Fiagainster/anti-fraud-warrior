@@ -5,7 +5,13 @@
 gameinfo
 {
 	statusbarclass = "FZStatusBar"
+	// 章末卷宗：替换引擎默认的 DOOM 评分页（净化/证据/隐藏点/用时）。
+	// MAPINFO 的关键字是 statscreen_single（少一个 us）；引擎内部字段名
+	// statusscreen_single 在这个块里不认，写了也不会报错。
+	statscreen_single = "FZRecapScreen"
 	eventhandlers = "FZPlayEvents"
+	// 静态处理器：主菜单阶段的菜单命令（fz_intro）由它接
+	addeventhandlers = "FZGlobal"
 	titleMusic = "music/title.ogg"
 	// 标题页与轮播介绍页（替代 Freedoom 自带的那几张）
 	titlePage = "TITLEPIC"

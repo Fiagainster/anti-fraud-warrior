@@ -131,6 +131,30 @@ class FZBotEvents : EventHandler
 		Console.Printf("FZBOT: dump count %d within %d", n, r);
 	}
 
+	// An unanswered terminal within reach. Route waypoints pass *near* the
+	// gates rather than through them; a monster shove can push the bot just
+	// outside the 32-unit pickup radius, it walks on, and the chapter then
+	// soft-locks at the trial door (the FZ03 full-run failure: the bot was
+	// 46 units from FZGate31 when it passed). Steer onto any live gate in
+	// range instead of relying on the waypoint line to graze it.
+	Actor SeekGate(Actor pl)
+	{
+		if (pl.CountInv("FZGateCool") > 0) return null;
+		Actor best = null;
+		double bestD = 128.0 * 128.0;
+		ActorIterator it = level.CreateActorIterator(3942);
+		for (let a = it.Next(); a != null; a = it.Next())
+		{
+			let g = FZGateTerminal(a);
+			if (g == null || g.done || g.mCool > 0) continue;
+			double dx = a.Pos.X - pl.Pos.X;
+			double dy = a.Pos.Y - pl.Pos.Y;
+			double d2 = dx * dx + dy * dy;
+			if (d2 < bestD) { bestD = d2; best = a; }
+		}
+		return best;
+	}
+
 	override void WorldTick()
 	{
 		if (!armed) return;
@@ -276,6 +300,16 @@ class FZBotEvents : EventHandler
 			Console.Printf("FZBOT: retry gate A (#%d)", retries);
 			return;
 		}
+		let gate = SeekGate(pl);
+		if (gate != null)
+		{
+			double gdx = gate.Pos.X - pl.Pos.X;
+			double gdy = gate.Pos.Y - pl.Pos.Y;
+			double gd = sqrt(gdx * gdx + gdy * gdy);
+			if (gd > 0.1)
+				pl.vel = (gdx / gd * 5.0, gdy / gd * 5.0, pl.vel.z);
+			return;
+		}
 		double sp = 5.0;
 		double vx = dx / dist * sp;
 		double vy = dy / dist * sp;
@@ -369,8 +403,9 @@ class FZBotEvents : EventHandler
 		mAnswerTicks++;
 		if (mAnswerTicks == 15)
 		{
-			// fz_autoanswer 1 = option A (correct in all six gates)
-			// fz_autoanswer 2 = option B on purpose: the negative test that
+			// fz_autoanswer 1 = the correct option (semantic 0, wherever it sits
+		// on screen after the shuffle)
+			// fz_autoanswer 2 = a wrong option on purpose: the negative test that
 			// the choice gates really veto the trial door
 			// fz_autoanswer 3 = wrong the first time this gate is touched,
 			// correct on the return visit. Pairs with fz_bot_retry to prove a
@@ -389,7 +424,8 @@ class FZBotEvents : EventHandler
 				}
 				else mode = 1;
 			}
-			if (mode == 2) m.MenuEvent(Menu.MKEY_Down, false);
+			// 选项在屏幕上是打乱的：按语义找行（0 = 正确项，1 = 第一个错误项）
+			cm.mSelection = cm.SlotFor(mode == 2 ? 1 : 0);
 			m.MenuEvent(Menu.MKEY_Enter, false);
 		}
 	}

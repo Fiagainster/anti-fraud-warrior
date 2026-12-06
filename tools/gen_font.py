@@ -28,11 +28,7 @@ DEFAULT_SIZE = 12
 FONT_ROOT = Path("game/fonts")
 
 # Extra ZScript sources whose quoted strings must be covered by the font.
-SCAN_SOURCES = [
-    Path("game/zscript/fz_gates.zs"),
-    Path("game/zscript/fz_hud.zs"),
-    Path("game/zscript/fz_defs.zs"),
-]
+SCAN_SOURCES = sorted((Path(__file__).resolve().parents[1] / "game/zscript").glob("*.zs"))
 
 def collect_charset() -> str:
     """Base charset + every char found in quoted strings of SCAN_SOURCES."""

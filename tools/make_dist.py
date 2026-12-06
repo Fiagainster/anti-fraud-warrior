@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v0.3:
+Layout of dist/fanzha-demo-v0.4:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v0.3"
+NAME = "fanzha-demo-v0.4"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -108,7 +108,7 @@ popd
 exit /b 1
 """
 
-README = """反诈战士 · 三章试玩版 v0.3
+README = """反诈战士 · 三章试玩版 v0.4
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
@@ -147,7 +147,9 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
 - 选错：警惕值 -25，并会引来妖魔伏击
 竞技场北侧三个小房间各有 1 件证据，集齐 3 件才算证据链完整（HUD 右下出现
 红字「红卡」），红卡门后是本章 Boss；击败后拾取主谋证据，走进出口小间即结案。
-三章：刷单深渊 / 装备黑市 / 警服幻影，每章结束是引擎标准结算页（回车进下一章）。
+三章：刷单深渊 / 装备黑市 / 警服幻影。每章结束是自制的「案件卷宗」
+（评分 / 评级 / 答错复盘），回车进下一章。新游戏第一次进第一章有 4 页开场说明，
+主菜单「设置」含灵敏度、视野、晃屏、音量与一键防晕眩。
 
 提示：游戏内按 F1 可看物品帮助；如遇启动崩溃，删除
 %LOCALAPPDATA%\\doom\\uzdoom\\vulkanpipelinecache 后重试。
@@ -159,9 +161,9 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
   主谋证据）已全部换成自研像素图，不再出现 Freedoom 的护甲 / 背包 / 蓝钥匙
 - 墙地贴图部分自研、部分沿用 Freedoom 同名素材
 - 音效为程序化合成；五首配乐为本次自制（标题 + 三章 + Boss）
-- 敌人语音仍是 Freedoom 原版怪叫（配音待录）
-- 弹药 / 护甲 / 血包的图也还是 Freedoom 的
-- 抉择菜单目前仅键盘操作
+- 敌人语音为 18 条中文真人录音；数量多的怪按概率与冷却开口，不是每只都喊
+- 弹药 / 护甲 / 血包 / 拾取武器已换成自绘像素图
+- 抉择菜单三项随机排序，仅键盘操作（鼠标点击待做）
 - 本包为宣传演示用途；剧情与知识点见 docs/剧情.md
 
 许可

@@ -5,16 +5,28 @@
 
 // ------------------------------------------------------------ gate data --
 
-class FZGateDef : Object ui
+// 默认（play）作用域：章末的卷宗结算页（StatusScreen 也跑在 play）要读这里，
+// ui 作用域的类 play 读不到。菜单（ui）读 play 的数据没问题。
+class FZGateDef : Object
 {
 	String title;
 	String scenario;
+	// 语义编号：optA 永远是正确答案（0），optB / optC 是两个错误项（1、2）。
+	// 菜单把三项随机排序后再显示，所以“正确答案”不会固定在第一项。
 	String optA;
 	String optB;
-	int correct; // 0 = A, 1 = B
+	String optC;
+	int correct; // 语义编号，六道题都是 0
+
+	String OptText(int semantic)
+	{
+		if (semantic == 1) return optB;
+		if (semantic == 2) return optC;
+		return optA;
+	}
 }
 
-class FZGateData ui
+class FZGateData
 {
 	// All fzfont-drawn text lives here; keep lines short enough to wrap well.
 	static FZGateDef Get(int id)
@@ -27,6 +39,7 @@ class FZGateData ui
 				d.scenario = "群主“闪电哥”发来消息：\n新手单 29 元立返 35，已到账。\n现在有个大单：垫付 299，\n十分钟后返 380。\n“兄弟，错过这村没这店。”";
 				d.optA = "拒绝垫付，举报该群";
 				d.optB = "垫付 299 元，抢下大单";
+				d.optC = "只做小额单，大单先观望";
 				d.correct = 0;
 				break;
 			case 12:
@@ -34,6 +47,7 @@ class FZGateData ui
 				d.scenario = "“客服”来电称系统卡单，\n要求下载某会议 APP，\n并打开屏幕共享，\n“由专员指导你完成返款”。";
 				d.optA = "挂断电话，拉黑举报";
 				d.optB = "下载 APP，共享屏幕";
+				d.optC = "先下载 APP，等专员指导";
 				d.correct = 0;
 				break;
 			case 21:
@@ -41,6 +55,7 @@ class FZGateData ui
 				d.scenario = "卖家报价：传说皮肤 80 元。\n“平台要抽成 15%，\n加我微信直接转，\n再便宜你 50，秒发货。”";
 				d.optA = "只走官方担保交易";
 				d.optB = "加微信，直接转账";
+				d.optC = "先转一半定金，收货再补";
 				d.correct = 0;
 				break;
 			case 22:
@@ -48,6 +63,7 @@ class FZGateData ui
 				d.scenario = "群里弹出链接：\n“周年庆 3 折皮肤礼包”，\n点击后要求输入游戏\n账号和密码“验证资格”。";
 				d.optA = "识破钓鱼，直接退出";
 				d.optB = "输入账号密码";
+				d.optC = "只填账号，不填密码";
 				d.correct = 0;
 				break;
 			case 31:
@@ -55,6 +71,7 @@ class FZGateData ui
 				d.scenario = "“王警官”来电：你涉嫌洗钱，\n案件代号 0927，\n“把生活费转入安全账户，\n配合资金清查，\n否则立刻网上追逃”。";
 				d.optA = "挂断，拨打 96110 核实";
 				d.optB = "转账到安全账户";
+				d.optC = "先转一半，表示配合";
 				d.correct = 0;
 				break;
 			case 32:
@@ -62,13 +79,15 @@ class FZGateData ui
 				d.scenario = "对方发来“公安协查 APP”，\n要求下载并共享屏幕取证，\n“案件涉密，禁止告诉\n任何人，包括家人。”";
 				d.optA = "识破话术，告诉家人";
 				d.optB = "下载 APP，配合取证";
+				d.optC = "下载 APP，但不共享屏幕";
 				d.correct = 0;
 				break;
 			default:
 				d.title = "未知抉择";
 				d.scenario = "";
 				d.optA = "确认";
-				d.optB = "取消";
+			d.optB = "取消";
+			d.optC = "返回";
 				d.correct = 0;
 				break;
 		}
@@ -117,19 +136,19 @@ class FZGateData ui
 			case 111: return "【识破】先垫资的刷单
 都是诈骗——先给甜头
 后宰客，钱有去无回！";
-			case 121: return "【识破】共享屏幕=
-把银行卡密码送人！
+			case 121: return "【识破】陌生会议APP别下，
+共享屏幕=把密码送人！
 卡单、解冻全是话术。";
 			case 211: return "【识破】脱离平台私下
 交易=放弃一切保障，
 转账瞬间就被拉黑。";
 			case 221: return "【识破】低价皮肤是诱饵，
-索要账号密码的“活动”
-都是钓鱼！";
+账号、密码一个都不填，
+填了就被盗号！";
 			case 311: return "【识破】公检法不设“安全账户”，\n凡是要求转账的都是诈骗！";
-			case 321: return "【识破】真警察绝不会
-电话要求下载 APP、
-共享屏幕“取证”！";
+			case 321: return "【识破】真警察不会电话办案，
+更不会让你下载APP！
+“保密”是怕你告诉家人。";
 			case 112: return "【正确】拒绝垫付！刷单返利是骗局，\n防骗盾+1，进度已记下。";
 			case 122: return "【正确】拉黑举报！
 不给骗子共享屏幕，
@@ -156,29 +175,46 @@ class FZGateData ui
 class FZChoiceMenu : Menu
 {
 	int mGateId;
-	int mSelection;
+	int mSelection;   // 屏幕上的第几行（0..2）
+	int mOrder[3];    // 屏幕第 i 行显示的是第几个语义选项
 	bool mCommitted;
 	FZGateDef mDef;
 	BrokenLines mScenario;
 	Font mFont;
 
 	// The canvas cannot be the classic 320x200 here. The CJK atlas is 16 px
-	// tall, so title(32) + 5 scenario lines + 2 options + hint need ~190
-	// units, while a 320-wide canvas only yields ~172 on a 16:9 window -
-	// the hint line got clipped by the window edge. Widening the canvas to
-	// 400 shrinks the glyphs relative to the frame and leaves room for
-	// every row, with the height derived from the real aspect ratio.
+	// tall, so title(32) + scenario lines + 3 options + hint need ~210 units,
+	// while a 320-wide canvas only yields ~172 on a 16:9 window. Widening the
+	// canvas to 400 shrinks the glyphs relative to the frame, with the height
+	// derived from the real aspect ratio.
 	private int MenuW() { return 400; }
 
 	void Setup(int gid)
 	{
 		Init(Menu.GetCurrentMenu());
 		mGateId = gid;
-		mSelection = 0;
 		mCommitted = false;
 		mFont = "fzfont";
 		mDef = FZGateData.Get(gid);
 		mScenario = mFont.BreakLines(mDef.scenario, MenuW() - 40);
+
+		// 三选项随机排序 + 随机起始光标：正确答案不再固定在第一项，
+		// 起手光标也不总停在正确项上（否则一路回车就通关）。
+		mOrder[0] = 0; mOrder[1] = 1; mOrder[2] = 2;
+		for (int i = 2; i > 0; i--)
+		{
+			int j = random(0, i);
+			int t = mOrder[i]; mOrder[i] = mOrder[j]; mOrder[j] = t;
+		}
+		mSelection = random(0, 2);
+	}
+
+	// 语义选项现在落在屏幕第几行。测试机器人（fzbot）按语义选，不按行号。
+	int SlotFor(int semantic)
+	{
+		for (int i = 0; i < 3; i++)
+			if (mOrder[i] == semantic) return i;
+		return 0;
 	}
 
 	private int VirtualHeight()
@@ -211,48 +247,56 @@ class FZChoiceMenu : Menu
 		int fh = mFont.GetHeight();
 		double cx = MenuW() / 2.0;
 
-		// Bottom-up: the hint owns the last row with a safe margin, the two
+		// Bottom-up: the hint owns the last row with a safe margin, the three
 		// options sit directly above it, and the scenario gets what is left.
-		double hintY = vh - fh - 10;
-		double optBlock = (fh + 6) * 2;
-		double y = 8;
+		double hintY = vh - fh - 8;
+		double optBlock = (fh + 5) * 3;
+		double y = 6;
 
 		int tw = mFont.StringWidth(mDef.title);
 		DrawVText(mFont, Font.CR_UNTRANSLATED, cx - tw, y, mDef.title, 2.0, vh);
-		y += fh * 2 + 8;
+		y += fh * 2 + 6;
 
 		int c = mScenario.Count();
-		double bodyAvail = hintY - optBlock - 8 - y;
+		double bodyAvail = hintY - optBlock - 6 - y;
 		double lineh = fh + 2;
+		// 超宽屏上正文挤不下：先压行距，还不够就整体缩小（最小 0.7 倍）
+		double sc = 1.0;
 		if (c > 0 && c * lineh > bodyAvail)
+		{
 			lineh = max(fh - 2, int(bodyAvail / c));
+			if (c * lineh > bodyAvail) sc = max(0.7, bodyAvail / (c * lineh));
+		}
 		for (int i = 0; i < c; i++)
 		{
 			int lw = mScenario.StringWidth(i);
-			DrawVText(mFont, Font.CR_UNTRANSLATED, cx - lw / 2.0, y,
-				mScenario.StringAt(i), 1.0, vh);
-			y += lineh;
+			DrawVText(mFont, Font.CR_UNTRANSLATED, cx - lw * sc / 2.0, y,
+				mScenario.StringAt(i), sc, vh);
+			y += lineh * sc;
 		}
 
 		y = hintY - optBlock;
-		for (int i = 0; i < 2; i++)
+		for (int i = 0; i < 3; i++)
 		{
 			bool sel = (mSelection == i);
-			String opt = (i == 0) ? mDef.optA : mDef.optB;
+			String num = String.Format("[%d]", i + 1);
+			String opt = mDef.OptText(mOrder[i]);
 			Font f;
 			if (sel) f = "fzfont_green";
 			else f = "fzfont_gray";
-			int cw = mFont.StringWidth(opt);
+			int nw = mFont.StringWidth(num);
+			int cw = nw + mFont.StringWidth(opt);
 			double ox = cx - cw / 2.0 - 20;
-			DrawVText(f, Font.CR_UNTRANSLATED, ox, y, opt, 1.0, vh);
+			DrawVText(f, Font.CR_UNTRANSLATED, ox, y, num, 1.0, vh);
+			DrawVText(f, Font.CR_UNTRANSLATED, ox + nw, y, opt, 1.0, vh);
 			if (sel && (Menu.MenuTime() % 8) < 6)
 			{
-				DrawVText(mFont, Font.CR_UNTRANSLATED, ox - 18, y, ">", 1.0, vh);
+				DrawVText(mFont, Font.CR_UNTRANSLATED, ox - 16, y, ">", 1.0, vh);
 			}
-			y += fh + 6;
+			y += fh + 5;
 		}
 
-		String hint = "[↑/↓] 选择   [回车] 确认";
+		String hint = "[↑/↓] 选择   [回车] 确认   [ESC] 走开";
 		int hw = mFont.StringWidth(hint);
 		DrawVText(mFont, Font.CR_UNTRANSLATED, cx - hw / 2.0, hintY, hint, 1.0, vh);
 	}
@@ -261,7 +305,15 @@ class FZChoiceMenu : Menu
 	{
 		if (mCommitted) return;
 		mCommitted = true;
-		EventHandler.SendNetworkEvent('FZGateChoice', mGateId, choice);
+		if (choice < 0)
+		{
+			EventHandler.SendNetworkEvent('FZGateChoice', mGateId, -1);
+		}
+		else
+		{
+			// 发出去的是语义编号（0 = 正确项），不是屏幕行号
+			EventHandler.SendNetworkEvent('FZGateChoice', mGateId, mOrder[choice]);
+		}
 		Close();
 	}
 
@@ -271,12 +323,12 @@ class FZChoiceMenu : Menu
 		{
 			case MKEY_Up:
 			case MKEY_Left:
-				mSelection = 1 - mSelection;
+				mSelection = (mSelection + 2) % 3;
 				MenuSound("menu/cursor");
 				return true;
 			case MKEY_Down:
 			case MKEY_Right:
-				mSelection = 1 - mSelection;
+				mSelection = (mSelection + 1) % 3;
 				MenuSound("menu/cursor");
 				return true;
 			case MKEY_Enter:
@@ -301,11 +353,109 @@ class FZChoiceMenu : Menu
 
 class FZPlayEvents : EventHandler
 {
+	// ---- 章末卷宗计数 -------------------------------------------------
+	// UZDoom 5.0.3 的 ZScript 只允许静态函数，class 里的 static 变量会
+	// 在编译期直接报 "static not allowed"（第一版卷宗页就是栽在这里）。
+	// 计数因此放在事件处理器实例上：它注册在 gameinfo 的 eventhandlers
+	// 里，整局持久、跨图不重建，卷宗页通过 EventHandler.Find 来读。
+	// FirstTry[gid]：0 = 还没碰过，1 = 第一次就答对，2 = 第一次答错
+	int StFirstTry[64];
+	int StWrongN[64];
+	// 后来有没有答对（错过后重答也算）；卷宗复盘用
+	bool StSolved[64];
+	int StDeaths;
+	// 按下出口那一刻的快照（结算页里玩家的物品栏已经不可用）
+	int StEvAtExit;
+	bool StBossDown;
+	String StLastMap;
+
+	// 每次进图调用。同一张图重开（阵亡后重来）只清快照，保留答题记录
+	// 和阵亡数：死了重来分数不该回到满分，错题也该留在复盘里。换图才
+	// 全部清零；新游戏由 NewGame 全清，免得连着开两局时上一局的数据
+	// 从同一张图漏进来。
+	void StatsReset(String mapname)
+	{
+		StEvAtExit = 0;
+		StBossDown = false;
+		if (StLastMap.CompareNoCase(mapname) == 0) return;
+		for (int i = 0; i < 64; i++)
+		{
+			StFirstTry[i] = 0;
+			StWrongN[i] = 0;
+			StSolved[i] = false;
+		}
+		StDeaths = 0;
+		StLastMap = mapname;
+	}
+
+	override void NewGame()
+	{
+		StEvAtExit = 0;
+		StBossDown = false;
+		for (int i = 0; i < 64; i++)
+		{
+			StFirstTry[i] = 0;
+			StWrongN[i] = 0;
+			StSolved[i] = false;
+		}
+		StDeaths = 0;
+		StLastMap = "";
+	}
+
+	// 卷宗页（StatusScreen）是 ui 作用域，而本类在 play。ui 不能直接调用
+	// play 函数或读 play 字段，所以对外只暴露 clearscope 只读接口。
+	clearscope int FirstOf(int gid)
+	{
+		if (gid < 0 || gid >= 64) return 0;
+		return StFirstTry[gid];
+	}
+
+	clearscope int WrongOf(int gid)
+	{
+		if (gid < 0 || gid >= 64) return 0;
+		return StWrongN[gid];
+	}
+
+	clearscope bool SolvedOf(int gid)
+	{
+		if (gid < 0 || gid >= 64) return false;
+		return StSolved[gid];
+	}
+
+	clearscope int EvAtExit() { return StEvAtExit; }
+	clearscope bool BossDown() { return StBossDown; }
+	clearscope int Deaths() { return StDeaths; }
+	clearscope String LastMap() { return StLastMap; }
+
+	// choice 是语义编号：0 = 正确项
+	void NoteAnswer(int gid, int choice)
+	{
+		if (gid < 0 || gid >= 64) return;
+		if (choice == 0) StSolved[gid] = true;
+		if (choice == 0)
+		{
+			if (StFirstTry[gid] == 0) StFirstTry[gid] = 1;
+		}
+		else
+		{
+			if (StFirstTry[gid] == 0) StFirstTry[gid] = 2;
+			StWrongN[gid]++;
+		}
+	}
+
+	// 出口放行时调一次
+	void Snapshot(Actor mo, int bossTotal, int bossAlive)
+	{
+		if (mo == null) return;
+		StEvAtExit = mo.CountInv("FZEvidence");
+		StBossDown = mo.CountInv("FZStage3") > 0 || (bossTotal > 0 && bossAlive == 0);
+	}
+
 	// gate outcome config as primitive-returning helpers (struct assignment
 	// is not implemented in the current ZScript compiler)
 	private int GateCorrect(int gid)
 	{
-		// option A (index 0) is the correct answer for every gate; see
+		// semantic option 0 (optA) is the correct answer for every gate; see
 		// FZGateData.Get. The two must stay in sync.
 		switch (gid)
 		{
@@ -435,6 +585,8 @@ class FZPlayEvents : EventHandler
 
 	override void WorldLoaded(WorldEvent e)
 	{
+		// 章末卷宗的计数：换图清零，同图重开（阵亡）保留答题记录
+		StatsReset(level.mapname);
 		for (int i = 0; i < MAXPLAYERS; i++)
 		{
 			if (!playeringame[i] || players[i].mo == null) continue;
@@ -452,6 +604,15 @@ class FZPlayEvents : EventHandler
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (e.Name == 'FZGateChoice') GateChoice(e.Player, e.Args[0], e.Args[1]);
+		else if (e.Name == 'FZIntroDone') IntroDone(e.Player);
+	}
+
+	private void IntroDone(int pnum)
+	{
+		if (pnum < 0 || pnum >= MAXPLAYERS) return;
+		let pl = players[pnum].mo;
+		if (pl == null) return;
+		pl.GiveInventory("FZIntroSeen", 1);
 	}
 
 	private void GateChoice(int pnum, int gid, int choice)
@@ -472,6 +633,8 @@ class FZPlayEvents : EventHandler
 				pl.CountInv("FZEvidence"));
 
 		if (choice < 0) return; // walked away, may retry (cool clears on next touch)
+
+		NoteAnswer(gid, choice); // 卷宗结算：记首答结果
 
 		if (choice == GateCorrect(gid))
 		{
@@ -592,11 +755,20 @@ class FZPlayEvents : EventHandler
 		let ln = e.ActivatedLine;
 		if (ln == null) return;
 		if (ln.special != Exit_Normal && ln.special != Exit_Secret) return;
-		if (mo.CountInv("FZStage3") > 0) return;  // 已结案，放行
+		if (mo.CountInv("FZStage3") > 0)
+		{
+			Snapshot(mo, 0, 0);   // 已结案，放行
+			return;
+		}
 		int total, alive;
 		CountBosses(total, alive);
-		if (total == 0) return;   // 本章没有 Boss（自动化场景）
-		if (alive == 0) return;   // Boss 已倒，放行
+		if (total == 0 || alive == 0)
+		{
+			// 放行（本章没有 Boss / Boss 已倒）：先把结算页要用的数字定格下来，
+			// 换图之后玩家的物品栏就查不到了。
+			Snapshot(mo, total, alive);
+			return;
+		}
 		e.ShouldActivate = false;
 		FZMsgItemBase.Push(mo, 906, 220);
 		mo.A_StartSound("fz/alarm", CHAN_AUTO);
@@ -611,5 +783,7 @@ class FZPlayEvents : EventHandler
 	{
 		// make sure a stuck lock can't wedge the gate system after respawn
 		if (players[e.PlayerNumber].mo != null) players[e.PlayerNumber].mo.TakeInventory("FZGateLock", 1);
+		// 卷宗结算：阵亡记一次（同图重开不清零，换图才清）
+		StDeaths++;
 	}
 }

@@ -309,7 +309,7 @@ def gate_data(zs: str) -> dict[int, dict]:
         gid = int(case[0])
         blob = case[1]
         entry = {}
-        for field in ("title", "scenario", "optA", "optB"):
+        for field in ("title", "scenario", "optA", "optB", "optC"):
             m = re.search(r'\.%s\s*=\s*"(.*?)"\s*;' % field, blob, re.S)
             entry[field] = (m.group(1) if m else "").replace("\\n", "\n")
         m = re.search(r"\.correct\s*=\s*(\d+)", blob)
@@ -429,9 +429,11 @@ def test_gate_data(chapters, zs):
     gids = [g for ch in chapters for g in (ch["gate_a"], ch["gate_b"])]
     for gid in gids:
         d = data.get(gid, {})
-        check("gate %d: 有标题/剧情/两个选项" % gid,
+        check("gate %d: 有标题/剧情/三个互不相同的选项" % gid,
               bool(d.get("title")) and bool(d.get("scenario"))
-              and bool(d.get("optA")) and bool(d.get("optB")),
+              and bool(d.get("optA")) and bool(d.get("optB"))
+              and bool(d.get("optC"))
+              and len({d.get("optA"), d.get("optB"), d.get("optC")}) == 3,
               "title=%r" % d.get("title"))
         check("gate %d: 选项顺序与 GateCorrect 一致" % gid,
               d.get("correct") == correct.get(gid, -1),
@@ -451,6 +453,16 @@ def test_gate_data(chapters, zs):
     check("所有 gate 都在 GateStage 映射里", set(gids) <= set(
         switch_entries(zs, "GateStage")), "missing %s" % (
         set(gids) - set(switch_entries(zs, "GateStage"))))
+
+    # 三个选项随机排序后，菜单必须提交语义编号，而不是屏幕行号：机器人、
+    # GateCorrect、fz_ctl 的 "choice 0/1" 断言全都建立在语义上。
+    check("抉择菜单：三项随机排序 + 随机起始光标",
+          "int mOrder[3]" in zs and "random(0, i)" in zs
+          and "mSelection = random(0, 2)" in zs, "")
+    check("抉择菜单：提交的是语义编号（mOrder[choice]）",
+          "SendNetworkEvent('FZGateChoice', mGateId, mOrder[choice])" in zs, "")
+    check("抉择菜单：上下键在三项间循环",
+          "(mSelection + 2) % 3" in zs and "(mSelection + 1) % 3" in zs, "")
 
 
 def test_stage_tokens(chapters, zs):
@@ -948,6 +960,61 @@ def test_format_equivalence(chapters):
               "%s vs %s" % (u["things"][:3], b["things"][:3]))
 
 
+def test_r1_ui(zs: str) -> None:
+    """R1 的三块新界面：设置菜单、开场说明、章末卷宗。
+
+    这些断言的共同目标是挡住“编译期才发现”的回归：
+    - 结算页上的 static 变量在 UZDoom 5.0.3 直接编译失败（踩过一次）；
+    - GAMEINFO / zscript.txt / MENUDEF 任何一处漏接，界面都会静默消失。
+    """
+    print("\n== R1 界面：设置 / 开场 / 卷宗 ==")
+    gameinfo = strip_comments(read(GAME / "gameinfo" / "GAMEINFO"))
+    mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
+    zscript = strip_comments(read(GAME / "zscript.txt"))
+    menudef = strip_comments(read(GAME / "menudef" / "menudef.txt"))
+    recap = strip_comments(read(ZSCRIPT / "fz_recap.zs"))
+    hud = strip_comments(read(ZSCRIPT / "fz_hud.zs"))
+    ui = strip_comments(read(ZSCRIPT / "fz_ui.zs"))
+
+    check("MAPINFO 的 gameinfo 把结算页指到 FZRecapScreen",
+          'statscreen_single = "FZRecapScreen"' in mapinfo)
+    check("FZRecapScreen 继承 StatusScreen",
+          re.search(r"class\s+FZRecapScreen\s*:\s*StatusScreen", recap)
+          is not None)
+    check("zscript.txt 引入 fz_ui.zs / fz_recap.zs",
+          '#include "zscript/fz_ui.zs"' in zscript
+          and '#include "zscript/fz_recap.zs"' in zscript)
+    check("卷宗页不再声明 static 变量（UZDoom 5.0.3 不允许）",
+          not re.search(r"^\s*static\s+(?:int|bool|String|double|float|vector)\b",
+                        recap, re.M))
+    for getter in ("FirstOf", "WrongOf", "EvAtExit", "BossDown",
+                   "Deaths", "LastMap"):
+        check("结算数据通过 clearscope %s() 暴露给 ui" % getter,
+              re.search(r"clearscope\s+\w+\s+%s\s*\(" % getter, zs)
+              is not None)
+    check("结算页通过 EventHandler.Find 取整局计数器",
+          "EventHandler.Find('FZPlayEvents')" in recap)
+    check("主菜单的“设置”指向 FZSettings",
+          'PatchItem "M_OPTION", "o", "FZSettings"' in menudef
+          and 'OptionMenu "FZSettings"' in menudef)
+    for cvar in ("fov", "movebob", "snd_musicvolume", "fz_intro"):
+        check("设置菜单包含 %s" % cvar, cvar in menudef)
+    check("开场说明有“看过”令牌",
+          re.search(r"class\s+FZIntroSeen\s*:\s*Inventory", zs) is not None)
+    check("开场只在第一章自动弹",
+          'level.mapname != "FZ01"' in hud)
+    check("fz_bot=1 时开场自动跳过",
+          "fz_bot" in hud and "FZIntroDone" in hud)
+    check("FZGlobal 接住 fz_intro 回看事件",
+          re.search(r"class\s+FZGlobal\s*:\s*StaticEventHandler", ui)
+          is not None and "fz_intro" in ui)
+    check("MAPINFO 注册 FZGlobal",
+          'addeventhandlers = "FZGlobal"' in mapinfo)
+    check("卷宗称号与改造计划一致（五档）",
+          all(t in recap for t in
+              ("反诈大师", "反诈精英", "反诈中坚", "反诈学员", "反诈小白")))
+
+
 def main() -> int:
     chapters = gen_maps.CHAPTERS
     doomed, chain = mapinfo()
@@ -972,6 +1039,7 @@ def main() -> int:
     test_reachability(chapters)
     test_textures(chapters)
     test_voice(zs)
+    test_r1_ui(zs)
 
     print()
     if FAILS:

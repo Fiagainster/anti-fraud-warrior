@@ -18,6 +18,8 @@
 | `game/music/boss.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 140 BPM F 小调，8 小节进场 + 16 小节循环 |
 | `art/title/cover.jpg`、`art/title/ending.jpg` | 插画源 | 自制（AI 生成） | Ark Seedream 5.0 `doubao-seedream-5-0-260128` / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 标题与终章插画底稿，提示词见下 |
 | `game/graphics/TITLEPIC.png`、`FZENDPIC.png` | 标题 / 终章图 | 上述插画 + 脚本叠字 | 同左 + `tools/gen_title.py` | CC BY-NC-SA 4.0* | 是 | 中文标题、压暗、降色数由脚本完成 |
+| `art/intro/raw/FZINTRO1..4.png`、`game/graphics/FZINTRO1..4.png` | 开场说明插画 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 2048×1152 底稿；`tools/gen_intro.py` 缩到 320×180、48 色。画面无文字，中文全部由 `fz_ui.zs` 叠字 |
+| `art/recap/raw/FZBKGRD.png`、`game/graphics/FZBKGRD1..3.png` | 章末卷宗底图 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 案件卷宗桌面；`tools/gen_recap_bg.py` 缩到 1280×720，按三章强调色各染一版。文字全部由 `fz_recap.zs` 叠字 |
 | `game/graphics/FZCRED1.png`、`FZCRED2.png`、`FZCASTBG.png` | 轮播页 / 巡礼底图 | 自制（纯脚本绘制） | 本项目 | CC BY-NC-SA 4.0* | 无 | `tools/gen_title.py` 生成，无 AI 插画 |
 | `game/graphics/FZSELECT.png` | 难度菜单光标 | 自制（纯脚本绘制） | 本项目 | CC BY-NC-SA 4.0* | 无 | `tools/gen_menu_cursor.py` 画放大镜，16×16 放大 2 倍 |
 | `docs/剧情.md` 等 | 文案 | 自制 | 本项目 | CC BY-NC-SA 4.0* | 无 | 发布前需宣传口径审校 |
@@ -32,6 +34,23 @@
 | 日期 | 2026-11-23 |
 | 提示词摘要 | 封面（第二版，采用）："像素风厚涂，深蓝黑数据空间，反诈特勤队队员背影（深色战术制服、反光条、臂章），面对一整面悬浮聊天窗口墙——刷单群/红包/转账/二维码的抽象图形，部分窗口伸出黑色的手与剪影，地面发光网格与数据碎片，冷蓝主调、青绿与品红点缀，上方留白给标题，不要文字/logo"；终章（第二版）："数据空间崩塌，聊天窗口碎裂成像素，六道妖魔剪影消散，三枚证据碎片聚拢，深蓝过渡到破晓青，上下留暗部给文字" |
 | 人工修改 | 裁切为 16:9、左上/底部压暗、降色数到 56 色保住像素块面；中文标题、章节名、"按 ENTER"、96110、操作提示全部由 `tools/gen_title.py` 用 Fusion Pixel 字体叠加，未使用模型生成文字 |
+
+### 章末卷宗底图的 AI 登记
+
+| 项 | 内容 |
+|---|---|
+| 模型 / 工具 | 火山方舟 Ark，Seedream 5.0 Pro（`doubao-seedream-5-0-pro-260628`），2048×1152 |
+| 日期 | 2026-12-06 |
+| 提示词摘要 | "深蓝黑刑警案件卷宗桌面，摊开的档案夹、打印的转账流水与聊天记录（纸上只有抽象灰色条块）、红线绳与图钉连成证据链、右侧冷蓝数据终端、左侧暖橙台灯；中央留暗部给统计文字；不要任何可读文字/字母/数字/logo"；完整提示词见 `tools/gen_recap_bg.py` |
+| 人工修改 | 缩到 1280×720，与深蓝黑底色混合 35% 压暗，再按三章强调色（青蓝/琥珀/品红）各染 9%；中文标题、分数、评级、明细、提示全部由 `fz_recap.zs` 用 Fusion Pixel 字体叠加 |
+### 开场说明插画的 AI 登记
+
+| 项 | 内容 |
+|---|---|
+| 模型 / 工具 | 火山方舟 Ark，Seedream 5.0 Pro（`doubao-seedream-5-0-pro-260628`），2048×1152 |
+| 日期 | 2026-12-06 |
+| 提示词摘要 | 四页：①雨夜出租屋，学生被手机冷光照着，身后悬浮聊天窗口伸出黑手；②战术制服队员背影站在数据隧道入口；③戴战术手套的手伸向终端，上方三块抽象选择面板，阴影里潜伏红眼妖魔；④巨大妖魔剪影碎裂成像素，身后红色锁门打开，三枚绿色证据碎片指向门口。统一像素风厚涂、冷蓝主调、上下留暗部、禁止文字/logo（完整提示词见 `tools/gen_intro.py`） |
+| 人工修改 | 按页裁成 16:9、LANCZOS 缩到 320×180、中位切分量化为 48 色（不抖动）；中文标题、正文、页码、操作提示全部由 `fz_ui.zs` 用 Fusion Pixel 字体叠加，模型未生成任何可读文字 |
 
 ### 音乐素材的 AI 登记
 

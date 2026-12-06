@@ -1,0 +1,278 @@
+// 反诈战士 · UI 侧杂项
+// 1) “一键防晕眩 / 恢复默认手感”不在脚本里：菜单命令用分号串联一组 cvar，
+//    见 menudef.txt 的 FZSettings
+// 2) FZIntroMenu —— 开场说明（4 页插画 + 逐字字幕），新游戏进第一章时弹一次，
+//                  之后可从“设置 → 行动档案”回看
+// 3) FZGlobal   —— 静态事件处理器：主菜单阶段也要能打开档案菜单
+//
+// 作用域：菜单和画字都在 ui。
+
+// ---------------------------------------------------------- 开场说明 ------
+
+class FZIntroMenu : Menu
+{
+	// 设计高度 200：16:9 上居中，超宽屏被夹到 200。
+	bool mArchive;   // true = 从设置菜单回看，关掉时不发事件
+	int mPage;
+	int mShown;      // 已亮出的字节数（逐字）
+	bool mFull;      // 本页是否已全部亮出
+	Font mFont;
+	TextureID mPic;
+	Array<String> mLines;
+
+	const kDesignH = 200;
+	const kPages = 4;
+
+	private int VH()
+	{
+		int sw = int(screen.GetWidth());
+		int sh = int(screen.GetHeight());
+		if (sw <= 0 || sh <= 0) return 225;
+		int vh = int(400 * double(sh) / double(sw));
+		if (vh < kDesignH) vh = kDesignH;
+		if (vh > 330) vh = 330;
+		return vh;
+	}
+
+	static void Open(bool archive)
+	{
+		// 自动播放一打开就记“看过”，*不等关闭*。HUD 每帧都在查令牌，
+		// 关闭菜单到 FZIntroDone 被处理之间只要隔一帧，CheckIntro 就会
+		// 把第 1 页重新弹出来——截图验收时实打实撞到了这个竞态。
+		// 回看（archive=true）不重复发。
+		if (!archive) EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
+		let m = new("FZIntroMenu");
+		m.mArchive = archive;
+		m.Init(Menu.GetCurrentMenu());
+		m.Setup();
+		m.ActivateMenu();
+	}
+
+	// Menu.Init 是 native 非虚函数，不能 override；Open() 里 Init 完再调这里。
+	private void Setup()
+	{
+		mFont = "fzfont";
+		LoadPage(0);
+	}
+
+	private void LoadPage(int p)
+	{
+		mPage = p;
+		mShown = 0;
+		mFull = false;
+		mLines.Clear();
+		String text = PageText(p);
+		int start = 0;
+		int len = text.Length();
+		for (int i = 0; i < len; i++)
+		{
+			if (text.ByteAt(i) == 10) // '\n'
+			{
+				mLines.Push(text.Mid(start, i - start));
+				start = i + 1;
+			}
+		}
+		if (start < len) mLines.Push(text.Mid(start, len - start));
+		mPic = TexMan.CheckForTexture(PageImage(p), TexMan.Type_Any);
+	}
+
+	private static String PageTitle(int p)
+	{
+		switch (p)
+		{
+			case 0: return "案发";
+			case 1: return "你是谁";
+			case 2: return "怎么行动";
+			case 3: return "怎么结案";
+		}
+		return "";
+	}
+
+	// 每页最多 4 行，每行 ≤ 24 个全角字（画布 400 宽，字宽 12）。
+	private static String PageText(int p)
+	{
+		switch (p)
+		{
+			case 0:
+				return "最近，市里接连有人被骗。\n学生小陈垫付刷单，钱有去无回；\n室友买低价皮肤，账号被盗；\n连父母都接到了“假警察”的恐吓电话。";
+			case 1:
+				return "你是净网特勤队的新兵，代号“反诈战士”。\n今晚，你将潜入骗子的网络巢穴，\n收集证据，拆穿每一种骗局，\n把躲在幕后的主谋揪出来。";
+			case 2:
+				return "WASD 移动，鼠标转向，左键开火，E 键互动。\n走近闪烁的数据终端，会自动弹出三选一。\n选对：推进案件；选错：警惕值下降，还会引来伏击。\n走开再回来，可以重新作答。";
+			case 3:
+				return "每个巢穴：集齐 3 件证据，答对 2 处终端，\n审判门才会开启；\n击败幕后主谋，拿起他掉落的主谋证据，\n按下出口开关，才算结案。";
+		}
+		return "";
+	}
+
+	private static String PageImage(int p)
+	{
+		switch (p)
+		{
+			case 0: return "FZINTRO1";
+			case 1: return "FZINTRO2";
+			case 2: return "FZINTRO3";
+			case 3: return "FZINTRO4";
+		}
+		return "";
+	}
+
+	// 截到某个字的开头：UTF-8 续字节（10xxxxxx）不是字头，多带一拍免得亮出半个字。
+	private static int CutAt(String s, int budget)
+	{
+		int len = s.Length();
+		int used = 0;
+		for (int i = 0; i < len; i++)
+		{
+			int b = s.ByteAt(i);
+			if ((b & 0xC0) != 0x80)
+			{
+				if (used >= budget) return i;
+				used++;
+			}
+		}
+		return len;
+	}
+
+	private void VT(Font f, double x, double y, String s, double scale = 1.0)
+	{
+		int vh = VH();
+		screen.DrawText(f, Font.CR_UNTRANSLATED, x, y, s,
+			DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
+			DTA_ScaleX, scale, DTA_ScaleY, scale);
+	}
+
+	override void Drawer()
+	{
+		int vh = VH();
+		double oy = (vh - kDesignH) / 2.0;
+
+		// 插画铺满后压暗，文字才看得清；没有图就是纯暗底
+		screen.Dim(0, 0.93, 0, 0, screen.GetWidth(), screen.GetHeight());
+		if (mPic.IsValid())
+		{
+			// 满屏铺图。用 VirtualWidth/DestWidth 那套会按纹理原尺寸
+			// 留黑边；FullscreenEx + ScaleToFill 才是真正的全屏。
+			screen.DrawTexture(mPic, false, 0, 0,
+				DTA_FullscreenEx, FSMode_ScaleToFill);
+			screen.Dim(0, 0.62, 0, 0, screen.GetWidth(), screen.GetHeight());
+		}
+
+		int fh = mFont.GetHeight();
+		Font title = "fzfont_gold";
+		String tt = PageTitle(mPage);
+		VT(title, 24, oy + 8, tt, 2.0);
+
+		String pg = String.Format("%d / %d", mPage + 1, kPages);
+		int pw = mFont.StringWidth(pg);
+		VT(mFont, 376 - pw, oy + 14, pg);
+
+		// 字幕条：从底往上 4 行 + 提示
+		double sx = double(screen.GetWidth()) / 400.0;
+		double sy = double(screen.GetHeight()) / double(vh);
+		double panelTop = oy + kDesignH - 104;
+		double panelH = 104 + (vh - kDesignH) / 2.0;
+		screen.Dim(0xff050a0f, 0.78, 0, panelTop * sy, 400 * sx, panelH * sy);
+		double y = panelTop + 4;
+		int budget = mShown;
+		int n = mLines.Size();
+		for (int i = 0; i < n; i++)
+		{
+			String line = mLines[i];
+			int cut = CutAt(line, budget);
+			if (cut > 0) VT(mFont, 24, y, line.Left(cut));
+			budget -= CutCount(line);
+			y += fh + 2;
+		}
+
+		String hint = "[回车 / 鼠标左键] 继续    [ESC] 跳过";
+		int hw = mFont.StringWidth(hint);
+		VT(mFont, 200 - hw / 2.0, oy + kDesignH - fh - 2, hint);
+	}
+
+	private static int CutCount(String s)
+	{
+		int n = 0;
+		int len = s.Length();
+		for (int i = 0; i < len; i++)
+		{
+			if ((s.ByteAt(i) & 0xC0) != 0x80) n++;
+		}
+		return n;
+	}
+
+	override void Ticker()
+	{
+		Super.Ticker();
+		if (mFull) return;
+		mShown += 3;
+		if (mShown >= CutCount(PageText(mPage))) mFull = true;
+	}
+
+	private void Advance()
+	{
+		if (!mFull)
+		{
+			mFull = true;
+			mShown = 999;
+			MenuSound("menu/cursor");
+			return;
+		}
+		if (mPage + 1 < kPages)
+		{
+			LoadPage(mPage + 1);
+			MenuSound("menu/cursor");
+			return;
+		}
+		Commit();
+	}
+
+	private void Commit()
+	{
+		if (!mArchive) EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
+		MenuSound("menu/choose");
+		Close();
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		switch (mkey)
+		{
+			case MKEY_Enter:
+				Advance();
+				return true;
+			case MKEY_Back:
+				Commit();
+				return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+
+	// 鼠标左键 = 回车
+	override bool MouseEvent(int type, int x, int y)
+	{
+		if (type == MOUSE_Click)
+		{
+			Advance();
+			return true;
+		}
+		return true;
+	}
+}
+
+// ------------------------------------------------------ 静态事件处理器 ----
+
+class FZGlobal : StaticEventHandler
+{
+	// 菜单里的 Command 项不会派给脚本（引擎只认 netevent/interfaceevent），
+	// 所以“行动档案”那条写的是 interfaceevent fz_intro，在这里接住。
+	// 回看入口在设置菜单里，不向玩家发“看过”令牌（开场那次由 HUD 检测令牌）。
+	override void InterfaceProcess(ConsoleEvent e)
+	{
+		if (e.Name == 'fz_intro')
+		{
+			let cur = FZIntroMenu(Menu.GetCurrentMenu());
+			if (cur == null) FZIntroMenu.Open(true);
+		}
+	}
+}

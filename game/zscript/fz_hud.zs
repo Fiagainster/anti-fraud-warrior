@@ -98,6 +98,28 @@ class FZStatusBar : BaseStatusBar
 		return "前往出口结案";
 	}
 
+	// -- intro opener (ui side) ---------------------------------------------
+
+	// 新游戏第一次进第一章、还没看过开场说明 → 弹 FZIntroMenu。世界在菜单期间
+	// 暂停，所以三条简报会在开场关掉之后才排队出现。fz_bot=1 时直接标记看过：
+	// 自动化不该被剧情卡住。
+	private void CheckIntro()
+	{
+		let mo = CPlayer == null ? null : CPlayer.mo;
+		if (mo == null) return;
+		if (level.mapname != "FZ01") return;
+		if (mo.CountInv("FZIntroSeen") > 0) return;
+		if (mo.CountInv("FZGateLock") > 0) return; // 终端抉择优先
+		if (Menu.GetCurrentMenu() != null) return;
+		CVar dbg = CVar.FindCVar("fz_bot");
+		if (dbg != null && dbg.GetInt() == 1)
+		{
+			EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
+			return;
+		}
+		FZIntroMenu.Open(false);
+	}
+
 	// -- gate menu opener (ui side) ----------------------------------------
 
 	private void CheckGateMenu()
@@ -170,6 +192,7 @@ class FZStatusBar : BaseStatusBar
 		// The gate lock must be checked even while other menus are open —
 		// otherwise the choice menu can never push itself.
 		CheckGateMenu();
+		CheckIntro();
 
 		if (Menu.GetCurrentMenu() != null) return;
 

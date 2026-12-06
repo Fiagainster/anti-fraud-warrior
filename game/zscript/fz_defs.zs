@@ -19,6 +19,13 @@ class FZStage3 : Inventory
 	Default { Inventory.MaxAmount 1; }
 }
 
+// 看过开场说明。新游戏进第一章时 HUD 发现没有它就弹 FZIntroMenu；看完由
+// FZPlayEvents 发放。不随章节清零，读档也不受影响。
+class FZIntroSeen : Inventory
+{
+	Default { Inventory.MaxAmount 1; }
+}
+
 // Held while a choice menu is open; the HUD (ui scope) watches for it and
 // pushes FZChoiceMenu. Outcomes take it away again and hand out FZGateCool
 // so the same touch does not instantly re-open the menu.

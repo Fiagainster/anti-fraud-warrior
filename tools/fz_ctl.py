@@ -563,6 +563,14 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             if not wb.focus(hwnd):
                 time.sleep(0.5)
                 continue
+            # Re-assert the held fire key. The one-shot Ctrl-down at startup
+            # does not survive a chapter transition / intermission: after the
+            # first map change SDL has lost the held state, the bot stops
+            # shooting, and a monster standing in a 64-unit corridor wedges it
+            # for the rest of the marathon (the known `full` 19/22 flake).
+            # Re-sending keydown every loop keeps the fire state alive.
+            if fire:
+                wb._send_key(wb.VK["ctrl"])
             # Keep tapping Enter: intermission pages (case files) wait for
             # it indefinitely, and choice menus are committed in-engine, so
             # a stray Enter can never pick a wrong option.
@@ -629,7 +637,11 @@ SCENARIOS = {
     "tour": (None, dict(bot=1, stop=23, timeout=130, monsters=False,
                         want_routes=1, deadline=170,
                         extra=["+set", "fz_autoanswer", "1"])),
-    "gate": (sc_gate, dict(bot=1, stop=4, timeout=60, monsters=False,
+    # stop 必须传到 Gate A 那个路点之后。FZ01 的 GateA 索引是 6
+    # （tools/testhooks/bot/zscript/fzbot_routes.zs），旧值 4 停在走廊里，
+    # 根本碰不到终端——2026-12-06 回归时发现，之前地图改过路点索引但这里
+    # 没同步。
+    "gate": (sc_gate, dict(bot=1, stop=6, timeout=60, monsters=False,
                            want_routes=1, deadline=80,
                            extra=["+set", "fz_autoanswer", "1"])),
     "esc": (sc_esc, dict(bot=0, monsters=False)),
@@ -642,7 +654,7 @@ SCENARIOS = {
                                    "+summon", "FZScalper",
                                    "+summon", "FZShill"],
                              post_steps=steps_actor())),
-    "menu": (None, dict(bot=1, stop=4, timeout=60, monsters=False,
+    "menu": (None, dict(bot=1, stop=6, timeout=60, monsters=False,
                         want_routes=1, deadline=50, answer=False)),
     "door": (None, dict(bot=1, stop=24, timeout=110, monsters=False,
                         want_routes=1, deadline=140,
