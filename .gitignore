@@ -52,3 +52,6 @@ desktop.ini
 
 # AI 生图原始底稿（可由 tools/gen_fz02_textures.py 重出）
 /art/textures/*/raw/
+
+# AI 怪物精灵表原始底稿（处理后的成品在 game/sprites）
+/art/monsters/ai/
