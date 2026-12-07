@@ -49,3 +49,6 @@ desktop.ini
 
 # 本地试玩/调试截图
 /.screenshots/
+
+# AI 生图原始底稿（可由 tools/gen_fz02_textures.py 重出）
+/art/textures/*/raw/

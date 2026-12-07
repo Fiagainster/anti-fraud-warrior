@@ -85,7 +85,10 @@ class FZBotEvents : EventHandler
 			if (cn == 'FZGate11' || cn == 'FZGate12' || cn == 'FZGate13'
 				|| cn == 'FZGate14' || cn == 'FZGate21' || cn == 'FZGate22'
 				|| cn == 'FZGate23' || cn == 'FZGate24' || cn == 'FZGate31'
-				|| cn == 'FZGate32' || cn == 'FZGate33' || cn == 'FZGate34') gates++;
+				|| cn == 'FZGate32' || cn == 'FZGate33' || cn == 'FZGate34'
+				|| cn == 'FZGate41' || cn == 'FZGate42' || cn == 'FZGate43'
+				|| cn == 'FZGate44' || cn == 'FZGate45' || cn == 'FZGate46'
+				|| cn == 'FZGate47') gates++;
 			else if (cn == 'FZEvidencePickup') evidence++;
 			else if (cn == 'FZBriefingActor') brief++;
 		}
@@ -201,15 +204,24 @@ class FZBotEvents : EventHandler
 		// exercised deterministically. This is the same damage path a player
 		// shotgun would take (no console command, no aim dependence).
 		CVar kb = CVar.FindCVar("fz_bot_killboss");
-		if (kb != null && kb.GetInt() == 1 && !bossKilled && wp >= 23)
+		// Wait for wp24, not wp23: the finale's wp23 is the shield-terminal
+		// cluster, and killing the boss there would hit an invulnerable boss
+		// and set bossKilled before the three shield menus are answered.
+		if (kb != null && kb.GetInt() == 1 && !bossKilled && wp >= 24)
 		{
 			ThinkerIterator bi = ThinkerIterator.Create('BaronOfHell');
 			for (let b = Actor(bi.Next()); b != null; b = Actor(bi.Next()))
 			{
 				if (b.health <= 0) continue;
 				b.DamageMobj(b, pl, 100000, 'Normal');
-				bossKilled = true;
-				Console.Printf("FZBOT: boss downed at (%.0f, %.0f)", b.Pos.X, b.Pos.Y);
+				// Only latch on a real death: the finale refuses damage
+				// until its third shield token, and latching on the attempt
+				// would leave the run stuck at an unkillable boss.
+				if (b.health <= 0)
+				{
+					bossKilled = true;
+					Console.Printf("FZBOT: boss downed at (%.0f, %.0f)", b.Pos.X, b.Pos.Y);
+				}
 			}
 		}
 

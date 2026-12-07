@@ -46,7 +46,7 @@ IWAD = STAGE / "freedoom1.wad"
 BOT_PK3 = STAGE / "fz-bot.pk3"
 HOOK_SRC = ROOT / "tools/testhooks/bot"
 
-CHAPTER_WADS = ["FZ01.wad", "FZ02.wad", "FZ03.wad"]
+CHAPTER_WADS = ["FZ01.wad", "FZ02.wad", "FZ03.wad", "FZ04.wad"]
 
 FATAL_MARKERS = ("Script error", "errors while parsing", "Fatal error",
                  "Execution could not continue", "Access violation")
@@ -737,8 +737,8 @@ SCENARIOS = {
                             extra=["+set", "fz_autoanswer", "1",
                                    "+set", "fz_bot_god", "1"])),
     "full": (None, dict(bot=1, stop=-1, combat=1, timeout=190,
-                        monsters=True, want_routes=99, deadline=780,
-                        want_chapters=3, grace=8.0,
+                        monsters=True, want_routes=99, deadline=900,
+                        want_chapters=4, grace=9.0,
                         fire=True, extra=["+set", "fz_autoanswer", "1",
                                           "+set", "fz_bot_killboss", "1",
                                           "+set", "fz_bot_god", "1",
@@ -906,9 +906,9 @@ def check_chapter(check, name: str, lines: list[str], positive=True):
     # proves the next map was armed; here we only need "no bot timeout".
     exit_ok = not any("FZBOT: TIMEOUT" in l for l in lines)
 
-    check(f"{name}: 自定义物件生成正确（终端 4/证据 3/简报 1）",
-          any("gates=4" in l and "evidence=3" in l and "brief=1" in l
-              for l in spawns),
+    check(f"{name}: 自定义物件生成正确（终端 4 或 7/证据 3/简报 1）",
+          any(("gates=4" in l or "gates=7" in l) and "evidence=3" in l
+              and "brief=1" in l for l in spawns),
           "; ".join(spawns[:2]) or "no spawn probe line")
     check(f"{name}: 章节起始状态干净（证据/红卡/进度=0）",
           bool(wp0) and any("ev=0" in l and "red=0" in l and "st1=0" in l
@@ -1117,7 +1117,7 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
 
     if scenario == "full":
         armed = len(segs)
-        check("三章全部加载（3 次 route armed）", armed >= 3, f"armed={armed}")
+        check("四章全部加载（4 次 route armed）", armed >= 4, f"armed={armed}")
         check("没有 TIMEOUT / 卡死", "FZBOT: TIMEOUT" not in txt)
         for name, lines in segs:
             check_chapter(check, name, lines, positive=True)

@@ -59,7 +59,10 @@ LOCK_RED = 1
 # dropped both terminals - no choice menu, no evidence, trial door shut).
 GATE_EDNUM = {11: 3920, 12: 3921, 21: 3922, 22: 3923, 31: 3924, 32: 3925,
               13: 3926, 23: 3927, 33: 3928,
-              14: 3933, 24: 3934, 34: 3935}
+              14: 3933, 24: 3934, 34: 3935,
+              # finale: cards 41-43, hidden 44, boss-room shields 45-47
+              41: 3936, 42: 3937, 43: 3938, 44: 3939,
+              45: 3940, 46: 3941, 47: 3942}
 ED_EVIDENCE = 3930
 ED_PROOF = 3931
 ED_BRIEF = 3932
@@ -753,12 +756,16 @@ LAYOUTS = {"pipeline": None, "legacy": None}   # filled in below
 
 
 def build_chapter(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
-                  gate_c=0, gate_hidden=0, layout="pipeline"):
+                  gate_c=0, gate_hidden=0, layout="pipeline", finale=False,
+                  shield_gates=None):
     if layout not in LAYOUTS:
         raise SystemExit("unknown layout %r, expected one of %s"
                          % (layout, ", ".join(sorted(LAYOUTS))))
     if layout in ("keychain", "factory", "bazaar", "precinct3"):
         m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
+                            gate_a, gate_b, gate_c, gate_hidden,
+                            finale=finale) if layout == "factory" else \
+            LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
                             gate_a, gate_b, gate_c, gate_hidden)
     else:
         m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
@@ -1402,7 +1409,7 @@ LAYOUTS.update({"pipeline": layout_pipeline, "market": layout_market,
 # 25 = exit. The drive tests key off those indices.
 
 def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
-                   gate_c, gate_hidden):
+                   gate_c, gate_hidden, finale=False):
     """Chapter 1 - "order-brushing floor": one long production hall, with
     the three work rooms in a row on its north side. The player walks the
     length of the floor, so the chapter reads as a shift on a fraud line
@@ -1501,6 +1508,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(340, 250, SHELLS)
     # 第一幕后半：蓝门后的工位 2 给连环举报与线索弹
     m.thing(820, 760, 2002)
+    m.thing(640, 700, 3965)   # knowledge card: advance-fee scam
     m.thing(820, 720, 2007)
     m.thing(860, 720, 2007)
     m.thing(760, 300, 2012)
@@ -1509,6 +1517,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(500, -120, STIMPACK)
     m.thing(620, -240, ED_APP)
     m.thing(1880, 700, BARON, angle=180)
+    m.thing(1700, 672, 3965)  # finale knowledge card
     for i, t in enumerate(boss_adds):
         m.thing(1720 + i * 150, 430, t, angle=180)
 
@@ -1521,6 +1530,12 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     for i, t in enumerate(enemies2):
         x, y = slots[len(enemies1) + i]
         m.thing(x, y, t, angle=180)
+
+    if finale:
+        # 织网人的三道护盾题都在 Boss 房，三个终端挨得很近：路线 wp23 站在
+        # 它们中间连点三次，答完三题才轮到 wp24 的 Boss 本体。
+        for i, tx in enumerate((1780, 1800, 1820)):
+            m.thing(tx, 560, GATE_EDNUM[45 + i])
 
     m.marks = {
         "start": (128, 128),
@@ -1537,8 +1552,9 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         (720, 672), (790, 672), (900, 640), (980, 780), (980, 700),
         (1160, 672), (1235, 672), (1360, 640), (1450, 780),
         (1450, 700), (1550, 680), (1600, 672), (1620, 672),
-        (1700, 672), (1880, 700), (2160, 700),
-    ]
+        (1800, 560) if finale else (1700, 672),
+        (1880, 700),
+    ] + ([(1701, 604), (2160, 700)] if finale else [(2160, 700)])
     return m
 
 
@@ -1560,10 +1576,10 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     # the bazaar is an open-air night market: sky ceiling, taller than the
     # stalls, so the neon sign and the octagonal silhouette read from afar
     hub = m.sector(0, 256, floor, "F_SKY1", 205)
-    hub_dais = m.sector(16, 256, "FLOOR5_3", "F_SKY1", 215)
-    n1 = sec(160, 200, w=cwall, fl="FLOOR4_8")
-    n2 = sec(144, 185, w=cwall, fl="FLOOR5_3")
-    e1 = sec(160, 195)
+    hub_dais = m.sector(16, 256, "FZ2GRATE", "F_SKY1", 215)
+    n1 = sec(160, 200, w=cwall, fl="FZ2GRATE")
+    n2 = sec(144, 185, w=cwall, fl="FZ2GRATE")
+    e1 = sec(160, 195, fl="FZ2FLOOR")
     back = sec(112, 140, w=cwall)
     boss = sec(224, 150)
     nook = sec(128, 220, w=cwall)
@@ -1571,14 +1587,14 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     rooms = [
         dict(sec=brief, rect=(0, 256, 256, 512), wall=wall),
         dict(sec=cor, rect=(256, 352, 320, 416), wall=cwall),
-        dict(sec=hub, rect=(320, 0, 1280, 768), wall=wall, chamfer=96,
+        dict(sec=hub, rect=(320, 0, 1280, 768), wall="FZ2NEON", chamfer=96,
              extra_opens={"n": [(880, 944)], "s": [(960, 1024)],
                           "e": [(320, 384)]}),
-        dict(sec=n1, rect=(352, 768, 704, 1088), wall=wall,
+        dict(sec=n1, rect=(352, 768, 704, 1088), wall="FZ2TARP",
              extra_opens={"s": [(480, 544)]}),
-        dict(sec=n2, rect=(768, 800, 1120, 1088), wall=wall,
+        dict(sec=n2, rect=(768, 800, 1120, 1088), wall="FZ2TARP",
              extra_opens={"s": [(880, 944)]}),
-        dict(sec=e1, rect=(1312, 224, 1632, 512), wall=wall,
+        dict(sec=e1, rect=(1312, 224, 1632, 512), wall="FZ2TARP",
              extra_opens={"w": [(320, 384)], "e": [(320, 384)]}),
         dict(sec=back, rect=(832, -352, 1152, -32), wall=cwall,
              extra_opens={"n": [(960, 1024)]}),
@@ -1609,21 +1625,22 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                 (560, 600, 620, 660), (1040, 600, 1100, 660)):
         m.solid_block(*box, hub, wall)
     # ---- terrain: raised stall floors, a stepped hub corner, a trade pit ----
-    n1p = m.sector(16, 160, "FLOOR5_3", "CEIL3_4", 210)
-    n2p = m.sector(16, 144, "FLOOR5_3", "CEIL3_4", 205)
-    e1p = m.sector(16, 160, "FZF3FLR", "CEIL3_1", 205)
+    n1p = m.sector(16, 160, "FZ2GRATE", "CEIL3_4", 210)
+    n2p = m.sector(16, 144, "FZ2GRATE", "CEIL3_4", 205)
+    e1p = m.sector(16, 160, "FZ2FLOOR", "CEIL3_1", 205)
     m.platform(370, 790, 690, 1070, n1, n1p, cwall)
     m.platform(790, 820, 1090, 1070, n2, n2p, cwall)
     m.platform(1330, 240, 1610, 500, e1, e1p, cwall)
 
-    h1 = m.sector(16, 256, "FLOOR5_3", "F_SKY1", 220)
-    h2 = m.sector(32, 256, "FLOOR5_3", "F_SKY1", 230)
-    h3 = m.sector(48, 256, "FZF3FLR", "F_SKY1", 240)
+    h1 = m.sector(16, 256, "FZ2GRATE", "F_SKY1", 220)
+    h2 = m.sector(32, 256, "FZ2GRATE", "F_SKY1", 230)
+    h3 = m.sector(48, 256, "FZ2FLOOR", "F_SKY1", 240)
     m.platform(1020, 100, 1200, 300, hub, h1, cwall)
     m.platform(1050, 140, 1170, 260, h1, h2, cwall)
     m.platform(1070, 160, 1150, 240, h2, h3, cwall)
     pit = m.sector(-16, 256, "FZF3FLR", "F_SKY1", 155)
     m.platform(420, 100, 600, 300, hub, pit, cwall)
+
     # stall shelves sit on the raised floor, so their sidedefs must belong
     # to the raised sector (using the ground sector reads as a back-face)
     for x, y, sec in ((400, 860, n1p), (600, 860, n1p),
@@ -1652,6 +1669,7 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(520, 760, SHELLS)
     # 第二幕后半：黄门后的摊位 3 给净网脉冲与净网能量
     m.thing(1350, 450, 2004)
+    m.thing(912, 750, 3966)   # knowledge card: fake police
     m.thing(1400, 460, 2047)
     m.thing(1430, 430, 2048)
     m.thing(700, 620, 2012)
@@ -1801,6 +1819,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(300, 260, 2012)
     m.thing(960, 260, 2018)
     m.thing(900, 650, 2047)
+    m.thing(920, 700, 3967)   # knowledge card: money mule
     m.thing(860, 620, 2048)
     m.thing(440, -240, STIMPACK)
     m.thing(520, -240, ED_APP)
@@ -2023,8 +2042,8 @@ CHAPTERS = [
          boss_adds=[IMP, IMP],
          gate_a=11, gate_b=12, gate_c=13, gate_hidden=14),
     dict(name="FZ02", layout="bazaar",
-         palette=dict(wall="GRAY5", cwall="METAL1", floor="FLOOR5_3",
-                      ceil="CEIL3_4"),
+         palette=dict(wall="FZ2BRCK", cwall="FZ2METL", floor="FZ2ASPH",
+                      ceil="FZ2CEIL"),
          enemies1=[SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, ZOMBIE, ED_CARDER],
          enemies2=[SHOTGUNNER, SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, DEMON,
                    ED_LEDGER],
@@ -2037,6 +2056,17 @@ CHAPTERS = [
          enemies2=[CACO, CACO, DEMON, DEMON, SHOTGUNNER, ED_LEDGER],
          boss_adds=[CACO, CACO, ED_UNSEALER],
          gate_a=31, gate_b=32, gate_c=33, gate_hidden=34),
+    # R5 finale: the core server. Reuses the factory plan as the "data tower"
+    # and adds three shield terminals in the boss room (45-47).
+    dict(name="FZ04", layout="factory", finale=True,
+         palette=dict(wall="FZW3WALL", cwall="COMPSPAN", floor="FZF3FLR",
+                      ceil="CEIL3_1"),
+         enemies1=[ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER, DEMON],
+         enemies2=[ED_LINKER, ED_LEDGER, ED_UNSEALER, SHOTGUNNER, DEMON,
+                   SHOTGUNNER],
+         boss_adds=[ED_CARDER, ED_LEDGER],
+         gate_a=41, gate_b=42, gate_c=43, gate_hidden=44,
+         shield_gates=[45, 46, 47]),
 ]
 
 
@@ -2073,6 +2103,10 @@ def check_things(ch, m):
     if count(BARON) != 1:
         problems.append("chapter bosses: %d (want exactly 1 baron)"
                         % count(BARON))
+    for gid in ch.get("shield_gates", []):
+        if count(GATE_EDNUM[gid]) != 1:
+            problems.append("shield gate %d placed %d times"
+                            % (gid, count(GATE_EDNUM[gid])))
     for bad, what in FORBIDDEN_EDNUM.items():
         if count(bad):
             problems.append("ednum %d (%s) placed %d times"
@@ -2085,6 +2119,7 @@ def check_things(ch, m):
                                 % (group, t))
     # a gate terminal must not share an ednum with anything else
     allowed = {GATE_EDNUM[g] for g in gates}
+    allowed |= {GATE_EDNUM[g] for g in ch.get("shield_gates", [])}
     for t in types:
         if t in gate_ednums and t not in allowed:
             problems.append("stray gate ednum %d in %s" % (t, ch["name"]))

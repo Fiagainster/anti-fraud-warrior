@@ -526,7 +526,7 @@ def audit(name: str, w: dict):
 
 
 def main():
-    names = sys.argv[1:] or ["FZ01", "FZ02", "FZ03"]
+    names = sys.argv[1:] or ["FZ01", "FZ02", "FZ03", "FZ04"]
     allp = []
     for n in names:
         w = load(MAPS / (n + ".wad"))

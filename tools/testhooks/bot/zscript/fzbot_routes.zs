@@ -10,6 +10,7 @@ class FZBotRoutes
 		if (map == "FZ01") return 26;
 		if (map == "FZ02") return 26;
 		if (map == "FZ03") return 26;
+		if (map == "FZ04") return 27;
 		return 0;
 	}
 
@@ -20,6 +21,7 @@ class FZBotRoutes
 		if (map == "FZ01") return 6;
 		if (map == "FZ02") return 4;
 		if (map == "FZ03") return 5;
+		if (map == "FZ04") return 6;
 		return 0;
 	}
 
@@ -121,6 +123,39 @@ class FZBotRoutes
 				case 25: return 1580;
 			}
 		}
+		else if (map == "FZ04")
+		{
+			switch (i)
+			{
+				case 0: return 128;
+				case 1: return 230;
+				case 2: return 330;
+				case 3: return 400;
+				case 4: return 480;
+				case 5: return 480;
+				case 6: return 560;
+				case 7: return 640;
+				case 8: return 640;
+				case 9: return 700;
+				case 10: return 720;
+				case 11: return 790;
+				case 12: return 900;
+				case 13: return 980;
+				case 14: return 980;
+				case 15: return 1160;
+				case 16: return 1235;
+				case 17: return 1360;
+				case 18: return 1450;
+				case 19: return 1450;
+				case 20: return 1550;
+				case 21: return 1600;
+				case 22: return 1620;
+				case 23: return 1800;
+				case 24: return 1880;
+				case 25: return 1701;
+				case 26: return 2160;
+			}
+		}
 		return 0;
 	}
 
@@ -220,6 +255,39 @@ class FZBotRoutes
 				case 23: return 672;
 				case 24: return 720;
 				case 25: return 700;
+			}
+		}
+		else if (map == "FZ04")
+		{
+			switch (i)
+			{
+				case 0: return 128;
+				case 1: return 128;
+				case 2: return 128;
+				case 3: return 160;
+				case 4: return 300;
+				case 5: return 480;
+				case 6: return 640;
+				case 7: return 780;
+				case 8: return 700;
+				case 9: return 672;
+				case 10: return 672;
+				case 11: return 672;
+				case 12: return 640;
+				case 13: return 780;
+				case 14: return 700;
+				case 15: return 672;
+				case 16: return 672;
+				case 17: return 640;
+				case 18: return 780;
+				case 19: return 700;
+				case 20: return 680;
+				case 21: return 672;
+				case 22: return 672;
+				case 23: return 560;
+				case 24: return 700;
+				case 25: return 604;
+				case 26: return 700;
 			}
 		}
 		return 0;

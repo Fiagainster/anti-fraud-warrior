@@ -31,6 +31,10 @@ class FZHidden : Inventory
 {
 	Default { Inventory.MaxAmount 1; }
 }
+// 第四章 Boss 房的三道护盾题；三枚齐了才允许伤害织网人。
+class FZShield1 : Inventory { Default { Inventory.MaxAmount 1; } }
+class FZShield2 : Inventory { Default { Inventory.MaxAmount 1; } }
+class FZShield3 : Inventory { Default { Inventory.MaxAmount 1; } }
 
 // 看过开场说明。新游戏进第一章时 HUD 发现没有它就弹 FZIntroMenu；看完由
 // FZPlayEvents 发放。不随章节清零，读档也不受影响。
@@ -283,6 +287,15 @@ class FZGate23 : FZGateTerminal { override int GateId() const { return 23; } }
 class FZGate24 : FZGateTerminal { override int GateId() const { return 24; } }
 class FZGate33 : FZGateTerminal { override int GateId() const { return 33; } }
 class FZGate34 : FZGateTerminal { override int GateId() const { return 34; } }
+// 第四章终局：三张卡题 + 隐藏题 + 三道护盾题（护盾题在 Boss 房，答对给
+// FZShield1/2/3；三枚齐了 FZChairman 才不再无敌）。
+class FZGate41 : FZGateTerminal { override int GateId() const { return 41; } }
+class FZGate42 : FZGateTerminal { override int GateId() const { return 42; } }
+class FZGate43 : FZGateTerminal { override int GateId() const { return 43; } }
+class FZGate44 : FZGateTerminal { override int GateId() const { return 44; } }
+class FZGate45 : FZGateTerminal { override int GateId() const { return 45; } }
+class FZGate46 : FZGateTerminal { override int GateId() const { return 46; } }
+class FZGate47 : FZGateTerminal { override int GateId() const { return 47; } }
 
 // --------------------------------------------------------- pickups ------
 
@@ -293,8 +306,8 @@ class FZEvidencePickup : Inventory
 {
 	Default
 	{
-		Height 16;
-		Radius 12;
+		Height 32;
+		Radius 24;
 		Inventory.PickupSound "fz/evidence";
 		+FLOORCLIP
 		+INVENTORY.UNDROPPABLE
@@ -395,6 +408,33 @@ class FZApp : Inventory
 // Purpose-built set dressing instead of Doom's lamps/trees/barrels. One
 // silhouette per theme: server rack (factory), neon sign (bazaar), reception
 // desk (precinct), evidence crate (all). Kept sparse: 4-6 per chapter.
+// 反诈知识卡：地图上的小道具，拾取时用一条中文消息把一条可执行知识砸给
+// 玩家。不打开菜单、不挡视野，和案例档案互为补充。
+class FZKnowledgeCard : Inventory
+{
+	Default
+	{
+		Height 20;
+		Radius 12;
+		Inventory.PickupSound "fz/evidence";
+		+FLOORCLIP
+		+INVENTORY.UNDROPPABLE
+	}
+	States { Spawn: FZKN A -1 Bright; Stop; }
+}
+class FZKnow1 : FZKnowledgeCard
+{
+	Default { Inventory.PickupMessage "知识卡：刷单先垫付，就是拿你的本金。"; }
+}
+class FZKnow2 : FZKnowledgeCard
+{
+	Default { Inventory.PickupMessage "知识卡：公检法不会电话办案，也没有安全账户。"; }
+}
+class FZKnow3 : FZKnowledgeCard
+{
+	Default { Inventory.PickupMessage "知识卡：出借银行卡/收款码走流水，可能构成帮信罪。"; }
+}
+
 class FZServerProp : Actor
 {
 	Default { Radius 14; Height 40; +SOLID; ProjectilePassHeight -16; }

@@ -449,7 +449,7 @@ def test_thing_numbers(chapters, doomed, zs):
           "missing %s" % sorted({gen_maps.ED_LINKER, gen_maps.ED_CARDER,
                                  gen_maps.ED_LEDGER, gen_maps.ED_UNSEALER}
                                 - seen_new))
-    check("每章隐藏区各一个 APP（共 3 个）", seen_app == 3,
+    check("每章隐藏区各一个 APP（共 4 个）", seen_app == 4,
           "app=%d" % seen_app)
 
 
@@ -677,8 +677,10 @@ def test_route(chapters):
         m, w = chapter_map(ch)
         name = ch["name"]
         route = m.route
-        check("%s: 路线 26 个路点（22 审判门 / 23 Boss 房 / 24 Boss 中心）"
-              % name, len(route) == 26, "got %d" % len(route))
+        want_route = 27 if ch.get("finale") else 26
+        check("%s: 路线 %d 个路点（22 审判门 / 23 Boss 房 / 24 Boss 中心）"
+              % (name, want_route), len(route) == want_route,
+              "got %d" % len(route))
 
         boxes = [(min(w["verts"][v][0] for v in vals),
                   min(w["verts"][v][1] for v in vals),
@@ -1145,6 +1147,10 @@ def test_r2_ui(zs: str) -> None:
     check("Boss 血条与案例菜单类存在",
           "DrawBossBar" in hud and "BossLive" in zs
           and "class FZCaseMenu" in cases)
+    check("片尾 10 张案例卡已接进 FZ_END",
+          all(("FZCaseCard%d" % i) in mapinfo for i in range(1, 11))
+          and all((ROOT / "game" / "sprites" / ("FZ%02dA0.png" % i)).exists()
+                  for i in range(1, 11)))
     check("蓝/黄卡立绘存在",
           (GAME / "sprites" / "BLUKA0.png").exists()
           and (GAME / "sprites" / "YELKA0.png").exists())
@@ -1177,6 +1183,11 @@ def test_r3_assets() -> None:
     for name in ("MGUNA0", "PLASA0", "CELLA0", "CELPA0"):
         check("新武器/弹药拾取图 %s" % name,
               (spr / (name + ".png")).exists())
+    for setname in ("FZLN", "FZCD", "FZLG", "FZUZ"):
+        frames = [c for c in "ABCDEFGHIJKLM"
+                  if (spr / ("%s%s0.png" % (setname, c))).exists()]
+        check("新怪独立贴图 %s（13 帧）" % setname, len(frames) == 13,
+              "frames=%s" % "".join(frames))
     for name in weapon_frames:
         check("玩家武器帧 %s" % name, (spr / (name + ".png")).exists())
     # A PNG sprite's anchor lives in its grAb chunk. PIL drops unknown chunks

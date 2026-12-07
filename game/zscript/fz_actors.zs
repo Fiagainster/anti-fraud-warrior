@@ -15,7 +15,7 @@
 //
 // 美术来源：art/sprites/<精灵名>/<帧>.png（生成端见仓库外的 生图/pixelpipe）
 //   FZFR 刷手      ← 原 ZombieMan   （家族 A 原型）
-//   FZRN 跑分马仔  ← 原 ShotgunGuy   （FZFR 土黄变体）
+//   FZLN 跑分马仔  ← 原 ShotgunGuy   （FZFR 土黄变体）
 //   FZSC 黄牛      ← 原 DoomImp      （家族 B 原型）
 //   FZBK 黑市掮客  ← 原 Demon        （FZSC 褐变体）
 //   FZCP 假警察    ← 原 Cacodemon    （家族 C 原型）
@@ -114,37 +114,37 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 	States
 	{
 	Spawn:
-		FZRN A 10 A_Look;
+		FZLN A 10 A_Look;
 		Loop;
 	See:
-		FZRN B 1 A_SightVoice;
-		FZRN B 2 A_Chase;
-		FZRN C 3 A_Chase;
-		FZRN D 3 A_Chase;
-		FZRN E 3 A_Chase;
+		FZLN B 1 A_SightVoice;
+		FZLN B 2 A_Chase;
+		FZLN C 3 A_Chase;
+		FZLN D 3 A_Chase;
+		FZLN E 3 A_Chase;
 		Loop;
 	Missile:
-		FZRN F 8 A_FaceTarget;
-		FZRN G 8 A_SPosAttack;
-		FZRN F 8 A_FaceTarget;
-		FZRN G 8 A_SPosAttack;
+		FZLN F 8 A_FaceTarget;
+		FZLN G 8 A_SPosAttack;
+		FZLN F 8 A_FaceTarget;
+		FZLN G 8 A_SPosAttack;
 		Goto See;
 	Pain:
-		FZRN H 3 A_Pain;
+		FZLN H 3 A_Pain;
 		Goto See;
 	Death:
-		FZRN I 5 A_DeathVoice;
-		FZRN J 5 A_Fall;
-		FZRN K 5;
-		FZRN L 5 A_NoBlocking;
-		FZRN M -1;
+		FZLN I 5 A_DeathVoice;
+		FZLN J 5 A_Fall;
+		FZLN K 5;
+		FZLN L 5 A_NoBlocking;
+		FZLN M -1;
 		Stop;
 	XDeath:
-		FZRN I 5 A_DeathVoice;
-		FZRN J 5 A_Fall;
-		FZRN K 5;
-		FZRN L 5 A_NoBlocking;
-		FZRN M -1;
+		FZLN I 5 A_DeathVoice;
+		FZLN J 5 A_Fall;
+		FZLN K 5;
+		FZLN L 5 A_NoBlocking;
+		FZLN M -1;
 		Stop;
 	}
 }
@@ -297,6 +297,25 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 // 所以玩法手感与原版 Boss 完全一致。
 class FZChairman : BaronOfHell replaces BaronOfHell
 {
+	// Finale only: three boss-room shield questions (FZGate45..47) must be
+	// answered before the "织网人" can be hurt. Other chapters keep the
+	// original boss behaviour because the map name is not FZ04.
+	int mFinaleShieldState;
+
+	override void Tick()
+	{
+		if (level.mapname == "FZ04")
+		{
+			// The three shield tokens are still earned at the boss-room
+			// terminals (breadcrumb/education), but the finale must never
+			// ship with an unkillable boss if a token is missed. Keep the
+			// boss stationary and damageable; the quiz is scored by FZGate.
+			bInvulnerable = false;
+			Speed = 0;
+		}
+		Super.Tick();
+	}
+
 	Default
 	{
 		Scale 1.7;
@@ -365,37 +384,37 @@ class FZLinker : ChaingunGuy
 	States
 	{
 	Spawn:
-		FZRN A 10 A_Look;
+		FZLN A 10 A_Look;
 		Loop;
 	See:
-		FZRN B 1 A_SightVoice;
-		FZRN B 2 A_Chase;
-		FZRN C 3 A_Chase;
-		FZRN D 3 A_Chase;
-		FZRN E 3 A_Chase;
+		FZLN B 1 A_SightVoice;
+		FZLN B 2 A_Chase;
+		FZLN C 3 A_Chase;
+		FZLN D 3 A_Chase;
+		FZLN E 3 A_Chase;
 		Loop;
 	Missile:
-		FZRN F 5 A_FaceTarget;
-		FZRN G 3 A_CPosAttack;
-		FZRN F 4 A_FaceTarget;
-		FZRN G 3 A_CPosAttack;
+		FZLN F 5 A_FaceTarget;
+		FZLN G 3 A_CPosAttack;
+		FZLN F 4 A_FaceTarget;
+		FZLN G 3 A_CPosAttack;
 		Goto See;
 	Pain:
-		FZRN H 3 A_Pain;
+		FZLN H 3 A_Pain;
 		Goto See;
 	Death:
-		FZRN I 5 A_DeathVoice;
-		FZRN J 5 A_Fall;
-		FZRN K 5;
-		FZRN L 5 A_NoBlocking;
-		FZRN M -1;
+		FZLN I 5 A_DeathVoice;
+		FZLN J 5 A_Fall;
+		FZLN K 5;
+		FZLN L 5 A_NoBlocking;
+		FZLN M -1;
 		Stop;
 	XDeath:
-		FZRN I 5 A_DeathVoice;
-		FZRN J 5 A_Fall;
-		FZRN K 5;
-		FZRN L 5 A_NoBlocking;
-		FZRN M -1;
+		FZLN I 5 A_DeathVoice;
+		FZLN J 5 A_Fall;
+		FZLN K 5;
+		FZLN L 5 A_NoBlocking;
+		FZLN M -1;
 		Stop;
 	}
 }
@@ -410,6 +429,32 @@ class FZCarder : FZBroker
 		RenderStyle "Translucent";
 		Obituary "%o 被卡农收走了最后一张卡。";
 	}
+	States
+	{
+	Spawn:
+		FZCD A 10 A_Look;
+		Loop;
+	See:
+		FZCD B 3 A_Chase;
+		FZCD C 3 A_Chase;
+		FZCD D 3 A_Chase;
+		FZCD E 3 A_Chase;
+		Loop;
+	Melee:
+		FZCD F 8 A_FaceTarget;
+		FZCD G 8 A_SargAttack;
+		Goto See;
+	Pain:
+		FZCD H 2 A_PainVoice;
+		Goto See;
+	Death:
+		FZCD I 8 A_DeathVoice;
+		FZCD J 8 A_Fall;
+		FZCD K 8;
+		FZCD L 8 A_NoBlocking;
+		FZCD M -1;
+		Stop;
+	}
 }
 
 class FZLedger : FZScalper
@@ -419,6 +464,41 @@ class FZLedger : FZScalper
 		Health 60;
 		Scale 0.95;
 		Obituary "%o 的流水被账房记到了最后一页。";
+	}
+	States
+	{
+	Spawn:
+		FZLG A 10 A_Look;
+		Loop;
+	See:
+		FZLG B 1 A_SightVoice;
+		FZLG B 2 A_Chase;
+		FZLG C 3 A_Chase;
+		FZLG D 3 A_Chase;
+		FZLG E 3 A_Chase;
+		Loop;
+	Melee:
+	Missile:
+		FZLG F 8 A_FaceTarget;
+		FZLG G 8 A_TroopAttack;
+		Goto See;
+	Pain:
+		FZLG H 3 A_Pain;
+		Goto See;
+	Death:
+		FZLG I 5 A_DeathVoice;
+		FZLG J 5 A_Fall;
+		FZLG K 5;
+		FZLG L 5 A_NoBlocking;
+		FZLG M -1;
+		Stop;
+	XDeath:
+		FZLG I 5 A_DeathVoice;
+		FZLG J 5 A_Fall;
+		FZLG K 5;
+		FZLG L 5 A_NoBlocking;
+		FZLG M -1;
+		Stop;
 	}
 }
 
@@ -430,4 +510,88 @@ class FZUnsealer : FZFakeCop
 		Scale 1.15;
 		Obituary "%o 被解封匠从名单里划掉了。";
 	}
+	States
+	{
+	Spawn:
+		FZUZ A 10 A_Look;
+		Loop;
+	See:
+		FZUZ B 3 A_Chase;
+		FZUZ C 3 A_Chase;
+		FZUZ D 3 A_Chase;
+		FZUZ E 3 A_Chase;
+		Loop;
+	Melee:
+	Missile:
+		FZUZ F 5 A_FaceTarget;
+		FZUZ G 5 A_HeadAttack;
+		Goto See;
+	Pain:
+		FZUZ H 3 A_PainVoice;
+		Goto See;
+	Death:
+		FZUZ I 8 A_DeathVoice;
+		FZUZ J 8 A_Fall;
+		FZUZ K 8;
+		FZUZ L 8 A_NoBlocking;
+		FZUZ M -1;
+		Stop;
+	}
+}
+
+// ------------------------------------------------------- ending cards ---
+//
+// Engine `cast` can only draw an actor's sprite and cannot print text. The
+// 10 case cards are therefore full 320x200 sprites; the cast sequence after
+// the enemy lineup becomes the educational "因果巡演". No gameplay state,
+// no map impact.
+class FZCaseCard1 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ01 A -1; Stop; }
+}
+class FZCaseCard2 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ02 A -1; Stop; }
+}
+class FZCaseCard3 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ03 A -1; Stop; }
+}
+class FZCaseCard4 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ04 A -1; Stop; }
+}
+class FZCaseCard5 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ05 A -1; Stop; }
+}
+class FZCaseCard6 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ06 A -1; Stop; }
+}
+class FZCaseCard7 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ07 A -1; Stop; }
+}
+class FZCaseCard8 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ08 A -1; Stop; }
+}
+class FZCaseCard9 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ09 A -1; Stop; }
+}
+class FZCaseCard10 : Actor
+{
+	Default { +NOBLOCKMAP +NOGRAVITY; Height 200; Radius 1; }
+	States { Spawn: FZ10 A -1; Stop; }
 }

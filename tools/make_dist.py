@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v0.7:
+Layout of dist/fanzha-demo-v1.0:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
-  maps/FZ01-03.wad                (build/maps)
+  maps/FZ01-04.wad                (build/maps)
   uzdoom.cfg                      (known-good config incl. Escape=menu_main)
   run.bat                         (ASCII launcher)
   README.txt                      (player-facing, UTF-8 BOM)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v0.7"
+NAME = "fanzha-demo-v1.0"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -55,6 +55,7 @@ call :need "uzdoom.cfg"      "default settings"
 call :need "maps\\FZ01.wad"   "chapter 1"
 call :need "maps\\FZ02.wad"   "chapter 2"
 call :need "maps\\FZ03.wad"   "chapter 3"
+call :need "maps\\FZ04.wad"   "chapter 4"
 if defined STOP goto missing
 
 rem uzdoom.cfg is a read-only template. The engine rewrites the file it is
@@ -62,7 +63,7 @@ rem handed via -config, so play on a copy - delete fz-settings.cfg to reset.
 if not exist "fz-settings.cfg" copy "uzdoom.cfg" "fz-settings.cfg" >nul
 
 start "" "uzdoom.exe" -config "fz-settings.cfg" -iwad "freedoom1.wad" ^
- -file "maps\\FZ01.wad" -file "maps\\FZ02.wad" -file "maps\\FZ03.wad" ^
+ -file "maps\\FZ01.wad" -file "maps\\FZ02.wad" -file "maps\\FZ03.wad" -file "maps\\FZ04.wad" ^
  -file "fanzha-demo.pk3" ^
  +set vid_fullscreen 0 +set vid_defwidth 1280 +set vid_defheight 720 ^
  +set language "zh-Hans" +set gl_texture_filter 0
@@ -108,7 +109,7 @@ popd
 exit /b 1
 """
 
-README = """反诈战士 · 三章试玩版 v0.7
+README = """反诈战士 · 四章完整演示 v1.0
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
@@ -149,7 +150,7 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
 蓝卡开东侧黄区，黄卡开南侧红区，红卡开审判门（Boss 房）。三个区域各有 1 件
 证据，收齐 3 件才算证据链完整；证据只来自箱子。广场西侧蓝门后是隐藏区，
 多一道隐藏题和补给，可选。击败 Boss 拾取主谋证据，走进出口小间即结案。
-三章各有主题布局：刷单流水线 / 八角夜市 / L 形假警局；传送带台、下沉沟、
+四章各有主题布局：刷单流水线 / 八角夜市 / L 形假警局 / 核心数据塔；传送带台、下沉沟、
 露天天空顶、三阶看台等高低差都有。每章结束是自制的「案件卷宗」
 （评分 / 评级 / 答错复盘），回车进下一章。新游戏第一次进第一章有 4 页开场说明，
 主菜单「设置」含灵敏度、视野、晃屏、音量与一键防晕眩。
@@ -224,7 +225,7 @@ def main() -> int:
             print(f"WARN missing engine file: {src}")
     shutil.copy2(IWAD, PKG / "freedoom1.wad")
     shutil.copy2(ROOT / "build/fanzha-demo.pk3", PKG / "fanzha-demo.pk3")
-    for w in ("FZ01.wad", "FZ02.wad", "FZ03.wad"):
+    for w in ("FZ01.wad", "FZ02.wad", "FZ03.wad", "FZ04.wad"):
         shutil.copy2(ROOT / "build/maps" / w, PKG / "maps" / w)
 
     # known-good config: has Escape=menu_main, backtick=toggleconsole,

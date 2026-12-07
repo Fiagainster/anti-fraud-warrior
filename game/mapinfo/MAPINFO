@@ -41,6 +41,16 @@ intermission FZ_END
 	cast { CastClass = "FZCarder"   Background = "FZCASTBG" }
 	cast { CastClass = "FZLedger"   Background = "FZCASTBG" }
 	cast { CastClass = "FZUnsealer" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard1" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard2" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard3" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard4" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard5" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard6" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard7" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard8" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard9" Background = "FZCASTBG" }
+	cast { CastClass = "FZCaseCard10" Background = "FZCASTBG" }
 	image { Background = "FZENDPIC" }
 	GotoTitle { }
 }
@@ -73,6 +83,16 @@ doomednums
 	3961 = FZNeonProp
 	3962 = FZDeskProp
 	3963 = FZCrateProp
+	3936 = FZGate41
+	3937 = FZGate42
+	3938 = FZGate43
+	3939 = FZGate44
+	3940 = FZGate45
+	3941 = FZGate46
+	3942 = FZGate47
+	3965 = FZKnow1
+	3966 = FZKnow2
+	3967 = FZKnow3
 }
 
 clearepisodes
@@ -85,6 +105,7 @@ episode FZ01 { name = "反诈战士：净网行动" }
 // boss.ogg 暂无宿主（三章还没有 Boss 关），做 Boss 关时在该图写 Music = "music/boss.ogg"。
 map FZ01 "第一章：刷单深渊" { Next = "FZ02" Sky1 = "SKY1" Music = "music/ch1.ogg" }
 map FZ02 "第二章：装备黑市" { Next = "FZ03" Sky1 = "SKY2" Music = "music/ch2.ogg" }
-map FZ03 "第三章：警服幻影" { Sky1 = "SKY3" Music = "music/ch3.ogg" }
+map FZ03 "第三章：警服幻影" { Next = "FZ04" Sky1 = "SKY3" Music = "music/ch3.ogg" }
+map FZ04 "终局：织网人" { Sky1 = "SKY4" Music = "music/boss.ogg" }
 
 

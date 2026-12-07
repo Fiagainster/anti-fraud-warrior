@@ -130,6 +130,62 @@ class FZGateData
 				d.optC = "先送一小部分试试";
 				d.correct = 0;
 				break;
+			case 41:
+				d.title = "终局 · 引流护盾";
+				d.scenario = "听歌点赞返利群：\n“现在充 3000 做推流任务，\n每天返 300，三天回本。”";
+				d.optA = "退出，刷单返利都是诈骗";
+				d.optB = "充 3000，先把返利拿到";
+				d.optC = "先充 300 试水";
+				d.correct = 0;
+				break;
+			case 42:
+				d.title = "终局 · 控局护盾";
+				d.scenario = "“兼职”广告：\n“出借银行卡走流水，\n日结 500，不用你垫钱。”";
+				d.optA = "拒绝，这是跑分，涉嫌帮信罪";
+				d.optB = "只借一张卡，赚点零花";
+				d.optC = "先做一天看看";
+				d.correct = 0;
+				break;
+			case 43:
+				d.title = "终局 · 困兽护盾";
+				d.scenario = "视频里穿警服的人\n出示“警官证”和“通缉令”，\n要你配合资金清查。";
+				d.optA = "挂断，拨 96110 核实";
+				d.optB = "按视频里的要求转账";
+				d.optC = "先转一半证明清白";
+				d.correct = 0;
+				break;
+			case 44:
+				d.title = "隐藏 · 境外高薪";
+				d.scenario = "“境外客服，包机票食宿，\n月入三万，只要会打字。”";
+				d.optA = "拒绝，这是诈骗窝点招工";
+				d.optB = "先加微信问清楚";
+				d.optC = "办护照，去看看";
+				d.correct = 0;
+				break;
+			case 45:
+				d.title = "终局 · 护盾一";
+				d.scenario = "群主说：“再投一笔，\n把之前的本金一起提出来。”";
+				d.optA = "停止转账，报警";
+				d.optB = "再投一笔，把本金拿回来";
+				d.optC = "先投一半试试";
+				d.correct = 0;
+				break;
+			case 46:
+				d.title = "终局 · 护盾二";
+				d.scenario = "“客服”让你下载会议 APP，\n共享屏幕“指导退款”。";
+				d.optA = "挂断，拉黑举报";
+				d.optB = "下载并共享屏幕";
+				d.optC = "只共享一分钟";
+				d.correct = 0;
+				break;
+			case 47:
+				d.title = "终局 · 护盾三";
+				d.scenario = "对方发来“逮捕令”，\n要你把钱转到“安全账户”。";
+				d.optA = "挂断，拨 96110";
+				d.optB = "转账到安全账户";
+				d.optC = "先转一小部分";
+				d.correct = 0;
+				break;
 			default:
 				d.title = "未知抉择";
 				d.scenario = "";
@@ -451,7 +507,9 @@ class FZPlayEvents : EventHandler
 		{
 			case 11: case 12: case 13: case 14:
 			case 21: case 22: case 23: case 24:
-			case 31: case 32: case 33: case 34: return 0;
+			case 31: case 32: case 33: case 34:
+			case 41: case 42: case 43: case 44:
+			case 45: case 46: case 47: return 0;
 		}
 		return 0;
 	}
@@ -462,6 +520,8 @@ class FZPlayEvents : EventHandler
 		{
 			// chapter 3's fake police come down harder on a wrong answer
 			case 31: case 32: case 33: case 34: return 30;
+			case 41: case 42: case 43: case 44:
+			case 45: case 46: case 47: return 30;
 			case 11: case 12: case 13: case 14:
 			case 21: case 22: case 23: case 24: return 25;
 		}
@@ -477,6 +537,10 @@ class FZPlayEvents : EventHandler
 		{
 			case 11: return 'FZShill';
 			case 12: return 'FZRunner';
+			case 41: case 45: return 'FZLinker';
+			case 42: case 46: return 'FZCarder';
+			case 43: case 47: return 'FZFakeCop';
+			case 44: return 'FZLedger';
 			case 21: return 'FZScalper';
 			case 22: return 'FZScalper';
 			case 31: return 'FZRunner';
@@ -495,6 +559,8 @@ class FZPlayEvents : EventHandler
 		{
 			case 11: return 3;
 			case 12: return 2;
+			case 41: case 42: case 43: return 2;
+			case 45: case 46: case 47: return 2;
 			case 21: return 3;
 			case 22: return 4;
 			case 31: return 3;
@@ -513,10 +579,13 @@ class FZPlayEvents : EventHandler
 	{
 		switch (gid)
 		{
-			case 11: case 21: case 31: return 'FZStage1';
-			case 12: case 22: case 32: return 'FZStage2';
-			case 13: case 23: case 33: return 'FZStageC';
-			case 14: case 24: case 34: return 'FZHidden';
+			case 11: case 21: case 31: case 41: return 'FZStage1';
+			case 12: case 22: case 32: case 42: return 'FZStage2';
+			case 13: case 23: case 33: case 43: return 'FZStageC';
+			case 14: case 24: case 34: case 44: return 'FZHidden';
+			case 45: return 'FZShield1';
+			case 46: return 'FZShield2';
+			case 47: return 'FZShield3';
 		}
 		return 'FZStage1';
 	}
@@ -552,6 +621,9 @@ class FZPlayEvents : EventHandler
 		mo.TakeInventory("FZStageC", 1);
 		mo.TakeInventory("FZHidden", 1);
 		mo.TakeInventory("FZStage3", 1);
+		mo.TakeInventory("FZShield1", 1);
+		mo.TakeInventory("FZShield2", 1);
+		mo.TakeInventory("FZShield3", 1);
 		mo.TakeInventory("FZGateLock", 1);
 		mo.TakeInventory("FZGateCool", 1);
 		// 语音限频的冷却：不清的话进第二章头几秒一句话都不会有
@@ -823,11 +895,17 @@ class FZPlayEvents : EventHandler
 			StBossLive = false;
 			return;
 		}
+		Actor p = players[0].mo;
+		if (p == null) { StBossLive = false; return; }
 		let it = ThinkerIterator.Create("BaronOfHell");
 		for (let t = it.Next(); t != null; t = it.Next())
 		{
 			let b = BaronOfHell(t);
 			if (b == null || b.health <= 0) continue;
+			// Do not show the bar through a closed trial door: the player
+			// must actually be able to see the boss. This also keeps it off
+			// while the boss is still behind the door in the next room.
+			if (!p.CheckSight(b)) continue;
 			StBossLive = true;
 			StBossHP = max(0, b.health);
 			int mx = b.SpawnHealth();
@@ -835,6 +913,7 @@ class FZPlayEvents : EventHandler
 			if (level.mapname == "FZ01") StBossName = "闪电哥";
 			else if (level.mapname == "FZ02") StBossName = "暗影商人";
 			else if (level.mapname == "FZ03") StBossName = "影子会长";
+			else if (level.mapname == "FZ04") StBossName = "织网人";
 			else StBossName = "幕后主谋";
 			return;
 		}
