@@ -282,6 +282,10 @@ class FZGlobal : StaticEventHandler
 		{
 			FZAchMenu.Open();
 		}
+		else if (e.Name == 'fz_cases')
+		{
+			FZCaseMenu.Open();
+		}
 	}
 
 	// R 重播无线电。这里只负责发网络事件；真正播放在 play 侧的

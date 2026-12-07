@@ -4,6 +4,8 @@
 // ---- 玩家武器 ----
 $sound fz/pistol          sounds/fz_pistol.wav
 $sound fz/shotgun         sounds/fz_shotgun.wav
+$sound fz/chaingun        sounds/fz_chaingun.wav
+$sound fz/plasma          sounds/fz_plasma.wav
 
 // ---- 拾取 ----
 $sound fz/evidence        sounds/fz_evidence.wav

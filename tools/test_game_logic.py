@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_maps  # noqa: E402  (chapter table + ednum constants, single source)
+import fix_offsets  # noqa: E402  (sprite anchor rules, single source)
 
 GAME = ROOT / "game"
 MAPS = GAME / "maps"
@@ -47,8 +48,11 @@ EXPECTED_ENGINE_EDNUMS = {
     9: "ShotgunGuy",
     2001: "Shotgun",
     2002: "Chaingun",
+    2004: "PlasmaRifle",
     2007: "Clip",
     2008: "Shells",
+    2047: "Cell",
+    2048: "CellPack",
     2011: "Stimpack",
     2012: "Medikit",
     2018: "ArmorBonus",
@@ -74,6 +78,13 @@ CHECKS = [0]
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    """Width/height straight from IHDR: avoids a Pillow dependency in the
+    static test just to read two integers."""
+    d = path.read_bytes()
+    return struct.unpack(">II", d[16:24])
 
 
 def strip_comments(src: str) -> str:
@@ -235,12 +246,23 @@ def sector_bbox(w: dict, idx: int) -> tuple[int, int, int, int]:
 
 
 def sector_at(w: dict, x: int, y: int) -> int:
+    """Deepest sector containing the point.
+
+    Raised platforms and daises are nested inside their room, so several
+    sector bounding boxes can contain the same point (the room, the raised
+    inner floor, the terminal dais). The smallest box is the one the player
+    is actually standing on; picking it also keeps `boss` on the outer
+    sector when the boss platform is off to the side."""
     hits = [i for i in range(len(w["sectors"]))
             if (lambda b: b[0] < x < b[2] and b[1] < y < b[3])(sector_bbox(w, i))]
-    if len(hits) != 1:
-        raise SystemExit("point (%d,%d) is in %d sectors %s"
-                         % (x, y, len(hits), hits))
-    return hits[0]
+    if not hits:
+        raise SystemExit("point (%d,%d) is in no sector" % (x, y))
+
+    def area(i):
+        b = sector_bbox(w, i)
+        return (b[2] - b[0]) * (b[3] - b[1])
+
+    return min(hits, key=area)
 
 
 def sector_graph(w: dict) -> dict[int, set[int]]:
@@ -318,11 +340,6 @@ def gate_data(zs: str) -> dict[int, dict]:
     return out
 
 
-def msg_ids(zs: str) -> set[int]:
-    body = func_body(zs, "MsgText")
-    return {int(i) for i in re.findall(r"case\s+(\d+)\s*:\s*return", body)}
-
-
 def switch_entries(zs: str, func: str) -> dict[int, object]:
     """Parse a `switch (x) { case A: case B: return V; ... }` into
     {A: V, B: V}. Multiple labels may share one return, which a naive
@@ -365,6 +382,8 @@ def test_thing_numbers(chapters, doomed, zs):
     print("\n== 地图物件编号 ==")
     gate_cls = gate_classes(zs)
     registered = set(doomed)
+    seen_new = set()
+    seen_app = 0
     for ch in chapters:
         _m, w = chapter_map(ch)
         types = [t[3] for t in w["things"]]
@@ -399,7 +418,6 @@ def test_thing_numbers(chapters, doomed, zs):
                          and t not in registered)
         check("%s: 没有未注册的物件编号" % ch["name"], not unknown,
               "unknown %s" % unknown)
-
         forbidden = {t: counts[t] for t in counts
                      if t in gen_maps.FORBIDDEN_EDNUM}
         check("%s: 没有把玩家出生点/背包当敌人摆" % ch["name"], not forbidden,
@@ -413,14 +431,31 @@ def test_thing_numbers(chapters, doomed, zs):
         check("%s: 怪物数量 >= 8" % ch["name"],
               sum(counts.get(t, 0) for t in monsters) >= 8,
               "total %d" % sum(counts.get(t, 0) for t in monsters))
+        # R3 预留的新怪必须真的出现在章节里，不能只建类不落图
+        new_mobs = (gen_maps.ED_LINKER, gen_maps.ED_CARDER,
+                    gen_maps.ED_LEDGER, gen_maps.ED_UNSEALER)
+        check("%s: 至少有一只新怪落图" % ch["name"],
+              any(counts.get(e, 0) >= 1 for e in new_mobs),
+              str({e: counts.get(e, 0) for e in new_mobs}))
+        seen_new |= {e for e in new_mobs if counts.get(e, 0) >= 1}
+        seen_app += counts.get(gen_maps.ED_APP, 0)
+        check("%s: 隐藏区有国家反诈中心 APP" % ch["name"],
+              counts.get(gen_maps.ED_APP, 0) == 1,
+              "app=%d" % counts.get(gen_maps.ED_APP, 0))
+
+    check("四只新怪都在至少一章落图（不能只建类）",
+          seen_new == {gen_maps.ED_LINKER, gen_maps.ED_CARDER,
+                       gen_maps.ED_LEDGER, gen_maps.ED_UNSEALER},
+          "missing %s" % sorted({gen_maps.ED_LINKER, gen_maps.ED_CARDER,
+                                 gen_maps.ED_LEDGER, gen_maps.ED_UNSEALER}
+                                - seen_new))
+    check("每章隐藏区各一个 APP（共 3 个）", seen_app == 3,
+          "app=%d" % seen_app)
 
 
 def test_gate_data(chapters, zs):
     print("\n== 抉择文案与结果映射 ==")
     data = gate_data(zs)
-    msgs = msg_ids(zs)
-    right = switch_entries(zs, "GateMsgRight")
-    wrong = switch_entries(zs, "GateMsgWrong")
     dmg = switch_entries(zs, "GateDmg")
     amb = switch_entries(zs, "GateAmb")
     amb_n = switch_entries(zs, "GateAmbCount")
@@ -438,10 +473,6 @@ def test_gate_data(chapters, zs):
         check("gate %d: 选项顺序与 GateCorrect 一致" % gid,
               d.get("correct") == correct.get(gid, -1),
               "data=%s outcome=%s" % (d.get("correct"), correct.get(gid)))
-        check("gate %d: 正确提示文案存在" % gid, right.get(gid) in msgs,
-              "id=%s" % right.get(gid))
-        check("gate %d: 识破提示文案存在" % gid, wrong.get(gid) in msgs,
-              "id=%s" % wrong.get(gid))
         check("gate %d: 有扣血/伏击配置" % gid,
               gid in dmg and gid in amb and amb_n.get(gid, 0) > 0,
               "dmg=%s amb=%s n=%s" % (dmg.get(gid), amb.get(gid), amb_n.get(gid)))
@@ -659,6 +690,17 @@ def test_route(chapters):
                               for b in boxes)]
         check("%s: 每个路点都落在房间里（不在虚空）" % name, not outside,
               "np=%s" % outside[:3])
+        # every mandatory terminal must have a route point close enough to
+        # touch it; FZ02 shipped a route that passed 47 units from gate C
+        # and the marathon reached the red door without the red card.
+        for key in ("gate_a", "gate_b", "gate_c"):
+            mark = m.marks.get(key)
+            if mark is None:
+                continue
+            near = min(((x - mark[0]) ** 2 + (y - mark[1]) ** 2) ** 0.5
+                       for x, y in route)
+            check("%s: 路线经过 %s（<=32）" % (name, key), near <= 32,
+                  "nearest %.1f" % near)
 
         solids = [((w["verts"][ln["v1"]]), (w["verts"][ln["v2"]]))
                   for ln in w["lines"] if ln["back"] is None]
@@ -1032,7 +1074,9 @@ def test_r2_ui(zs: str) -> None:
     radio = strip_comments(read(ZSCRIPT / "fz_radio.zs"))
     ach = strip_comments(read(ZSCRIPT / "fz_achievements.zs"))
     gal = strip_comments(read(ZSCRIPT / "fz_gallery.zs"))
+    cases = strip_comments(read(ZSCRIPT / "fz_cases.zs"))
     hud = strip_comments(read(ZSCRIPT / "fz_hud.zs"))
+    ui = strip_comments(read(ZSCRIPT / "fz_ui.zs"))
     menudef = strip_comments(read(GAME / "menudef" / "menudef.txt"))
     mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
     snd = read(GAME / "sndinfo" / "SNDINFO")
@@ -1063,8 +1107,10 @@ def test_r2_ui(zs: str) -> None:
     check("MAPINFO 注册 FZRadioHandler", "FZRadioHandler" in mapinfo)
     check("HUD 绘制无线电", "DrawRadio()" in hud)
     check("HUD 绘制成就弹窗", "DrawAchievementPopup()" in hud)
-    check("FZBriefingActor 不再推中间简报",
-          "FZMsgItemBase.Push(players[i].mo, id, 340)" not in zs)
+    # R4：引导全部交给底部无线电，中上部白字横幅连同数据/队列一起删掉。
+    check("HUD 不再绘制中间白字横幅", "DrawMessages(" not in hud)
+    check("白字横幅的类与文案已删除",
+          "class FZMsgItemBase" not in zs and "static String MsgText" not in zs)
 
     # 成就
     check("成就总数 20", re.search(r"static int Count\(\) \{ return 20; \}", ach) is not None)
@@ -1078,6 +1124,42 @@ def test_r2_ui(zs: str) -> None:
     check("图鉴四页签", all(t in gal for t in ("人物", "妖魔", "装备", "骗术")))
     check("图鉴有解锁位掩码读取", "fz_gal_flags" in gal and "fz_gal_flags2" in gal)
     check("FZGlobal 接住图鉴/成就", "fz_gallery" in zs and "fz_achievements" in zs)
+    # R3/R4 新增内容必须和图鉴同步：四只新怪 + 三张钥匙卡。
+    check("图鉴妖魔页 10 条（含四只新怪）",
+          re.search(r"case\s+1:\s*return\s+10\s*;", gal) is not None
+          and all(n in gal for n in ("引流客", "卡农", "账房", "解封匠")))
+    check("四只新怪都有击杀解锁映射",
+          all(c in gal for c in ("FZLinker", "FZCarder", "FZLedger",
+                                 "FZUnsealer")))
+    check("图鉴装备页 19 条（含蓝/黄卡与新弹药）",
+          re.search(r"case\s+2:\s*return\s+19\s*;", gal) is not None
+          and '"蓝卡"' in gal and '"黄卡"' in gal
+          and '"净网能量"' in gal and '"净网能量包"' in gal)
+    check("蓝/黄卡会点亮图鉴", 'CountInv("BlueCard")' in gal
+          and 'CountInv("YellowCard")' in gal)
+    check("新怪解锁位不与装备位重叠", "17 + idx - 6" in gal and "0x1E0000" in gal)
+    check("案例档案 10 条且入口接线",
+          "static int Count() { return 10; }" in cases
+          and cases.count("case 9: return") >= 5
+          and '"案例档案"' in menudef and "fz_cases" in ui)
+    check("Boss 血条与案例菜单类存在",
+          "DrawBossBar" in hud and "BossLive" in zs
+          and "class FZCaseMenu" in cases)
+    check("蓝/黄卡立绘存在",
+          (GAME / "sprites" / "BLUKA0.png").exists()
+          and (GAME / "sprites" / "YELKA0.png").exists())
+    check("新武器类与图鉴条目",
+          "class FZChaingun : Chaingun" in zs
+          and "class FZPlasma : PlasmaRifle" in zs
+          and '"连环举报"' in gal and '"净网脉冲"' in gal
+          and "MGUNA0" in gal and "PLASA0" in gal)
+    check("国家反诈中心 APP 类/精灵/图鉴",
+          re.search(r"class\s+FZApp\s*:\s*Inventory", zs) is not None
+          and (GAME / "sprites" / "FZAPA0.png").exists()
+          and 'CountInv("FZApp")' in gal
+          and "3954 = FZApp" in mapinfo)
+    check("APP 图鉴解锁位是 idx14 的 bit20",
+          'CountInv("FZApp") > 0) SetFlag(20)' in gal)
 
 
 def test_r3_assets() -> None:
@@ -1089,9 +1171,25 @@ def test_r3_assets() -> None:
     mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
     gen_maps_src = read(ROOT / "tools" / "gen_maps.py")
 
-    for name in ("PISGA0", "PISGB0", "PISGC0", "PISGD0", "PISGE0",
-                 "SHTGA0", "SHTGB0", "SHTGC0", "SHTGD0"):
+    weapon_frames = ("PISGA0", "PISGB0", "PISGC0", "PISGD0", "PISGE0",
+                     "SHTGA0", "SHTGB0", "SHTGC0", "SHTGD0",
+                     "CHGGA0", "CHGGB0", "PLSGA0", "PLSGB0")
+    for name in ("MGUNA0", "PLASA0", "CELLA0", "CELPA0"):
+        check("新武器/弹药拾取图 %s" % name,
+              (spr / (name + ".png")).exists())
+    for name in weapon_frames:
         check("玩家武器帧 %s" % name, (spr / (name + ".png")).exists())
+    # A PNG sprite's anchor lives in its grAb chunk. PIL drops unknown chunks
+    # on save, so every regeneration has to put it back; if it is missing the
+    # engine uses (0,0) and the weapon is drawn at the top-left of the screen.
+    bad_anchor = []
+    for name in weapon_frames:
+        p = spr / (name + ".png")
+        want = fix_offsets.desired_offset(name[:4], *png_size(p))
+        if fix_offsets.read_grab(p.read_bytes()) != want:
+            bad_anchor.append(name)
+    check("玩家武器帧都带 grAb 锚点（缺了会画到左上角）",
+          not bad_anchor, ",".join(bad_anchor))
     for name in ("BAL1A0", "BAL2A0", "BAL7A0", "PUFFA0", "BLUDA0"):
         check("弹道/特效帧 %s" % name, (spr / (name + ".png")).exists())
     for i in (1, 2, 3, 4):

@@ -4,8 +4,9 @@
 // FZGalleryData 里（纯函数，改内容不改菜单）；解锁状态走 CVARINFO 的两个
 // 位掩码，和成就一样写进 fz-settings.cfg。
 //
-// R2 先填现有的 6 种怪、2 把武器 + 常见道具、3 个主谋与 6 道题；
-// 第四章的新怪/新武器/APP 先留条目（锁着），R5 再接解锁条件。
+// R2 填 6 种怪、2 把武器 + 常见道具、3 个主谋与 6 道题；R3/R4 的四只新怪
+// （引流客/卡农/账房/解封匠）与三张钥匙卡已补齐条目，解锁按击杀/拾取走；
+// 第四章的新武器/APP 仍先留条目（锁着），R5 再接。
 
 class FZGalleryData
 {
@@ -28,8 +29,8 @@ class FZGalleryData
 		switch (tab)
 		{
 			case 0: return 5;
-			case 1: return 6;
-			case 2: return 15;
+			case 1: return 10;
+			case 2: return 19;
 			case 3: return 12;
 		}
 		return 0;
@@ -58,6 +59,10 @@ class FZGalleryData
 				case 3: return "黑市掮客";
 				case 4: return "假警察";
 				case 5: return "影子会长";
+				case 6: return "引流客";
+				case 7: return "卡农";
+				case 8: return "账房";
+				case 9: return "解封匠";
 			}
 		}
 		else if (tab == 2)
@@ -66,8 +71,8 @@ class FZGalleryData
 			{
 				case 0: return "证据链手枪";
 				case 1: return "反诈喇叭";
-				case 2: return "连环举报（R5）";
-				case 3: return "净网脉冲（R5）";
+				case 2: return "连环举报";
+				case 3: return "净网脉冲";
 				case 4: return "拳头";
 				case 5: return "一盒线索";
 				case 6: return "一盒话术弹";
@@ -78,7 +83,11 @@ class FZGalleryData
 				case 11: return "证据碎片";
 				case 12: return "红卡";
 				case 13: return "主谋证据";
-				case 14: return "国家反诈中心 APP（R5）";
+				case 14: return "国家反诈中心 APP";
+				case 15: return "蓝卡";
+				case 16: return "黄卡";
+				case 17: return "净网能量";
+				case 18: return "净网能量包";
 			}
 		}
 		else if (tab == 3)
@@ -112,6 +121,10 @@ class FZGalleryData
 				case 3: return "黑市中间人，只做近身冲撞式的强买强卖。";
 				case 4: return "穿制服的假警察，用恐吓替代执法。";
 				case 5: return "本章主谋，站在骗术链条的最里面。";
+				case 6: return "抱着手机狂发钓鱼链接，连发火力封窄道。";
+				case 7: return "收卡的二道贩子，半透明身影在暗处伏击。";
+				case 8: return "水房操盘手，流水弹会追人，别站着不动。";
+				case 9: return "专给封禁账号「解封」的精英，会给周围小怪上强度。";
 			}
 		}
 		else if (tab == 2)
@@ -120,8 +133,8 @@ class FZGalleryData
 			{
 				case 0: return "用线索弹点射，弹药多、适合中距离。";
 				case 1: return "话术弹，近距离一枪能放倒一片。";
-				case 2: return "连发线索弹，R5 随第三章后半解锁。";
-				case 3: return "净网能量脉冲，R5 随第四章解锁。";
+				case 2: return "连发线索弹，槽位 2；第一章蓝门后的工位拾取。";
+				case 3: return "发射净网能量弹，槽位 4；第二章黄门后的摊位拾取。";
 				case 4: return "没有子弹时的「事实核查」，近身才有效。";
 				case 5: return "手枪弹药，拾取 +20。";
 				case 6: return "霰弹弹药，拾取 +8。";
@@ -132,7 +145,11 @@ class FZGalleryData
 				case 11: return "聊天记录、资金流水、话术剧本的碎片。";
 				case 12: return "第三道必经终端发放，审判门的钥匙。";
 				case 13: return "主谋伏法后掉落，结案凭证。";
-				case 14: return "警惕值上限 +50，R5 每章隐藏区 1 个。";
+				case 14: return "每章隐藏区 1 个，安装后警惕值 +50（可超过 100）。";
+				case 15: return "第一道必经终端发放，开东侧黄区的蓝门。";
+				case 16: return "第二道必经终端发放，开南侧红区的黄门。";
+				case 17: return "净网脉冲的弹药，拾取 +20。";
+				case 18: return "净网脉冲的弹药包，拾取 +100。";
 			}
 		}
 		else if (tab == 3)
@@ -168,10 +185,18 @@ class FZGalleryData
 				case 3: return "现实对应：黑市中间人抽成后失联。";
 				case 4: return "现实对应：冒充公检法，最容易被恐吓的一类。";
 				case 5: return "现实对应：诈骗集团的金主/盘总。";
+				case 6: return "现实对应：为诈骗引流，按帮信罪追责。";
+				case 7: return "现实对应：收卡、买卖银行卡，帮信罪高发。";
+				case 8: return "现实对应：水房洗钱，资金链的核心环节。";
+				case 9: return "现实对应：技术解封、养号，给诈骗续命。";
 			}
 		}
 		if (tab == 2 && idx >= 9 && idx <= 13)
 			return "现实对应：反诈取证里的物证与凭证。";
+		if (tab == 2 && idx == 14)
+			return "现实对应：96110 与官方 APP 是免费的反诈工具。";
+		if (tab == 2 && idx >= 15 && idx <= 16)
+			return "现实对应：门禁卡只是钥匙，卡号与密码谁都不能给。";
 		if (tab == 3)
 			return "记住 96110：接到可疑电话，先挂断再核实。";
 		return "";
@@ -200,6 +225,10 @@ class FZGalleryData
 				case 3: return "FZBKA0";
 				case 4: return "FZCPA0";
 				case 5: return "FZCHA0";
+				case 6: return "FZRNA0";
+				case 7: return "FZBKA0";
+				case 8: return "FZSCA0";
+				case 9: return "FZCPA0";
 			}
 		}
 		else if (tab == 2)
@@ -208,8 +237,8 @@ class FZGalleryData
 			{
 				case 0: return "PISTA0";
 				case 1: return "SHOTA0";
-				case 2: return "PISTA0";
-				case 3: return "SHOTA0";
+				case 2: return "MGUNA0";
+				case 3: return "PLASA0";
 				case 4: return "";
 				case 5: return "CLIPA0";
 				case 6: return "SHELA0";
@@ -220,7 +249,11 @@ class FZGalleryData
 				case 11: return "FZEVA0";
 				case 12: return "BKEYA0";
 				case 13: return "FZPFA0";
-				case 14: return "";
+				case 14: return "FZAPA0";
+				case 15: return "BLUKA0";
+				case 16: return "YELKA0";
+				case 17: return "CELLA0";
+				case 18: return "CELPA0";
 			}
 		}
 		else if (tab == 3)
@@ -294,7 +327,12 @@ class FZGallery : Object play
 			return (Flags2() & (1 << idx)) != 0;
 		}
 		if (tab == 1)
-			return (Flags() & (1 << idx)) != 0;
+		{
+			// 前 6 只沿用 fz_gal_flags 的低 6 位；R3/R4 的四只新怪放到
+			// fz_gal_flags2 的 17..20 位，避免和装备页的 6..22 位打架。
+			if (idx < 6) return (Flags() & (1 << idx)) != 0;
+			return (Flags2() & (1 << (17 + idx - 6))) != 0;
+		}
 		if (tab == 2)
 			return (Flags() & (1 << (6 + idx))) != 0;
 		if (tab == 3)
@@ -318,21 +356,30 @@ class FZGallery : Object play
 
 	static void CheckAll(Actor pl)
 	{
-		if ((Flags() & 0x1FFFFF) == 0x1FFFFF) FZAch.Unlock(pl, 16);
+		// 装备 0..18（含 APP/新弹药）→ fz_gal_flags 的 6..24 位；新怪 6..9 →
+		// fz_gal_flags2 的 17..20 位。两组全亮才算“图鉴全收集”。
+		bool gear = (Flags() & 0x1FFFFFF) == 0x1FFFFFF;
+		bool newmob = (Flags2() & 0x1E0000) == 0x1E0000; // bits 17..20
+		if (gear && newmob) FZAch.Unlock(pl, 16);
 	}
 
 	static void UnlockMonster(Actor pl, name cls)
 	{
-		int bit = -1;
-		if (cls == 'FZShill') bit = 0;
-		else if (cls == 'FZRunner') bit = 1;
-		else if (cls == 'FZScalper') bit = 2;
-		else if (cls == 'FZBroker') bit = 3;
-		else if (cls == 'FZFakeCop') bit = 4;
-		else if (cls == 'FZChairman' || cls == 'BaronOfHell') bit = 5;
-		if (bit < 0) return;
-		SetFlag(bit);
-		if (bit == 5) SetFlag2(4);
+		int idx = -1;
+		if (cls == 'FZShill') idx = 0;
+		else if (cls == 'FZRunner') idx = 1;
+		else if (cls == 'FZScalper') idx = 2;
+		else if (cls == 'FZBroker') idx = 3;
+		else if (cls == 'FZFakeCop') idx = 4;
+		else if (cls == 'FZChairman' || cls == 'BaronOfHell') idx = 5;
+		else if (cls == 'FZLinker') idx = 6;
+		else if (cls == 'FZCarder') idx = 7;
+		else if (cls == 'FZLedger') idx = 8;
+		else if (cls == 'FZUnsealer') idx = 9;
+		if (idx < 0) return;
+		if (idx < 6) SetFlag(idx);
+		else SetFlag2(17 + idx - 6);
+		if (idx == 5) SetFlag2(4);
 		CheckAll(pl);
 	}
 
@@ -355,6 +402,8 @@ class FZGallery : Object play
 		if (pl == null || pl.player == null) return;
 		if (pl.CountInv("FZPistol") > 0 || pl.CountInv("Pistol") > 0) SetFlag(6);
 		if (pl.CountInv("FZShotgun") > 0 || pl.CountInv("Shotgun") > 0) SetFlag(7);
+		if (pl.CountInv("FZChaingun") > 0 || pl.CountInv("Chaingun") > 0) SetFlag(8);
+		if (pl.CountInv("FZPlasma") > 0 || pl.CountInv("PlasmaRifle") > 0) SetFlag(9);
 		if (pl.CountInv("Fist") > 0) SetFlag(10);
 		if (pl.CountInv("FZClip") > 0 || pl.CountInv("Clip") > 0) SetFlag(11);
 		if (pl.CountInv("FZShell") > 0 || pl.CountInv("Shell") > 0) SetFlag(12);
@@ -365,6 +414,12 @@ class FZGallery : Object play
 		if (pl.CountInv("FZEvidence") > 0) SetFlag(17);
 		if (pl.CountInv("RedCard") > 0 || pl.CountInv("FZRedCard") > 0) SetFlag(18);
 		if (pl.CountInv("FZStage3") > 0) SetFlag(19);
+		// R4 钥匙链的另外两张卡：标准引擎类，没有 FZ 包装。
+		if (pl.CountInv("BlueCard") > 0) SetFlag(21);
+		if (pl.CountInv("YellowCard") > 0) SetFlag(22);
+		if (pl.CountInv("FZApp") > 0) SetFlag(20);
+		if (pl.CountInv("FZCell") > 0 || pl.CountInv("Cell") > 0) SetFlag(23);
+		if (pl.CountInv("FZCellPack") > 0 || pl.CountInv("CellPack") > 0) SetFlag(24);
 		CheckAll(pl);
 	}
 }

@@ -147,49 +147,9 @@ class FZStatusBar : BaseStatusBar
 		mo.A_StartSound("fz/gate_open", CHAN_AUTO);
 	}
 
-	// -- message banner -----------------------------------------------------
-
-	private void DrawMessages()
-	{
-		let mo = CPlayer == null ? null : CPlayer.mo;
-		if (mo == null) return;
-
-		// message slots expire independently; show the freshest one
-		// (largest remaining Life) rather than whichever slot comes first.
-		int mid = 0;
-		int bestLife = -1;
-		for (let inv = mo.Inv; inv != null; inv = inv.Inv)
-		{
-			let msg = FZMsgItemBase(inv);
-			if (msg != null && msg.Amount > 0 && msg.Life > bestLife)
-			{
-				bestLife = msg.Life;
-				mid = msg.MsgId;
-			}
-		}
-		if (mid == 0) return;
-
-		String text = FZGateData.MsgText(mid);
-		if (text == "") return;
-
-		Font f = "fzfont";
-		let lines = f.BreakLines(text, 300);
-		int h = f.GetHeight() + 3;
-		int boxh = lines.Count() * h + 10;
-		// 周队的无线电固定在底部（96..148）；普通反馈抬到上部，
-		// 两者不抢同一块区域。
-		int top = 92 - boxh;
-		if (top < 4) top = 4;
-
-		DrawImage("FZBKPT", (8, top), DI_ITEM_LEFT_TOP, 0.72, (304, boxh));
-		double y = top + 5;
-		for (int i = 0; i < lines.Count(); i++)
-		{
-			int lw = lines.StringWidth(i);
-			DrawString(mWhite, lines.StringAt(i), (160 - lw / 2.0, y), 0, Font.CR_UNTRANSLATED);
-			y += h;
-		}
-	}
+	// 曾经这里画“正中间的白字横幅”（证据/红卡/出口被拦提示）。R4 起周队
+	// 无线电已经覆盖了全部引导，且横幅会压在准星和敌人身上，所以整套
+	// FZMsgItemBase 队列连同绘制一起删掉了；拾取反馈靠拾取音 + HUD 数字。
 
 	// -- top overlays -------------------------------------------------------
 	//
@@ -306,6 +266,27 @@ class FZStatusBar : BaseStatusBar
 		}
 	}
 
+	// Top-centre boss bar. FZPlayEvents keeps the numbers; this is only UI.
+	// Kept at y=2..18 so the achievement popup (top-right) and the radio
+	// (bottom) never overlap it.
+	private void DrawBossBar()
+	{
+		let g = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
+		if (g == null || !g.BossLive()) return;
+		int mx = g.BossMax();
+		int hp = g.BossHP();
+		int pct = mx > 0 ? int(100 * hp / mx) : 0;
+		if (pct < 0) pct = 0;
+		if (pct > 100) pct = 100;
+		OverlayRect(88, 2, 144, 18, 0xff080b10, 0.86);
+		OverlayRect(90, 13, 140, 5, 0xff381014, 1.0);
+		OverlayRect(90, 13, 140 * pct / 100.0, 5, 0xffe23a3a, 1.0);
+		Font f = "fzfont";
+		Font fr = "fzfont_red";
+		OverlayText(f, 94, 4, g.BossName());
+		OverlayText(fr, 202, 4, String.Format("%d%%", pct));
+	}
+
 	private void DrawAchievementPopup()
 	{
 		let mo = CPlayer == null ? null : CPlayer.mo;
@@ -393,8 +374,8 @@ class FZStatusBar : BaseStatusBar
 		// leaves the panel narrower than the text row (world shows through).
 		BeginStatusBar(true, 320, 200);
 
+		DrawBossBar();
 		DrawRadio();
-		DrawMessages();
 		DrawAchievementPopup();
 
 		let mo = CPlayer == null ? null : CPlayer.mo;
@@ -415,10 +396,16 @@ class FZStatusBar : BaseStatusBar
 			// 表达，不冒充成第四题。
 			DrawString(mWhite, String.Format("抉择 %d/3", ChoiceCount()), (6, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			DrawString(mCyan, ObjectiveText(), (80, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			// key indicator: the trial-door key is granted silently, so
-			// players kept asking "where is the key?"
+			// key ring: all three cards are granted silently, so show each
+			// one the moment it lands. Missing cards stay blank; the row has
+			// exactly three slots before the 96110 reminder.
+			DrawString(mGray, "钥匙", (186, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			if (mo.CountInv("BlueCard") > 0)
+				DrawString(mBlue, "蓝", (212, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			if (mo.CountInv("YellowCard") > 0)
+				DrawString(mYellow, "黄", (224, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			if (mo.CountInv("RedCard") > 0)
-				DrawString(mRed, "红卡", (206, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+				DrawString(mRed, "红", (236, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			DrawString(mYellow, "96110", (282, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 		}
 	}

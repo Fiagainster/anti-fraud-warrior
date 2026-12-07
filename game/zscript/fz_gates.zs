@@ -142,80 +142,8 @@ class FZGateData
 		return d;
 	}
 
-	// Banner texts shown by the HUD. ids are global.
-	static String MsgText(int id)
-	{
-		switch (id)
-		{
-			case 101: return "【简报】小陈被拉进刷单群，
-动动手指日赚三百是骗局？
-潜入网络空间，收集证据！";
-			case 102: return "【提示】走近闪烁的数据终端
-触发抉择；选错会掉警惕值，
-走开再回来可以重新作答。";
-			case 103: return "【提示】三道必经抉择各给一张钥匙卡，
-红卡开启审判门；3 件证据
-用于卷宗评分；击败主谋才能结案。";
-			case 201: return "【简报】室友想买 3 折皮肤，
-进了黑市交易群。
-潜入黑市，揪出暗影商人！";
-			case 202: return "【提示】黑市诱惑更多，
-远离一切脱离平台的交易。
-答错可走开再回来重答。";
-			case 203: return "【提示】钓鱼链接最爱伪装
-“官方活动”，任何索要账号
-密码的活动都是假的。";
-			case 301: return "【简报】“王警官”来电恐吓小陈：\n涉案要判刑！潜入幻影空间，\n拆穿假警察的真面目！";
-			case 302: return "【提示】记住：公检法不会
-电话办案，更没有安全账户。
-答错可走开再回来重答。";
-			case 303: return "【提示】“案件保密，不许告诉家人”\n是骗子的心虚——告诉家人就是反诈！";
-			case 901: return "获得一件证据碎片！
-证据链影响卷宗评分；
-红卡由第三道终端发放。";
-			case 902: return "幕后主谋已倒下！拾取掉落的\n【主谋证据】，前往出口结案。";
-			case 903: return "结案！主谋已伏法，\n走进东侧出口小间。";
-			case 904: return "【红卡到手】审判门已解锁，\n走到红锁门前按 E 进入。";
-			case 905: return "【提示】还有必经抉择没答对——
-回终端重新作答才能拿到钥匙卡。";
-			case 906: return "【提示】案子还没结：
-幕后主谋还活着。
-撂倒他、取下主谋证据。";
-			case 111: return "【识破】先垫资的刷单
-都是诈骗——先给甜头
-后宰客，钱有去无回！";
-			case 121: return "【识破】陌生会议APP别下，
-共享屏幕=把密码送人！
-卡单、解冻全是话术。";
-			case 211: return "【识破】脱离平台私下
-交易=放弃一切保障，
-转账瞬间就被拉黑。";
-			case 221: return "【识破】低价皮肤是诱饵，
-账号、密码一个都不填，
-填了就被盗号！";
-			case 311: return "【识破】公检法不设“安全账户”，\n凡是要求转账的都是诈骗！";
-			case 321: return "【识破】真警察不会电话办案，
-更不会让你下载APP！
-“保密”是怕你告诉家人。";
-			case 112: return "【正确】拒绝垫付！刷单返利是骗局，\n防骗盾+1，进度已记下。";
-			case 122: return "【正确】拉黑举报！
-不给骗子共享屏幕，
-防骗盾+1，进度已记下。";
-			case 212: return "【正确】坚持官方平台！
-担保交易才安全，
-防骗盾+1，进度已记下。";
-			case 222: return "【正确】不输密码！
-钓鱼链接无处遁形，
-防骗盾+1，进度已记下。";
-			case 312: return "【正确】拨 96110 核实！
-假警察当场露馅，
-防骗盾+1，进度已记下。";
-			case 322: return "【正确】告诉家人！
-反诈第一步就是别保密，
-防骗盾+1，进度已记下。";
-		}
-		return "";
-	}
+	// 中上部白字横幅（简报/提示/识破/正确）已随 FZMsgItemBase 一起删除：
+	// 周队无线电负责引导，拾取反馈靠音效和 HUD 数字，别再往这里加回文本。
 }
 
 // ------------------------------------------------------------- menu -----
@@ -417,6 +345,11 @@ class FZPlayEvents : EventHandler
 	bool StBossDown;
 	String StLastMap;
 	int mScanTicks;
+	// Live boss bar for the HUD (ui scope reads the clearscope getters below).
+	int StBossHP;
+	int StBossMax;
+	String StBossName;
+	bool StBossLive;
 	// 成就弹窗队列：每 3 秒放一个，避免章节结案时一次弹三四个互相覆盖。
 	int AchQ[16];
 	int AchN;
@@ -479,6 +412,10 @@ class FZPlayEvents : EventHandler
 	clearscope bool BossDown() { return StBossDown; }
 	clearscope int Deaths() { return StDeaths; }
 	clearscope String LastMap() { return StLastMap; }
+	clearscope int BossHP() { return StBossHP; }
+	clearscope int BossMax() { return StBossMax; }
+	clearscope String BossName() { return StBossName; }
+	clearscope bool BossLive() { return StBossLive; }
 
 	// choice 是语义编号：0 = 正确项
 	void NoteAnswer(int gid, int choice)
@@ -572,34 +509,6 @@ class FZPlayEvents : EventHandler
 		return 3;
 	}
 
-	private int GateMsgWrong(int gid)
-	{
-		switch (gid)
-		{
-			case 11: return 111;
-			case 12: return 121;
-			case 21: return 211;
-			case 22: return 221;
-			case 31: return 311;
-			case 32: return 321;
-		}
-		return 0;
-	}
-
-	private int GateMsgRight(int gid)
-	{
-		switch (gid)
-		{
-			case 11: return 112;
-			case 12: return 122;
-			case 21: return 212;
-			case 22: return 222;
-			case 31: return 312;
-			case 32: return 322;
-		}
-		return 0;
-	}
-
 	private name GateStage(int gid)
 	{
 		switch (gid)
@@ -645,10 +554,6 @@ class FZPlayEvents : EventHandler
 		mo.TakeInventory("FZStage3", 1);
 		mo.TakeInventory("FZGateLock", 1);
 		mo.TakeInventory("FZGateCool", 1);
-		// stale banners must not survive the chapter change either
-		mo.TakeInventory("FZMsg1", 1);
-		mo.TakeInventory("FZMsg2", 1);
-		mo.TakeInventory("FZMsg3", 1);
 		// 语音限频的冷却：不清的话进第二章头几秒一句话都不会有
 		mo.TakeInventory("FZVoiceSightCool", 1);
 		mo.TakeInventory("FZVoicePainCool", 1);
@@ -785,12 +690,10 @@ class FZPlayEvents : EventHandler
 		}
 		name cls = e.Thing.GetClassName();
 		if (cls != 'BaronOfHell' && cls != 'FZChairman') return;
-		// chapter boss downed: drop the master proof
+		// chapter boss downed: drop the master proof. The “pick it up / go to
+		// the exit” line is radio 1402, spoken from FZMasterProof.TryPickup
+		// and the wall of the exit; no centre-screen banner any more.
 		Actor.Spawn("FZMasterProof", e.Thing.Pos, NO_REPLACE);
-		for (int i = 0; i < MAXPLAYERS; i++)
-		{
-			if (playeringame[i] && players[i].mo != null) FZMsgItemBase.Push(players[i].mo, 902, 280);
-		}
 	}
 
 	// ------------------------------------------------------- 出口把关 -----
@@ -863,7 +766,6 @@ class FZPlayEvents : EventHandler
 		}
 		e.ShouldActivate = false;
 		FZRadioHandler.SayGlobal(1403, 1);
-		FZMsgItemBase.Push(mo, 906, 220);
 		mo.A_StartSound("fz/alarm", CHAN_AUTO);
 		// test seam: 只有自动化开了 fz_bot 才打印，正常游玩不刷日志。
 		CVar dbg = CVar.FindCVar("fz_bot");
@@ -910,11 +812,41 @@ class FZPlayEvents : EventHandler
 				FZAchPopupBase.Push(players[i].mo, id);
 	}
 
+	// HUD 的 Boss 血条：每 10 tic 找一次活着的 BaronOfHell（FZChairman
+	// replaces 它，所以子类也能捞到），ui 侧只读 clearscope 数字。
+	private void UpdateBossBar()
+	{
+		int total, alive;
+		CountBosses(total, alive);
+		if (total <= 0 || alive <= 0)
+		{
+			StBossLive = false;
+			return;
+		}
+		let it = ThinkerIterator.Create("BaronOfHell");
+		for (let t = it.Next(); t != null; t = it.Next())
+		{
+			let b = BaronOfHell(t);
+			if (b == null || b.health <= 0) continue;
+			StBossLive = true;
+			StBossHP = max(0, b.health);
+			int mx = b.SpawnHealth();
+			StBossMax = max(1, max(mx, StBossHP));
+			if (level.mapname == "FZ01") StBossName = "闪电哥";
+			else if (level.mapname == "FZ02") StBossName = "暗影商人";
+			else if (level.mapname == "FZ03") StBossName = "影子会长";
+			else StBossName = "幕后主谋";
+			return;
+		}
+		StBossLive = false;
+	}
+
 	override void WorldTick()
 	{
 		TickAchQueue();
 		// 背包扫描不用每 tic 做；一秒一次足够把持有的武器/道具点亮。
 		mScanTicks++;
+		if (mScanTicks % 10 == 0) UpdateBossBar();
 		if (mScanTicks % 35 != 0) return;
 		for (int i = 0; i < MAXPLAYERS; i++)
 			if (playeringame[i] && players[i].mo != null)

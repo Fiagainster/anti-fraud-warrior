@@ -63,6 +63,7 @@ GATE_EDNUM = {11: 3920, 12: 3921, 21: 3922, 22: 3923, 31: 3924, 32: 3925,
 ED_EVIDENCE = 3930
 ED_PROOF = 3931
 ED_BRIEF = 3932
+ED_APP = 3954
 # R3 预留、R4 地图使用、R5 换皮：四只新怪的自定义 ednum
 ED_LINKER = 3950
 ED_CARDER = 3951
@@ -83,7 +84,8 @@ SHOTGUN = 2001
 SHELLS = 2008
 PLAYER1_START = 1
 
-MONSTER_SET = {ZOMBIE, SHOTGUNNER, IMP, DEMON, BARON, CACO}
+MONSTER_SET = {ZOMBIE, SHOTGUNNER, IMP, DEMON, BARON, CACO,
+               ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER}
 
 # ednums that must never show up as a monster: multi-player starts and the
 # backpack (its sprite used to be FZEvidencePickup's placeholder; the crate
@@ -755,7 +757,7 @@ def build_chapter(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     if layout not in LAYOUTS:
         raise SystemExit("unknown layout %r, expected one of %s"
                          % (layout, ", ".join(sorted(LAYOUTS))))
-    if layout == "keychain":
+    if layout in ("keychain", "factory", "bazaar", "precinct3"):
         m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
                             gate_a, gate_b, gate_c, gate_hidden)
     else:
@@ -1384,6 +1386,458 @@ LAYOUTS.update({"pipeline": layout_pipeline, "market": layout_market,
                 "precinct": layout_precinct, "legacy": layout_legacy})
 
 
+# ------------------------------------------------- R4 themed chapter maps --
+#
+# The R4 maps all shared one keychain skeleton, so changing the palette was
+# the only difference between chapters. These three layouts keep the same
+# *rules* (three mandatory terminals + one hidden, blue/yellow/red keys, 3
+# evidence crates, boss + exit) but change the actual plan:
+#
+#   factory  - a long east-west fraud floor: hall -> three work rooms in a row
+#   bazaar   - an octagonal night market: three stalls around one hall
+#   precinct - an L-shaped fake police station: lobby -> case room / upstairs
+#
+# Route files are generated from m.route, and every route is exactly 26
+# waypoints: 22 = trial-door face, 23 = inside boss room, 24 = boss centre,
+# 25 = exit. The drive tests key off those indices.
+
+def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
+                   gate_c, gate_hidden):
+    """Chapter 1 - "order-brushing floor": one long production hall, with
+    the three work rooms in a row on its north side. The player walks the
+    length of the floor, so the chapter reads as a shift on a fraud line
+    instead of four rooms around a square."""
+    m = MapBuilder()
+    wall, cwall = palette["wall"], palette["cwall"]
+    floor, ceil = palette["floor"], palette["ceil"]
+
+    def sec(ceil_h, light, w=wall, fl=floor):
+        return m.sector(0, ceil_h, fl, ceil, light)
+
+    brief = sec(128, 190)
+    hall = sec(224, 205)
+    z1 = sec(160, 200, fl="FLOOR4_8")
+    z2 = sec(144, 185, fl="FLOOR5_3")
+    z3 = sec(160, 195, fl="FZF3FLR")
+    boss = sec(224, 150)
+    hidden = sec(112, 140)
+    nook = sec(128, 220, w=cwall)
+
+    rooms = [
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
+        dict(sec=hall, rect=(256, 0, 1152, 512), wall=wall,
+             extra_opens={"s": [(480, 544)]}),
+        dict(sec=z1, rect=(320, 512, 736, 864), wall=wall,
+             extra_opens={"e": [(640, 704)]}),
+        dict(sec=z2, rect=(768, 512, 1184, 864), wall=cwall,
+             extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
+        dict(sec=z3, rect=(1216, 512, 1632, 864), wall=wall,
+             extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
+        dict(sec=boss, rect=(1664, 384, 2080, 864), wall=wall,
+             extra_opens={"w": [(640, 704)]}),
+        dict(sec=hidden, rect=(384, -320, 704, -32), wall=cwall,
+             extra_opens={"n": [(480, 544)]}),
+        dict(sec=nook, rect=(2080, 576, 2240, 704), wall=cwall,
+             extra_opens={"e": [(576, 704)]}),
+    ]
+    conns = [
+        (brief, hall, "v", 256, 96, 160, 0),
+        (hall, z1, "h", 512, 480, 544, 0),
+        (boss, nook, "v", 2080, 576, 704, 52),
+    ]
+    build_rooms(m, rooms, conns)
+
+    m.door(736, 640, 768, 704, 0, z1, z2)
+    m.door(1184, 640, 1216, 704, 2, z2, z3)
+    m.door(1632, 640, 1664, 704, 1, z3, boss)
+    m.door_h(480, -32, 544, 0, 0, hall, hidden)
+    sd = m.side(nook, "SW1EXIT")
+    m.line(2240, 704, 2240, 576, front=sd, blocking=True, special=11)
+
+    # the fraud floor: low conveyor islands down the middle, with a raised
+    # "refund platform" at the west end
+    refund = m.sector(16, 224, "FLOOR5_3", ceil, 215)
+    m.platform(400, 150, 720, 390, hall, refund, cwall)
+    for x, y in ((650, 210), (650, 330)):
+        m.solid_block(x, y, x + 24, y + 24, refund, cwall)
+    for box in ((900, 120, 960, 180), (1040, 120, 1100, 180)):
+        m.solid_block(*box, hall, wall)
+    for box in ((340, 560, 380, 600), (660, 800, 700, 840),
+                (820, 560, 860, 600), (1120, 800, 1160, 840),
+                (1250, 560, 1290, 600), (1560, 800, 1600, 840)):
+        m.solid_block(*box, z1 if box[0] < 768 else (z2 if box[0] < 1216 else z3),
+                      cwall)
+
+    # ---- terrain: a conveyor catwalk, a data trench and a stepped corner ----
+    catwalk = m.sector(16, 224, "FLOOR5_3", ceil, 215)
+    m.platform(300, 20, 1100, 80, hall, catwalk, cwall)
+    trench = m.sector(-16, 224, "FZF3FLR", ceil, 155)
+    m.platform(1000, 300, 1140, 500, hall, trench, cwall)
+    t1 = m.sector(16, 160, "FLOOR5_3", "CEIL1_2", 210)
+    t2 = m.sector(32, 160, "FLOOR5_3", "CEIL1_2", 220)
+    t3 = m.sector(48, 160, "FLOOR4_8", "CEIL1_2", 235)
+    m.platform(340, 700, 520, 850, z1, t1, cwall)
+    m.platform(380, 740, 480, 810, t1, t2, cwall)
+    m.platform(400, 760, 460, 790, t2, t3, cwall)
+
+    # ---- decoration: purpose-built factory props, sparse on purpose ----
+    for x, y, t in ((360, 55, 3960), (980, 55, 3960),
+                    (300, 130, 3963), (1120, 240, 3963),
+                    (600, 440, 3963), (1250, 730, 3963)):
+        m.thing(x, y, t, angle=180)
+
+    m.thing(128, 128, PLAYER1_START, angle=0)
+    m.thing(180, 128, ED_BRIEF)
+    m.thing(560, 640, GATE_EDNUM[gate_a])
+    m.thing(900, 640, GATE_EDNUM[gate_b])
+    m.thing(1360, 640, GATE_EDNUM[gate_c])
+    m.thing(544, -176, GATE_EDNUM[gate_hidden])
+
+    crates = [(640, 780), (980, 780), (1450, 780)]
+    for cx, cy in crates:
+        m.thing(cx, cy, ED_EVIDENCE)
+    m.thing(300, 300, SHOTGUN)
+    m.thing(340, 300, SHELLS)
+    m.thing(340, 250, SHELLS)
+    # 第一幕后半：蓝门后的工位 2 给连环举报与线索弹
+    m.thing(820, 760, 2002)
+    m.thing(820, 720, 2007)
+    m.thing(860, 720, 2007)
+    m.thing(760, 300, 2012)
+    m.thing(980, 220, 2018)
+    m.thing(500, -240, STIMPACK)
+    m.thing(500, -120, STIMPACK)
+    m.thing(620, -240, ED_APP)
+    m.thing(1880, 700, BARON, angle=180)
+    for i, t in enumerate(boss_adds):
+        m.thing(1720 + i * 150, 430, t, angle=180)
+
+    slots = [(420, 300), (620, 280), (860, 300), (1000, 280),
+             (420, 760), (900, 760), (1300, 760), (1500, 760),
+             (700, 200), (800, 420), (1080, 260)]
+    for i, t in enumerate(enemies1):
+        x, y = slots[i]
+        m.thing(x, y, t, angle=180)
+    for i, t in enumerate(enemies2):
+        x, y = slots[len(enemies1) + i]
+        m.thing(x, y, t, angle=180)
+
+    m.marks = {
+        "start": (128, 128),
+        "gate_a": (560, 640), "gate_b": (900, 640),
+        "gate_c": (1360, 640), "gate_hidden": (544, -176),
+        "boss": (1880, 700), "exit": (2160, 700),
+        "evidence": crates,
+        "door_blue": (752, 672), "door_yellow": (1200, 672),
+        "door_red": (1648, 672), "door_hidden": (512, -16),
+    }
+    m.route = [
+        (128, 128), (230, 128), (330, 128), (400, 160), (480, 300),
+        (480, 480), (560, 640), (640, 780), (640, 700), (700, 672),
+        (720, 672), (790, 672), (900, 640), (980, 780), (980, 700),
+        (1160, 672), (1235, 672), (1360, 640), (1450, 780),
+        (1450, 700), (1550, 680), (1600, 672), (1620, 672),
+        (1700, 672), (1880, 700), (2160, 700),
+    ]
+    return m
+
+
+def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
+                  gate_c, gate_hidden):
+    """Chapter 2 - "night market": an octagonal hall with three booths
+    hanging off it (north-west, north-east, east) and a hidden alley south.
+    Blue/yellow/red doors all open off the hall, so it plays hub-and-spoke,
+    not the corridor chain of chapter 1."""
+    m = MapBuilder()
+    wall, cwall = palette["wall"], palette["cwall"]
+    floor, ceil = palette["floor"], palette["ceil"]
+
+    def sec(ceil_h, light, w=wall, fl=floor):
+        return m.sector(0, ceil_h, fl, ceil, light)
+
+    brief = sec(128, 190)
+    cor = sec(112, 170, w=cwall)
+    # the bazaar is an open-air night market: sky ceiling, taller than the
+    # stalls, so the neon sign and the octagonal silhouette read from afar
+    hub = m.sector(0, 256, floor, "F_SKY1", 205)
+    hub_dais = m.sector(16, 256, "FLOOR5_3", "F_SKY1", 215)
+    n1 = sec(160, 200, w=cwall, fl="FLOOR4_8")
+    n2 = sec(144, 185, w=cwall, fl="FLOOR5_3")
+    e1 = sec(160, 195)
+    back = sec(112, 140, w=cwall)
+    boss = sec(224, 150)
+    nook = sec(128, 220, w=cwall)
+
+    rooms = [
+        dict(sec=brief, rect=(0, 256, 256, 512), wall=wall),
+        dict(sec=cor, rect=(256, 352, 320, 416), wall=cwall),
+        dict(sec=hub, rect=(320, 0, 1280, 768), wall=wall, chamfer=96,
+             extra_opens={"n": [(880, 944)], "s": [(960, 1024)],
+                          "e": [(320, 384)]}),
+        dict(sec=n1, rect=(352, 768, 704, 1088), wall=wall,
+             extra_opens={"s": [(480, 544)]}),
+        dict(sec=n2, rect=(768, 800, 1120, 1088), wall=wall,
+             extra_opens={"s": [(880, 944)]}),
+        dict(sec=e1, rect=(1312, 224, 1632, 512), wall=wall,
+             extra_opens={"w": [(320, 384)], "e": [(320, 384)]}),
+        dict(sec=back, rect=(832, -352, 1152, -32), wall=cwall,
+             extra_opens={"n": [(960, 1024)]}),
+        dict(sec=boss, rect=(1664, 224, 2080, 512), wall=wall,
+             extra_opens={"w": [(320, 384)]}),
+        dict(sec=nook, rect=(2080, 320, 2240, 448), wall=cwall,
+             extra_opens={"e": [(320, 448)]}),
+    ]
+    conns = [
+        (brief, cor, "v", 256, 352, 416, 0),
+        (cor, hub, "v", 320, 352, 416, 0),
+        (hub, n1, "h", 768, 480, 544, 0),
+        (boss, nook, "v", 2080, 320, 448, 52),
+    ]
+    build_rooms(m, rooms, conns)
+
+    # n2 hangs 32 above the hall for its door; n1 is an open call-booth
+    m.door_h(880, 768, 944, 800, 0, n2, hub)
+    m.door(1280, 320, 1312, 384, 2, hub, e1)
+    m.door(1632, 320, 1664, 384, 1, e1, boss)
+    m.door_h(960, -32, 1024, 0, 0, hub, back)
+    sd = m.side(nook, "SW1EXIT")
+    m.line(2240, 448, 2240, 320, front=sd, blocking=True, special=11)
+
+    # market fixtures: a raised trade dais, crates and booth counters
+    m.platform(700, 240, 1000, 500, hub, hub_dais, cwall)
+    for box in ((640, 120, 700, 180), (930, 120, 990, 180),
+                (560, 600, 620, 660), (1040, 600, 1100, 660)):
+        m.solid_block(*box, hub, wall)
+    # ---- terrain: raised stall floors, a stepped hub corner, a trade pit ----
+    n1p = m.sector(16, 160, "FLOOR5_3", "CEIL3_4", 210)
+    n2p = m.sector(16, 144, "FLOOR5_3", "CEIL3_4", 205)
+    e1p = m.sector(16, 160, "FZF3FLR", "CEIL3_1", 205)
+    m.platform(370, 790, 690, 1070, n1, n1p, cwall)
+    m.platform(790, 820, 1090, 1070, n2, n2p, cwall)
+    m.platform(1330, 240, 1610, 500, e1, e1p, cwall)
+
+    h1 = m.sector(16, 256, "FLOOR5_3", "F_SKY1", 220)
+    h2 = m.sector(32, 256, "FLOOR5_3", "F_SKY1", 230)
+    h3 = m.sector(48, 256, "FZF3FLR", "F_SKY1", 240)
+    m.platform(1020, 100, 1200, 300, hub, h1, cwall)
+    m.platform(1050, 140, 1170, 260, h1, h2, cwall)
+    m.platform(1070, 160, 1150, 240, h2, h3, cwall)
+    pit = m.sector(-16, 256, "FZF3FLR", "F_SKY1", 155)
+    m.platform(420, 100, 600, 300, hub, pit, cwall)
+    # stall shelves sit on the raised floor, so their sidedefs must belong
+    # to the raised sector (using the ground sector reads as a back-face)
+    for x, y, sec in ((400, 860, n1p), (600, 860, n1p),
+                      (810, 860, n2p), (1010, 860, n2p),
+                      (1360, 260, e1p), (1530, 260, e1p)):
+        m.solid_block(x, y, x + 60, y + 60, sec, cwall)
+
+    # ---- decoration: neon signs, stall counter, crates; no Doom trees ----
+    for x, y, t in ((760, 300, 3961), (1200, 600, 3961),
+                    (450, 950, 3962), (1050, 980, 3963),
+                    (400, 600, 3963)):
+        m.thing(x, y, t, angle=180)
+
+    m.thing(128, 384, PLAYER1_START, angle=0)
+    m.thing(180, 384, ED_BRIEF)
+    m.thing(540, 850, GATE_EDNUM[gate_a])
+    m.thing(980, 900, GATE_EDNUM[gate_b])
+    m.thing(1480, 350, GATE_EDNUM[gate_c])
+    m.thing(992, -176, GATE_EDNUM[gate_hidden])
+
+    crates = [(640, 1020), (1040, 1000), (1510, 390)]
+    for cx, cy in crates:
+        m.thing(cx, cy, ED_EVIDENCE)
+    m.thing(480, 700, SHOTGUN)
+    m.thing(520, 700, SHELLS)
+    m.thing(520, 760, SHELLS)
+    # 第二幕后半：黄门后的摊位 3 给净网脉冲与净网能量
+    m.thing(1350, 450, 2004)
+    m.thing(1400, 460, 2047)
+    m.thing(1430, 430, 2048)
+    m.thing(700, 620, 2012)
+    m.thing(1150, 650, 2012)
+    m.thing(900, -240, STIMPACK)
+    m.thing(1060, -240, ED_APP)
+    m.thing(1880, 368, BARON, angle=180)
+    for i, t in enumerate(boss_adds):
+        m.thing(1720 + i * 160, 430, t, angle=180)
+
+    slots = [(600, 500), (800, 600), (500, 900), (900, 1000),
+             (1200, 300), (1400, 450), (700, 200), (1150, 600),
+             (400, 980), (980, 850), (600, 300), (1000, 300),
+             (1500, 300)]
+    for i, t in enumerate(enemies1):
+        x, y = slots[i]
+        m.thing(x, y, t, angle=180)
+    for i, t in enumerate(enemies2):
+        x, y = slots[len(enemies1) + i]
+        m.thing(x, y, t, angle=180)
+
+    m.marks = {
+        "start": (128, 384),
+        "gate_a": (540, 850), "gate_b": (980, 900),
+        "gate_c": (1480, 350), "gate_hidden": (992, -176),
+        "boss": (1880, 368), "exit": (2160, 368),
+        "evidence": crates,
+        "door_blue": (912, 784), "door_yellow": (1296, 352),
+        "door_red": (1648, 352), "door_hidden": (992, -16),
+    }
+    m.route = [
+        (128, 384), (300, 384), (480, 450), (480, 650),
+        (540, 850), (640, 1020), (520, 800), (520, 720),
+        (800, 650), (912, 750), (912, 840), (980, 900),
+        (1040, 1000), (912, 840), (912, 740), (1050, 560),
+        (1200, 450), (1260, 350), (1330, 350), (1480, 350),
+        (1510, 390), (1580, 380), (1620, 368), (1720, 368),
+        (1880, 368), (2160, 368),
+    ]
+    return m
+
+
+def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
+                     gate_c, gate_hidden):
+    """Chapter 3 - "fake police station": an L-shaped building. The lobby
+    leads east to the case desk and north through a blue door to the
+    interrogation/archive wing; the director's office is behind the red
+    trial door. No other chapter uses this L-plan."""
+    m = MapBuilder()
+    wall, cwall = palette["wall"], palette["cwall"]
+    floor, ceil = palette["floor"], palette["ceil"]
+
+    def sec(ceil_h, light, w=wall, fl=floor):
+        return m.sector(0, ceil_h, fl, ceil, light)
+
+    brief = sec(128, 190)
+    lobby = sec(256, 200)
+    case = sec(160, 190, fl="FLOOR4_8")
+    interro = sec(144, 180, w=cwall, fl="FLOOR5_3")
+    archive = sec(160, 195, w=cwall, fl="FZF3FLR")
+    boss = sec(224, 140)
+    hidden = sec(112, 135, w=cwall)
+    nook = sec(128, 220, w=cwall)
+
+    rooms = [
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
+        dict(sec=lobby, rect=(256, 0, 1024, 512), wall=wall,
+             extra_opens={"n": [(384, 448)], "s": [(384, 448)]}),
+        dict(sec=case, rect=(1024, 128, 1408, 512), wall=wall),
+        dict(sec=interro, rect=(256, 544, 640, 896), wall=cwall,
+             extra_opens={"e": [(640, 704)], "s": [(384, 448)]}),
+        dict(sec=archive, rect=(672, 544, 1056, 896), wall=cwall,
+             extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
+        dict(sec=boss, rect=(1088, 544, 1504, 896), wall=wall,
+             extra_opens={"w": [(640, 704)]}),
+        dict(sec=hidden, rect=(256, -320, 576, -32), wall=cwall,
+             extra_opens={"n": [(384, 448)]}),
+        dict(sec=nook, rect=(1504, 640, 1664, 768), wall=cwall,
+             extra_opens={"e": [(640, 768)]}),
+    ]
+    conns = [
+        (brief, lobby, "v", 256, 96, 160, 0),
+        (lobby, case, "v", 1024, 240, 400, 0),
+        (boss, nook, "v", 1504, 640, 768, 52),
+    ]
+    build_rooms(m, rooms, conns)
+
+    m.door(640, 640, 672, 704, 2, interro, archive)
+    m.door(1056, 640, 1088, 704, 1, archive, boss)
+    m.door_h(384, -32, 448, 0, 0, lobby, hidden)
+    # the blue door to the interrogation wing
+    m.door_h(384, 512, 448, 544, 0, interro, lobby)
+    sd = m.side(nook, "SW1EXIT")
+    m.line(1664, 768, 1664, 640, front=sd, blocking=True, special=11)
+
+    # reception desk, holding-cell bars, archive shelves, director's dais
+    reception = m.sector(16, 256, "FLOOR5_3", ceil, 220)
+    m.platform(660, 180, 940, 300, lobby, reception, cwall)
+    for box in ((320, 60, 380, 120), (700, 80, 760, 140),
+                (320, 400, 380, 460), (860, 400, 920, 460)):
+        m.solid_block(*box, lobby, wall)
+    for box in ((300, 600, 340, 640), (300, 800, 340, 840),
+                (500, 600, 540, 640), (500, 800, 540, 840)):
+        m.solid_block(*box, interro, cwall)
+    for box in ((700, 580, 760, 640), (700, 820, 760, 880),
+                (990, 580, 1050, 640), (990, 820, 1050, 880)):
+        m.solid_block(*box, archive, cwall)
+    boss_dais = m.sector(16, 224, "FZF3FLR", ceil, 175)
+    # keep the boss itself on the outer sector: the trial-door test asks the
+    # boss mark's sector to be the door's neighbour
+    m.platform(1320, 760, 1460, 850, boss, boss_dais, wall)
+
+    # ---- terrain: stepped lobby balcony, records pit, boss ante-platform ----
+    l1 = m.sector(16, 256, "FLOOR5_3", ceil, 215)
+    l2 = m.sector(32, 256, "FLOOR5_3", ceil, 225)
+    l3 = m.sector(48, 256, "FZF3FLR", ceil, 235)
+    # lobby is 256 tall; the terrace must share that ceiling or the platform
+    # boundary leaves an upper-texture gap (audit C)
+
+    m.platform(820, 40, 1000, 160, lobby, l1, cwall)
+    m.platform(860, 70, 960, 130, l1, l2, cwall)
+    m.platform(880, 85, 940, 115, l2, l3, cwall)
+    pit = m.sector(-16, 160, "FZF3FLR", ceil, 150)
+    m.platform(760, 720, 900, 820, archive, pit, cwall)
+    b1 = m.sector(16, 224, "FLOOR5_3", ceil, 190)
+    m.platform(1100, 600, 1200, 700, boss, b1, cwall)
+
+    # ---- decoration: reception desks, archive server, evidence crates ----
+    for x, y, t in ((600, 300, 3962), (900, 480, 3962),
+                    (930, 620, 3960), (780, 680, 3963),
+                    (1150, 650, 3963)):
+        m.thing(x, y, t, angle=180)
+
+    m.thing(128, 128, PLAYER1_START, angle=0)
+    m.thing(180, 128, ED_BRIEF)
+    m.thing(1120, 320, GATE_EDNUM[gate_a])
+    m.thing(448, 700, GATE_EDNUM[gate_b])
+    m.thing(850, 700, GATE_EDNUM[gate_c])
+    m.thing(416, -176, GATE_EDNUM[gate_hidden])
+
+    crates = [(1280, 320), (400, 780), (950, 800)]
+    for cx, cy in crates:
+        m.thing(cx, cy, ED_EVIDENCE)
+    m.thing(340, 320, SHOTGUN)
+    m.thing(380, 320, SHELLS)
+    m.thing(380, 260, SHELLS)
+    m.thing(300, 260, 2012)
+    m.thing(960, 260, 2018)
+    m.thing(900, 650, 2047)
+    m.thing(860, 620, 2048)
+    m.thing(440, -240, STIMPACK)
+    m.thing(520, -240, ED_APP)
+    m.thing(1280, 720, BARON, angle=180)
+    for i, t in enumerate(boss_adds):
+        m.thing(1140 + i * 130, 600, t, angle=180)
+
+    slots = [(500, 200), (700, 300), (900, 200), (1200, 260),
+             (380, 650), (560, 700), (800, 700), (820, 860),
+             (1150, 780), (1200, 620), (600, 220), (1000, 220)]
+    for i, t in enumerate(enemies1):
+        x, y = slots[i]
+        m.thing(x, y, t, angle=180)
+    for i, t in enumerate(enemies2):
+        x, y = slots[len(enemies1) + i]
+        m.thing(x, y, t, angle=180)
+
+    m.marks = {
+        "start": (128, 128),
+        "gate_a": (1120, 320), "gate_b": (448, 700),
+        "gate_c": (850, 700), "gate_hidden": (416, -176),
+        "boss": (1280, 720), "exit": (1580, 700),
+        "evidence": crates,
+        "door_blue": (416, 528), "door_yellow": (656, 672),
+        "door_red": (1072, 672), "door_hidden": (416, -16),
+    }
+    m.route = [
+        (128, 128), (230, 128), (330, 128), (400, 160), (900, 320),
+        (1120, 320), (1280, 320), (1000, 320), (700, 320), (500, 480),
+        (416, 490), (416, 580), (448, 700), (400, 780), (520, 780),
+        (620, 672), (690, 672), (850, 700), (950, 800), (950, 700),
+        (1000, 690), (1020, 672), (1040, 672), (1120, 672),
+        (1280, 720), (1580, 700),
+    ]
+    return m
+
+
 # ------------------------------------------------------------- R4 layout --
 def layout_keychain(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                     gate_c, gate_hidden):
@@ -1401,12 +1855,29 @@ def layout_keychain(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     S = m.sector(0, 128, floor, ceil, 190)
     C = m.sector(0, 128, floor, ceil, 190)
     P = m.sector(0, 256, floor, "F_SKY1", 220)      # outdoor plaza
-    Z1 = m.sector(0, 128, floor, ceil, 200)
-    Z2 = m.sector(0, 128, floor, ceil, 200)
-    Z3 = m.sector(0, 128, floor, ceil, 190)
-    B = m.sector(0, 128, floor, ceil, 150)
-    H = m.sector(0, 128, floor, ceil, 210)
+    # 三个钥匙区不再共用同一种地面/天花/亮度：进哪个门一眼能认出来。
+    # 每个房间再分内外两层——外圈 32 宽的环廊是 0 高，内场抬高 8，
+    # 平台边线同时是“走道/场地”的分界，房间不再是一整个空盒子。
+    Z1 = m.sector(0, 160, "FLOOR4_8", "CEIL1_2", 190)
+    Z1i = m.sector(8, 160, "FLOOR4_8", "CEIL1_2", 210)
+    Z2 = m.sector(0, 144, "FLOOR5_3", "CEIL3_4", 180)
+    Z2i = m.sector(8, 144, "FLOOR5_3", "CEIL3_4", 200)
+    Z3 = m.sector(0, 160, "FZF3FLR", "CEIL3_1", 170)
+    Z3i = m.sector(8, 160, "FZF3FLR", "CEIL3_1", 185)
+    B = m.sector(0, 192, "FLOOR5_3", "CEIL3_1", 150)
+    # Boss 房不抬高整块地面（门口判定要认最外层扇区），只在两侧做
+    # 抬高的“审判席”台，路线和 Boss 本体仍留在平地上。
+    Bs1 = m.sector(16, 192, "FLOOR5_3", "CEIL3_1", 180)
+    Bs2 = m.sector(16, 192, "FZF3FLR", "CEIL3_1", 170)
+    H = m.sector(0, 112, floor, "CEIL1_2", 150)
+    Hi = m.sector(8, 112, floor, "CEIL1_2", 135)
     N = m.sector(0, 128, floor, ceil, 220)
+    # 广场信标台、三个终端台：都给路线上的 8/16 小台阶，远低于引擎 24
+    # 的爬升上限；台面换用地板材质，远看有高差和色块。
+    Pd = m.sector(16, 256, "FLOOR5_3", "F_SKY1", 230)
+    Z1g = m.sector(16, 160, "FLOOR5_3", "CEIL1_2", 230)
+    Z2g = m.sector(16, 144, "FLOOR5_3", "CEIL3_4", 220)
+    Z3g = m.sector(16, 160, "FLOOR5_3", "CEIL3_1", 200)
 
     m.rect_walls(0, 320, 384, 576, S, wall, gaps={"e": (416, 480)})
     m.rect_walls(384, 416, 512, 480, C, cwall,
@@ -1434,13 +1905,54 @@ def layout_keychain(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.open_v(384, 416, 480, sec_east=C, sec_west=S)
     m.open_v(512, 416, 480, sec_east=P, sec_west=C, face=wall)
     m.open_h(800, 864, 768, sec_south=P, sec_north=Z1, face=wall)
-    m.open_v(2208, 480, 544, sec_east=N, sec_west=B, special=52)
+    m.open_v(2208, 480, 544, sec_east=N, sec_west=B, special=52,
+             face=wall)
 
     # blue / yellow / red / hidden key doors
     m.door(1280, 480, 1312, 544, 0, P, Z2)
     m.door_h(800, -32, 864, 0, 2, P, Z3)
     m.door(1792, 480, 1824, 544, 1, Z2, B)
     m.door(480, 640, 512, 704, 0, H, P)
+
+    # 抬高内场：平台边线是双向可走的台阶，不会挡路线；环廊宽 32，
+    # 让玩家从门里进来先过一段外圈走道，再上到主场地。
+    m.platform(672, 800, 992, 1120, Z1, Z1i, cwall)
+    m.platform(1344, 352, 1760, 672, Z2, Z2i, cwall)
+    m.platform(672, -352, 992, -64, Z3, Z3i, cwall)
+    m.platform(160, 672, 448, 736, H, Hi, cwall)
+
+    # 每道必经终端站上一座小台；台面比内场再高 8，总爬升 16。
+    m.platform(768, 896, 896, 1024, Z1i, Z1g, cwall)
+    m.platform(1488, 448, 1616, 576, Z2i, Z2g, cwall)
+    m.platform(768, -256, 896, -128, Z3i, Z3g, cwall)
+    # Boss 房两侧的审判席：抬高 16，放在路线 y≈512 的南北两侧。
+    m.platform(2072, 352, 2160, 440, B, Bs1, cwall)
+    m.platform(2072, 584, 2160, 672, B, Bs2, cwall)
+
+    # 广场信标：抬高的方台 + 中央方柱 + 四角短柱，给露天广场一个视觉锚点。
+    # 方台整体避开北侧原有的掩体柱（1088,96-1152,160），否则几何会打架。
+    m.platform(1040, 190, 1200, 350, P, Pd, cwall)
+    m.solid_block(1100, 250, 1140, 290, Pd, cwall)
+    for x, y in ((1058, 208), (1182, 208), (1058, 332), (1182, 332)):
+        m.solid_block(x, y, x + 16, y + 16, Pd, cwall)
+
+    # 广场四角柱与现有掩体一起，把大空场切出层次。
+    for x, y in ((552, 72), (1224, 72), (552, 664), (1224, 664)):
+        m.solid_block(x, y, x + 32, y + 32, P, cwall)
+
+    # 起点走廊也加两组壁柱，避免开场第一眼是一面白墙。
+    for x, y in ((32, 336), (336, 336), (32, 512), (336, 512)):
+        m.solid_block(x, y, x + 16, y + 40, S, cwall)
+
+    # 内场墙面的竖向壁柱：打断整面平墙，也给环廊投影。离平台边线留 8，
+    # 避免和双向台阶线共线。
+    for x, y, sec in ((680, 880, Z1i), (680, 1016, Z1i),
+                      (976, 880, Z1i), (976, 1016, Z1i),
+                      (1352, 408, Z2i), (1352, 600, Z2i),
+                      (1744, 408, Z2i), (1744, 600, Z2i),
+                      (680, -304, Z3i), (680, -160, Z3i),
+                      (976, -304, Z3i), (976, -160, Z3i)):
+        m.solid_block(x, y, x + 8, y + 24, sec, cwall)
 
     # plaza cover
     m.solid_block(640, 96, 704, 160, P, wall)
@@ -1498,30 +2010,32 @@ def layout_keychain(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     return m
 
 
-LAYOUTS.update({"keychain": layout_keychain})
+LAYOUTS.update({"keychain": layout_keychain, "factory": layout_factory,
+                "bazaar": layout_bazaar, "precinct3": layout_precinct3})
 
 
 CHAPTERS = [
-    dict(name="FZ01", layout="keychain",
+    dict(name="FZ01", layout="factory",
          palette=dict(wall="STARTAN2", cwall="COMPSPAN", floor="FLOOR4_8",
                       ceil="CEIL1_2"),
-         enemies1=[ZOMBIE, ZOMBIE, ZOMBIE, IMP, IMP],
-         enemies2=[SHOTGUNNER, SHOTGUNNER, IMP, IMP],
+         enemies1=[ZOMBIE, ZOMBIE, ZOMBIE, IMP, IMP, ED_LINKER],
+         enemies2=[SHOTGUNNER, SHOTGUNNER, IMP, IMP, ED_CARDER],
          boss_adds=[IMP, IMP],
          gate_a=11, gate_b=12, gate_c=13, gate_hidden=14),
-    dict(name="FZ02", layout="keychain",
+    dict(name="FZ02", layout="bazaar",
          palette=dict(wall="GRAY5", cwall="METAL1", floor="FLOOR5_3",
                       ceil="CEIL3_4"),
-         enemies1=[SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, ZOMBIE],
-         enemies2=[SHOTGUNNER, SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, DEMON],
-         boss_adds=[CACO],
+         enemies1=[SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, ZOMBIE, ED_CARDER],
+         enemies2=[SHOTGUNNER, SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, DEMON,
+                   ED_LEDGER],
+         boss_adds=[CACO, ED_UNSEALER],
          gate_a=21, gate_b=22, gate_c=23, gate_hidden=24),
-    dict(name="FZ03", layout="keychain",
+    dict(name="FZ03", layout="precinct3",
          palette=dict(wall="FZW3WALL", cwall="STONE2", floor="FZF3FLR",
                       ceil="CEIL3_1"),
-         enemies1=[SHOTGUNNER, IMP, IMP, IMP, ZOMBIE],
-         enemies2=[CACO, CACO, DEMON, DEMON, SHOTGUNNER],
-         boss_adds=[CACO, CACO],
+         enemies1=[SHOTGUNNER, IMP, IMP, IMP, ZOMBIE, ED_UNSEALER],
+         enemies2=[CACO, CACO, DEMON, DEMON, SHOTGUNNER, ED_LEDGER],
+         boss_adds=[CACO, CACO, ED_UNSEALER],
          gate_a=31, gate_b=32, gate_c=33, gate_hidden=34),
 ]
 

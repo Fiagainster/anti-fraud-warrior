@@ -529,26 +529,23 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                 wb.capture(hwnd, SHOTS / f"door_{doors_seen}_after.png")
                 continue
 
-            # chapter-over grace, only once every chapter we care about has
-            # loaded (otherwise the marathon would stop after chapter 1)
-            if armed >= want_chapters:
-                # Each chapter has exactly one wp24, so the CURRENT chapter
-                # has arrived at its boss centre only when the global count
-                # reaches the number of chapters loaded so far. A plain
-                # "wp24 > seen" test quits the marathon the moment chapter 3
-                # loads, because chapters 1 and 2 already contributed to the
-                # global count.
-                wp24 = txt.count("reached wp 24")
-                if wp24 >= armed and wp24 > wp24_seen:
-                    wp24_seen = wp24
-                    time.sleep(0.4)
-                    try:
-                        wb.capture(hwnd, SHOTS / f"bossroom_{wp24}.png")
-                    except Exception as e:  # noqa: BLE001
-                        print(f"bossroom capture failed: {e}")
-                    grace_until = time.time() + grace
-                    dbg("wp24 reached -> quitting in %.0fs" % grace)
-                    continue
+            # Chapter-over grace. Each chapter prints exactly one wp24, so
+            # wait for want_chapters wp24 lines before quitting. Do NOT gate
+            # this on `armed`: in the three-chapter marathon chapter 3 can
+            # print "route armed" while chapter 2 is still being counted,
+            # which made the driver quit after two chapters (25/30).
+            wp24 = txt.count("reached wp 24")
+            if wp24 >= want_chapters and wp24 > wp24_seen:
+                wp24_seen = wp24
+                time.sleep(0.4)
+                try:
+                    wb.capture(hwnd, SHOTS / f"bossroom_{wp24}.png")
+                except Exception as e:  # noqa: BLE001
+                    print(f"bossroom capture failed: {e}")
+                grace_until = time.time() + grace
+                dbg("wp24 reached (%d/%d) -> quitting in %.0fs"
+                    % (wp24, want_chapters, grace))
+                continue
 
             if routes > routes_seen:
                 routes_seen = routes
@@ -705,10 +702,9 @@ SCENARIOS = {
                         # 让 bot 走路的话它一路开枪，走到哪儿哪儿只剩尸体。
                         post=["+notarget"],
                         post_steps=[
-                            # 开场简报是挂在玩家身上的 FZMsg，340 tic（约
-                            # 9.7 秒）自己销毁。那三行大字正好压在画面中央
-                            # 的怪身上，不等它过期等于没拍。合成按键在这里
-                            # 不可靠，所以是"等"而不是"按掉"。
+                            # 中间白字横幅已经删了，这里只等开场无线电字幕
+                            # 走完，免得截图里文字压在怪身上。合成按键在这
+                            # 里不可靠，所以是"等"而不是"按掉"。
                             # 后三张靠方向键转身换角度，但合成出来的扩展键
                             # 偶尔会被 SDL 丢掉，转不动时四张是同一帧——不
                             # 算失败，只是少几个角度。
@@ -741,7 +737,7 @@ SCENARIOS = {
                             extra=["+set", "fz_autoanswer", "1",
                                    "+set", "fz_bot_god", "1"])),
     "full": (None, dict(bot=1, stop=-1, combat=1, timeout=190,
-                        monsters=True, want_routes=3, deadline=780,
+                        monsters=True, want_routes=99, deadline=780,
                         want_chapters=3, grace=8.0,
                         fire=True, extra=["+set", "fz_autoanswer", "1",
                                           "+set", "fz_bot_killboss", "1",

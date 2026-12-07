@@ -81,8 +81,9 @@ class FZVoiceCoolBase : Inventory abstract
 		if (Life > 0)
 		{
 			Life--;
-			// Dispose like FZMsgItemBase: Destroy(), not Amount = 0, or a
-			// zero-count ghost stays in the inventory and keeps blocking.
+			// Destroy(), not Amount = 0: a bare Amount=0 leaves a zero-count
+			// ghost in the inventory (the old message queue was bitten by
+			// exactly that, see the git history).
 			if (Life <= 0) Destroy();
 		}
 	}
@@ -135,63 +136,6 @@ class FZVoiceCoolBase : Inventory abstract
 class FZVoiceSightCool : FZVoiceCoolBase {}
 class FZVoicePainCool : FZVoiceCoolBase {}
 class FZVoiceDeathCool : FZVoiceCoolBase {}
-
-// ------------------------------------------------------------ messages --
-
-// Message carrier attached to the player. The HUD (ui scope) reads MsgId and
-// draws the matching text; the item destroys itself when Life runs out.
-// Three slots are enough because the banner only ever shows one line group.
-class FZMsgItemBase : Inventory abstract
-{
-	int MsgId;
-	int Life;
-
-	Default
-	{
-		Inventory.MaxAmount 1;
-		Height 0;
-		Radius 0;
-		RenderStyle "None";
-		+INVENTORY.UNDROPPABLE
-	}
-
-	override void Tick()
-	{
-		Super.Tick();
-		if (Life > 0)
-		{
-			Life--;
-			// Destroy(), not "Amount = 0": the engine only removes an
-			// inventory item whose amount hit zero when it goes through
-			// DepleteOrDestroy, and a bare Amount=0 leaves a zero-count
-			// item behind. FZMsgItemBase.Push() looks for a free slot with
-			// FindInventory, which still found those ghosts - so after the
-			// three briefing lines every later banner (识破/正确/红卡)
-			// silently never appeared again.
-			if (Life <= 0) Destroy();
-		}
-	}
-
-	// Push a message onto the player's banner queue (play scope).
-	static void Push(Actor pl, int id, int life)
-	{
-		if (pl == null || pl.player == null) return;
-		name slot;
-		if (pl.FindInventory("FZMsg1") == null) slot = 'FZMsg1';
-		else if (pl.FindInventory("FZMsg2") == null) slot = 'FZMsg2';
-		else if (pl.FindInventory("FZMsg3") == null) slot = 'FZMsg3';
-		else return;
-		let m = FZMsgItemBase(Actor.Spawn(slot));
-		if (m == null) return;
-		m.MsgId = id;
-		m.Life = life;
-		m.AttachToOwner(pl);
-	}
-}
-
-class FZMsg1 : FZMsgItemBase {}
-class FZMsg2 : FZMsgItemBase {}
-class FZMsg3 : FZMsgItemBase {}
 
 // --------------------------------------------------------- evidence -------
 
@@ -376,7 +320,6 @@ class FZEvidencePickup : Inventory
 		// 再加证据来源时又出现"地上躺着捡不起来的箱子"。
 		if (toucher.CountInv("FZEvidence") >= 3) return false;
 		FZEvidenceChain.Grant(toucher);
-		FZMsgItemBase.Push(toucher, 901, 210);
 		GoAwayAndDie();
 		return true;
 	}
@@ -405,18 +348,81 @@ class FZMasterProof : Inventory
 		if (toucher == null || toucher.player == null) return false;
 		toucher.GiveInventory("FZStage3", 1);
 		FZRadioHandler.SayGlobal(1402, 1);
-		FZMsgItemBase.Push(toucher, 903, 260);
 		GoAwayAndDie();
 		return true;
 	}
 }
 
+// -------------------------------------------------------------- APP ------
+//
+// 国家反诈中心 APP：R4 起每章隐藏区一个。MegaSphere 的“+50 上限”语义，
+// 但精灵/提示/图鉴都是自家的。放在隐藏区，答隐藏题才拿得到。
+class FZApp : Inventory
+{
+	Default
+	{
+		Height 16;
+		Radius 12;
+		Inventory.PickupSound "fz/health";
+		Inventory.PickupMessage "安装【国家反诈中心 APP】！警惕值 +50";
+		+FLOORCLIP
+		+INVENTORY.UNDROPPABLE
+	}
+	States
+	{
+	Spawn:
+		FZAP A -1 Bright;
+		Stop;
+	}
+
+	override bool TryPickup(in out Actor toucher)
+	{
+		if (toucher == null || toucher.player == null) return false;
+		// UZDoom's max health is a read-only player property; health itself
+		// may exceed 100, so the APP is a +50 heal that can push past the
+		// normal cap instead of a silent no-op.
+		toucher.health += 50;
+		// Keep a token in the inventory so the gallery scan can see it.
+		if (toucher.CountInv("FZApp") < 1)
+			toucher.GiveInventory("FZApp", 1);
+		GoAwayAndDie();
+		return true;
+	}
+}
+
+// ------------------------------------------------------ map props --------
+//
+// Purpose-built set dressing instead of Doom's lamps/trees/barrels. One
+// silhouette per theme: server rack (factory), neon sign (bazaar), reception
+// desk (precinct), evidence crate (all). Kept sparse: 4-6 per chapter.
+class FZServerProp : Actor
+{
+	Default { Radius 14; Height 40; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZSV A -1; Stop; }
+}
+class FZNeonProp : Actor
+{
+	Default { Radius 10; Height 40; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZNS A -1 Bright; Stop; }
+}
+class FZDeskProp : Actor
+{
+	Default { Radius 20; Height 28; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZDS A -1; Stop; }
+}
+class FZCrateProp : Actor
+{
+	Default { Radius 12; Height 22; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZCR A -1; Stop; }
+}
+
 // -------------------------------------------------------- briefing ------
 
-// Invisible map actor that streams the chapter briefing as banner messages.
+// Invisible map actor. It used to stream three briefing banners; since R2 the
+// radio carries the briefing, so this is kept only as a map/probe anchor (and
+// self-destructs after a short delay). Do not push text from here.
 class FZBriefingActor : Actor
 {
-	int mLine;
 	int mTimer;
 
 	Default
@@ -443,17 +449,5 @@ class FZBriefingActor : Actor
 		// 物件保留：地图生成与 FZBOT: spawns brief=1 的探针仍要能看见它。
 		if (--mTimer > 0) return;
 		Destroy();
-	}
-
-	private int NextBriefId()
-	{
-		int base = 0;
-		if (level.mapname == "FZ01") base = 100;
-		else if (level.mapname == "FZ02") base = 200;
-		else if (level.mapname == "FZ03") base = 300;
-		if (base == 0) return 0;
-		mLine++;
-		if (mLine <= 3) return base + mLine;
-		return 0;
 	}
 }

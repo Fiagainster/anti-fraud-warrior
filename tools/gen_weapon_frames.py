@@ -19,11 +19,14 @@ credited in assets_src/CREDITS.md), colours/details are ours.
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from fix_offsets import desired_offset, rewrite  # noqa: E402
 SRC = ROOT / "source/freedoom/sprites"
 OUT = ROOT / "game/sprites"
 PREVIEW = ROOT / "_staging/weapon_preview.png"
@@ -42,6 +45,16 @@ SHOTGUN = {
     "c": ("shtgc0", (93, 143)),
     "d": ("shtgd0", (108, 129)),
 }
+CHAINGUN = {
+    "a": ("chgga0", (106, 51)),
+    "b": ("chggb0", (106, 47)),
+}
+PLASMA = {
+    "a": ("plsga0", (122, 64)),
+    "b": ("plsgb0", (117, 70)),
+}
+TABLES = {"pistol": PISTOL, "shotgun": SHOTGUN,
+          "chaingun": CHAINGUN, "plasma": PLASMA}
 SEAL = (224, 224, 210)
 STAMP = (190, 42, 38)
 
@@ -51,6 +64,8 @@ GUN = [(52, 62, 76), (82, 96, 114), (120, 138, 158), (176, 196, 214)]
 ORANGE = [(180, 110, 40), (235, 165, 64), (255, 205, 120)]
 CYAN = [(24, 120, 116), (40, 205, 184)]
 RED = [(190, 36, 30), (255, 74, 54), (255, 170, 130)]
+TEAL = [(20, 70, 72), (36, 130, 122), (70, 200, 176), (160, 240, 210)]
+GREEN = [(50, 120, 40), (100, 210, 70), (190, 255, 140)]
 
 
 def pick(pal, lum: float) -> tuple[int, int, int]:
@@ -84,6 +99,7 @@ def recolor(path: Path, frame: str, kind: str = "pistol") -> Image.Image:
     gx1 = max((p[0] for p in gun_pts), default=w - 1)
     gh = max(1, gy1 - gy0)
 
+    gun_pal = TEAL if kind == "plasma" else GUN
     for y in range(h):
         for x in range(w):
             r, g, b, a = px[x, y]
@@ -96,7 +112,7 @@ def recolor(path: Path, frame: str, kind: str = "pistol") -> Image.Image:
                 else:
                     c = pick(GLOVE, lum)
             else:
-                c = pick(GUN, lum)
+                c = pick(gun_pal, lum)
                 ny = (y - gy0) / float(gh)
                 nx = (x - gx0) / float(max(1, gx1 - gx0))
                 # hazard stripes across the barrel
@@ -108,6 +124,14 @@ def recolor(path: Path, frame: str, kind: str = "pistol") -> Image.Image:
                 # shotgun: white tamper seal with red stamps
                 if kind == "shotgun" and 0.30 <= ny <= 0.38 and 0.18 <= nx <= 0.82:
                     c = STAMP if (x // 4) % 5 == 0 else SEAL
+                # plasma: three glowing induction coils along the housing
+                if kind == "plasma" and 0.20 <= ny <= 0.28:
+                    c = GREEN[1] if (x // 3) % 2 else GREEN[0]
+                if kind == "plasma" and 0.42 <= ny <= 0.50:
+                    c = GREEN[2] if lum > 100 else GREEN[0]
+                # chaingun: extra orange band around the rotating cluster
+                if kind == "chaingun" and 0.30 <= ny <= 0.34:
+                    c = ORANGE[0]
                 # red muzzle / sight at the top centre
                 if ny <= 0.07 and 0.38 <= nx <= 0.62:
                     c = RED[1] if lum > 70 else RED[0]
@@ -136,10 +160,13 @@ def recolor(path: Path, frame: str, kind: str = "pistol") -> Image.Image:
     # A small bright muzzle flash on the firing frame (B), does not alter the
     # silhouette: a few pixels just above the muzzle.
     if frame == "b" or (kind == "shotgun" and frame in ("b", "c")):
+        flash = ((0, 0, GREEN[2]), (1, 0, GREEN[1]), (-1, 0, GREEN[1]),
+                 (0, -1, GREEN[1]), (0, 1, GREEN[1])) if kind == "plasma" else \
+                ((0, 0, RED[2]), (1, 0, RED[1]), (-1, 0, RED[1]),
+                 (0, -1, RED[1]), (0, 1, ORANGE[2]))
         mx = gx0 + int((gx1 - gx0) * 0.50)
         my = max(0, gy0)
-        for dx, dy, c in ((0, 0, RED[2]), (1, 0, RED[1]), (-1, 0, RED[1]),
-                          (0, -1, RED[1]), (0, 1, ORANGE[2])):
+        for dx, dy, c in flash:
             xx, yy = mx + dx, my + dy
             if 0 <= xx < w and 0 <= yy < h:
                 px[xx, yy] = (*c, 255)
@@ -175,12 +202,14 @@ def preview(images: list[tuple[str, Image.Image]]) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
-    ap.add_argument("--shotgun", action="store_true")
+    ap.add_argument("--weapon", choices=sorted(TABLES), default="pistol")
+    ap.add_argument("--shotgun", action="store_true", help="legacy alias")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     imgs = []
-    table = SHOTGUN if args.shotgun else PISTOL
-    kind = "shotgun" if args.shotgun else "pistol"
+    weapon = "shotgun" if args.shotgun else args.weapon
+    table = TABLES[weapon]
+    kind = weapon
     for frame, (name, size) in table.items():
         src = SRC / (name + ".png")
         if not src.exists():
@@ -188,8 +217,16 @@ def main() -> int:
         im = place(recolor(src, frame, kind), size)
         dst = OUT / (name.upper() + ".png")
         im.save(dst)
+        # PIL has no idea about Doom's anchor, so saving drops the PNG's grAb
+        # chunk. Without it UZDoom falls back to (0,0) and draws the weapon
+        # flush against the top-left corner instead of in front of the player.
+        # The pistol frames had it (an older fix_offsets pass), the shotgun
+        # frames regenerated by this script did not - that is exactly the
+        # "shotgun floated to the top-left, pistol was fine" bug.
+        hotx, hoty = desired_offset(name[:4].upper(), im.width, im.height)
+        rewrite(dst, hotx, hoty, backup=False)
         imgs.append((dst.name, im))
-        print(dst.name, im.size)
+        print(dst.name, im.size, "anchor", hotx, hoty)
     if args.preview:
         preview(imgs)
     return 0

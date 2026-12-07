@@ -58,6 +58,65 @@ class FZShotgun : Shotgun replaces Shotgun
 	}
 }
 
+// ---------------------------------------------------------------- 新武器
+// 连环举报：CHAINGUN 的连发手感，弹丸/伤害沿用原版 A_FireCGun；只换皮、
+// 声音与拾取提示。净网脉冲：PlasmaRifle 的能量弹，A_FirePlasma 负责弹道，
+// 弹药走 Cell（新道具 FZCell）。
+class FZChaingun : Chaingun replaces Chaingun
+{
+	Default
+	{
+		Inventory.PickupMessage "拾取了【连环举报】！";
+		AttackSound "fz/chaingun";
+	}
+
+	States
+	{
+	Fire:
+		CHGG A 2;
+		CHGG B 2
+			{
+				// A_FireCGun hard-codes weapons/chngun, so use the generic
+				// bullet action and play our own sound instead.
+				A_PlaySound("fz/chaingun", CHAN_WEAPON);
+				A_FireBullets(5.6, 0, 1, 8, "BulletPuff");
+				A_Light2();
+			}
+		CHGG A 2 A_Light0;
+		CHGG B 0 A_ReFire;
+		Goto Ready;
+	Flash:
+		TNT1 A 0 A_Light1;
+		Goto LightDone;
+	}
+}
+
+class FZPlasma : PlasmaRifle replaces PlasmaRifle
+{
+	Default
+	{
+		Inventory.PickupMessage "拾取了【净网脉冲】！";
+		AttackSound "fz/plasma";
+	}
+
+	States
+	{
+	Fire:
+		PLSG A 3
+			{
+				A_PlaySound("fz/plasma", CHAN_WEAPON);
+				A_FirePlasma();
+			}
+		PLSG B 3 A_Light2;
+		PLSG A 2 A_Light0;
+		PLSG B 0 A_ReFire;
+		Goto Ready;
+	Flash:
+		TNT1 A 0 A_Light1;
+		Goto LightDone;
+	}
+}
+
 // ---------------------------------------------------------------- 弹药
 // 拾取提示写在 actor 上：Freedoom 的 DEHACKED 把 GOTxxx 全改成了英文，
 // LANGUAGE 覆盖不了，所以每个可拾取物都自带一条中文提示。
@@ -98,6 +157,26 @@ class FZShellBox : ShellBox replaces ShellBox
 		Inventory.Amount 40;
 		Inventory.PickupSound "fz/ammo";
 		Inventory.PickupMessage "拾取了一堆【话术弹】！";
+	}
+}
+
+class FZCell : Cell replaces Cell
+{
+	Default
+	{
+		Inventory.Amount 20;
+		Inventory.PickupSound "fz/ammo";
+		Inventory.PickupMessage "拾取了一节【净网能量】！";
+	}
+}
+
+class FZCellPack : CellPack replaces CellPack
+{
+	Default
+	{
+		Inventory.Amount 100;
+		Inventory.PickupSound "fz/ammo";
+		Inventory.PickupMessage "拾取了一包【净网能量】！";
 	}
 }
 

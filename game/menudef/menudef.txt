@@ -110,6 +110,7 @@ OptionMenu "FZArchiveMenu"
 {
 	Title "行动档案"
 	Command "图鉴", "interfaceevent fz_gallery"
+	Command "案例档案", "interfaceevent fz_cases"
 	Command "成就", "interfaceevent fz_achievements"
 	Command "行动简报（开场说明）", "interfaceevent fz_intro"
 }
