@@ -244,6 +244,7 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 		Player.MaxHealth 150;
 		Player.StartItem "Clip", 50;
 		Player.StartItem "Shell", 16;
+		Player.StartItem "ArmorBonus", 50;
 	}
 }
 

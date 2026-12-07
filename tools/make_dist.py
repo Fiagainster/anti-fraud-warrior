@@ -67,7 +67,10 @@ start "" "uzdoom.exe" -config "fz-settings.cfg" -logfile "fz-play.log" -iwad "fr
  -file "fanzha-demo.pk3" ^
  +set vid_fullscreen 0 +set vid_defwidth 1280 +set vid_defheight 720 ^
  +set language "zh-Hans" +set gl_texture_filter 0 ^
- +bind MWheelUp weapprev +bind MWheelDown weapnext
+ +bind MWheelUp weapprev +bind MWheelDown weapnext ^
+ +bind Q weapprev +bind Z weapnext ^
+ +bind F1 "openmenu FZHelpMenu" ^
+ +bind F10 "openmenu FZQuitMenu"
 if errorlevel 1 goto nocreate
 popd
 exit /b 0

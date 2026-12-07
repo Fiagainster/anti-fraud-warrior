@@ -45,7 +45,7 @@ LISTMENU "MainMenu"
 		{
 			PatchItem "M_RDTHIS", "r", "FZHelpMenu", 0
 		}
-		PatchItem "M_QUITG", "q", "QuitMenu", 0
+		PatchItem "M_QUITG", "q", "FZQuitMenu", 0
 	}
 }
 
@@ -73,7 +73,7 @@ OptionMenu "FZHelpMenu"
 	Title "操作与目标"
 	StaticText "移动 WASD；转向 鼠标；开火 左键"
 	StaticText "互动/开门/拾取 E；换弹 R"
-	StaticText "滚轮 上/下切武器；F1 再开/关本页（暂停）"
+	StaticText "滚轮 上/下切武器；也可 Q/Z 切；F1 帮助（暂停）"
 	StaticText "终端：↑↓选，回车确认，ESC 离开"
 	StaticText " "
 	StaticText "目标：答对本章三道抉择，拿蓝/黄/红卡"
@@ -82,6 +82,16 @@ OptionMenu "FZHelpMenu"
 	StaticText " "
 	StaticText "通关后：行动档案 → 选关（基础装备）"
 	StaticText "96110：先挂断，再核实；公检法没有安全账户"
+	Command "返回游戏", "closemenu"
+}
+
+
+OptionMenu "FZQuitMenu"
+{
+	Title "退出游戏"
+	StaticText "确定要退出反诈战士吗？"
+	StaticText " "
+	Command "退出", "quit"
 	Command "返回游戏", "closemenu"
 }
 
