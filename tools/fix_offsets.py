@@ -32,7 +32,7 @@ BAK = ROOT / "_staging" / "offsets_bak"
 # 第一人称武器：单独一套坐标系，见 WEAPON_BOTTOM_ROW。
 WEAPONS = {"PISG", "SHTG", "CHGG", "MISG", "PLSG", "BFGG", "SAWG"}
 # 火球/爆炸/烟：没有"脚"，水平和垂直都居中即可。
-AIMLESS = {"BAL1", "BAL2", "BAL7", "PUFF", "PLSS", "PLSE", "MISL", "BFS1",
+AIMLESS = {"BAL1", "BAL2", "BAL7", "PUFF", "BLUD", "PLSS", "PLSE", "MISL", "BFS1",
            "TFOG", "FATB", "MANB", "BAL3", "BAL4", "BAL5", "BAL6"}
 # 只有这六套骨架是"人形"，要按 top=h-4 埋脚。别用 `startswith("FZ")` 判断：
 # FZGT/FZEV/FZPF 也是 FZ 开头，但它们是摆在地上的道具，得按 top=h。

@@ -61,6 +61,11 @@ GATE_EDNUM = {11: 3920, 12: 3921, 21: 3922, 22: 3923, 31: 3924, 32: 3925}
 ED_EVIDENCE = 3930
 ED_PROOF = 3931
 ED_BRIEF = 3932
+# R3 预留、R4 地图使用、R5 换皮：四只新怪的自定义 ednum
+ED_LINKER = 3950
+ED_CARDER = 3951
+ED_LEDGER = 3952
+ED_UNSEALER = 3953
 
 # Engine ednums we place. Keep names explicit: 4 is "player 4 start" and 8
 # is "Backpack", both of which load without a single warning and quietly

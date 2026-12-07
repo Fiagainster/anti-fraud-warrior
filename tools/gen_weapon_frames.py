@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Re-skin the first-person pistol over the IWAD frame composition.
+
+Why over the original frames: the first-person perspective is the one thing
+AI keeps getting wrong (it draws a side view that reads as "gun pointing
+left" at the bottom of the screen). The IWAD PISG frames are the safe
+skeleton; this script keeps their alpha silhouette / canvas / recoil timing
+and replaces the rendered colours with the game's own pixel palette:
+
+    hand  -> dark tactical glove + teal wrist band
+    gun   -> gunmetal + orange hazard stripes + cyan data strip + red muzzle
+
+It is a re-skin, not a new drawing: shapes stay IWAD-derived (BSD-3-Clause,
+credited in assets_src/CREDITS.md), colours/details are ours.
+
+    python tools/gen_weapon_frames.py            # pistol
+    python tools/gen_weapon_frames.py --preview  # also write _staging/weapon_preview.png
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "source/freedoom/sprites"
+OUT = ROOT / "game/sprites"
+PREVIEW = ROOT / "_staging/weapon_preview.png"
+
+# pistol frames used by FZPistol (A/B/C/B); D/E are extra recoil/return poses
+PISTOL = {
+    "a": ("pisga0", (82, 92)),
+    "b": ("pisgb0", (82, 96)),
+    "c": ("pisgc0", (84, 100)),
+    "d": ("pisgd0", (84, 106)),
+    "e": ("pisge0", (86, 120)),
+}
+
+GLOVE = [(10, 16, 24), (18, 28, 40), (32, 46, 62), (54, 70, 90)]
+BAND = [(16, 110, 100), (28, 180, 160)]
+GUN = [(52, 62, 76), (82, 96, 114), (120, 138, 158), (176, 196, 214)]
+ORANGE = [(180, 110, 40), (235, 165, 64), (255, 205, 120)]
+CYAN = [(24, 120, 116), (40, 205, 184)]
+RED = [(190, 36, 30), (255, 74, 54), (255, 170, 130)]
+
+
+def pick(pal, lum: float) -> tuple[int, int, int]:
+    i = 0 if lum < 55 else 1 if lum < 100 else 2 if lum < 155 else 3
+    i = min(i, len(pal) - 1)
+    return pal[i]
+
+
+def is_hand(r: int, g: int, b: int) -> bool:
+    # IWAD hand is warm brown; gun is neutral grey; muzzle lights are red.
+    return r > g > b and (r - b) > 18 and g > 35 and not (r > 150 and g < 80)
+
+
+def recolor(path: Path, frame: str) -> Image.Image:
+    src = Image.open(path).convert("RGBA")
+    px = src.load()
+    w, h = src.size
+    # Spatial split, not colour matching: the IWAD hand is a large warm mass
+    # at the bottom, the gun a neutral mass above it. Colour-based separation
+    # merged the two in shadows and read as one blob. Cut at 58% of the
+    # opaque bbox; everything below is glove, everything above is gun.
+    bbox = src.getbbox()
+    y0, y1 = (bbox[1], bbox[3]) if bbox else (0, h)
+    cut = y0 + int((y1 - y0) * 0.58)
+    band0 = cut + int((y1 - cut) * 0.25)
+    band1 = cut + int((y1 - cut) * 0.45)
+    gun_pts = [(x, y) for y in range(y0, cut) for x in range(w) if px[x, y][3]]
+    gy0 = y0
+    gy1 = cut
+    gx0 = min((p[0] for p in gun_pts), default=0)
+    gx1 = max((p[0] for p in gun_pts), default=w - 1)
+    gh = max(1, gy1 - gy0)
+
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            lum = (r + g + b) / 3.0
+            if y >= cut:
+                if band0 <= y <= band1:
+                    c = BAND[1] if lum > 110 else BAND[0]
+                else:
+                    c = pick(GLOVE, lum)
+            else:
+                c = pick(GUN, lum)
+                ny = (y - gy0) / float(gh)
+                nx = (x - gx0) / float(max(1, gx1 - gx0))
+                # hazard stripes across the barrel
+                if 0.13 <= ny <= 0.18:
+                    c = ORANGE[1] if lum > 80 else ORANGE[0]
+                # data strip / small screen on the right side of the gun
+                if 0.58 <= nx <= 0.68 and 0.28 <= ny <= 0.62:
+                    c = CYAN[1] if (y + x) % 7 else CYAN[0]
+                # red muzzle / sight at the top centre
+                if ny <= 0.07 and 0.38 <= nx <= 0.62:
+                    c = RED[1] if lum > 70 else RED[0]
+            px[x, y] = (c[0], c[1], c[2], a)
+
+    # Crisp light rim on the gun/hand silhouette; the game world is dark and
+    # a flat dark recolor reads as an unreadable blob at 320x200.
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            edge = False
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if xx < 0 or yy < 0 or xx >= w or yy >= h or px[xx, yy][3] == 0:
+                    edge = True
+                    break
+            if not edge:
+                continue
+            if y >= cut:
+                px[x, y] = (64, 54, 48, a)  # warm glove rim
+            else:
+                px[x, y] = (190, 210, 228, a)  # cool gun rim
+
+    # A small bright muzzle flash on the firing frame (B), does not alter the
+    # silhouette: a few pixels just above the muzzle.
+    if frame == "b":
+        mx = gx0 + int((gx1 - gx0) * 0.50)
+        my = max(0, gy0)
+        for dx, dy, c in ((0, 0, RED[2]), (1, 0, RED[1]), (-1, 0, RED[1]),
+                          (0, -1, RED[1]), (0, 1, ORANGE[2])):
+            xx, yy = mx + dx, my + dy
+            if 0 <= xx < w and 0 <= yy < h:
+                px[xx, yy] = (*c, 255)
+    return src
+
+
+def place(im: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Put the cropped IWAD frame back on its original canvas, bottom-centred,
+    so the gun keeps the original on-screen size instead of shrinking."""
+    cw, ch = size
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    canvas.alpha_composite(im, ((cw - im.width) // 2, ch - im.height))
+    return canvas
+
+
+def preview(images: list[tuple[str, Image.Image]]) -> None:
+    W, H = 320 * len(images), 200
+    canvas = Image.new("RGB", (W, H), (18, 20, 24))
+    d = ImageDraw.Draw(canvas)
+    for i, (name, im) in enumerate(images):
+        ox = i * 320
+        d.line([(ox, 148), (ox + 319, 148)], fill=(220, 160, 80), width=1)
+        # bottom of the weapon sits on row 148
+        x = ox + (320 - im.width) // 2
+        y = 148 - im.height
+        canvas.paste(im, (x, y), im)
+        d.text((ox + 4, 4), name, fill=(220, 220, 220))
+    PREVIEW.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(PREVIEW)
+    print("preview ->", PREVIEW)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", action="store_true")
+    args = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    imgs = []
+    for frame, (name, size) in PISTOL.items():
+        src = SRC / (name + ".png")
+        if not src.exists():
+            raise SystemExit("missing " + str(src))
+        im = place(recolor(src, frame), size)
+        dst = OUT / (name.upper() + ".png")
+        im.save(dst)
+        imgs.append((dst.name, im))
+        print(dst.name, im.size)
+    if args.preview:
+        preview(imgs)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

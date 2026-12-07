@@ -336,3 +336,98 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	}
 }
 
+
+// ------------------------------------------------- R4/R5 预留：新怪占位 --
+//
+// R3 先把“原型 + 自定义 ednum + 类”留好，R4 地图可以直接放怪；R5 只换精灵/
+// 调色板/攻击帧，不换 AI、不改地图编号。四只都继承现有家族，避免新开骨架。
+//
+//   3950 FZLinker   引流客   ← ChaingunGuy（连发）
+//   3951 FZCarder   卡农     ← FZBroker（Demon）半透明
+//   3952 FZLedger   账房     ← FZScalper（Imp）占位；R5 换追踪弹
+//   3953 FZUnsealer 解封匠   ← FZFakeCop（Cacodemon）精英；R5 加增益
+
+class FZLinker : ChaingunGuy
+{
+	Default
+	{
+		Health 45;
+		Speed 9;
+		Obituary "%o 被引流客的链接埋了。";
+		SeeSound "";
+		PainSound "";
+		DeathSound "fz/voice/runner_death";
+	}
+
+	action void A_SightVoice() { FZVoiceCoolBase.Sight(self, "fz/voice/runner_sight", 100); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/runner_death"); }
+
+	States
+	{
+	Spawn:
+		FZRN A 10 A_Look;
+		Loop;
+	See:
+		FZRN B 1 A_SightVoice;
+		FZRN B 2 A_Chase;
+		FZRN C 3 A_Chase;
+		FZRN D 3 A_Chase;
+		FZRN E 3 A_Chase;
+		Loop;
+	Missile:
+		FZRN F 5 A_FaceTarget;
+		FZRN G 3 A_CPosAttack;
+		FZRN F 4 A_FaceTarget;
+		FZRN G 3 A_CPosAttack;
+		Goto See;
+	Pain:
+		FZRN H 3 A_Pain;
+		Goto See;
+	Death:
+		FZRN I 5 A_DeathVoice;
+		FZRN J 5 A_Fall;
+		FZRN K 5;
+		FZRN L 5 A_NoBlocking;
+		FZRN M -1;
+		Stop;
+	XDeath:
+		FZRN I 5 A_DeathVoice;
+		FZRN J 5 A_Fall;
+		FZRN K 5;
+		FZRN L 5 A_NoBlocking;
+		FZRN M -1;
+		Stop;
+	}
+}
+
+class FZCarder : FZBroker
+{
+	Default
+	{
+		Health 70;
+		Speed 10;
+		Alpha 0.55;
+		RenderStyle "Translucent";
+		Obituary "%o 被卡农收走了最后一张卡。";
+	}
+}
+
+class FZLedger : FZScalper
+{
+	Default
+	{
+		Health 60;
+		Scale 0.95;
+		Obituary "%o 的流水被账房记到了最后一页。";
+	}
+}
+
+class FZUnsealer : FZFakeCop
+{
+	Default
+	{
+		Health 180;
+		Scale 1.15;
+		Obituary "%o 被解封匠从名单里划掉了。";
+	}
+}

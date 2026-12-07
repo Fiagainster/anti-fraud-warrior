@@ -51,6 +51,11 @@ doomednums
 	3930 = FZEvidencePickup
 	3931 = FZMasterProof
 	3932 = FZBriefingActor
+	// R3 预留 / R4 地图使用 / R5 换皮的四只新怪
+	3950 = FZLinker
+	3951 = FZCarder
+	3952 = FZLedger
+	3953 = FZUnsealer
 }
 
 clearepisodes

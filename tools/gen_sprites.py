@@ -36,7 +36,7 @@ PAD = 6
 # 漏掉它们会让体检表被一堆假 FAIL 淹掉，真问题反而看不见。
 NO_FOOT = {
     "PISG", "SHTG", "CHGG", "MISG", "PLSG", "BFGG", "SAWG",   # 手上的枪
-    "BAL1", "BAL2", "BAL7", "PUFF", "PLSS", "PLSE", "MISL",   # 空中的弹与烟
+    "BAL1", "BAL2", "BAL7", "PUFF", "BLUD", "PLSS", "PLSE", "MISL",   # 空中的弹与烟
     "BFS1", "TFOG", "FATB", "MANB", "BAL3", "BAL4", "BAL5", "BAL6",
 }
 # 人形怪必须踩地：悬空 2 像素以上就会被玩家看出来在飘。
