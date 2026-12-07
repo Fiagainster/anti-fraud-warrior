@@ -1625,6 +1625,7 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
            front=m.side3(hub, "FZ2METL", "FZ2METL", "-"),
            back=m.side3(loft_low, "FZ2METL", "FZ2METL", "-"),
            blocking=False)
+
     # n2 hangs 32 above the hall for its door; n1 is an open call-booth
     m.door_h(880, 768, 944, 800, 0, n2, hub)
     m.door(1280, 320, 1312, 384, 2, hub, e1)
