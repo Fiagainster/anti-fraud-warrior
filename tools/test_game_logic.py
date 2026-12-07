@@ -1201,6 +1201,29 @@ def test_r3_assets() -> None:
                   if (spr / ("%s%s0.png" % (setname, c))).exists()]
         check("新怪独立贴图 %s（13 帧）" % setname, len(frames) == 13,
               "frames=%s" % "".join(frames))
+
+    # Silhouette gate: a recolour of the old frame is rejected. Compare the
+    # alpha masks at 32x36; the four new monsters are hand-drawn, so they must
+    # differ from their base skeleton by a clear margin.
+    try:
+        from PIL import Image
+        import numpy as np
+
+        def _mask(name):
+            im = Image.open(spr / (name + "A0.png")).convert("RGBA")
+            a = np.array(im.resize((32, 36)))[:, :, 3] > 20
+            return a
+
+        for new, base in (("FZLN", "FZRN"), ("FZCD", "FZBK"),
+                          ("FZLG", "FZSC"), ("FZUZ", "FZCP")):
+            if not (spr / (base + "A0.png")).exists():
+                continue
+            a, b = _mask(new), _mask(base)
+            iou = float((a & b).sum()) / max(1, (a | b).sum())
+            check("剪影不是换色：%s vs %s（IoU<0.85）" % (new, base),
+                  iou < 0.85, "IoU=%.2f" % iou)
+    except Exception as e:  # noqa: BLE001
+        check("剪影测试可用", False, str(e))
     for name in weapon_frames:
         check("玩家武器帧 %s" % name, (spr / (name + ".png")).exists())
     # A PNG sprite's anchor lives in its grAb chunk. PIL drops unknown chunks
