@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v0.6:
+Layout of dist/fanzha-demo-v0.7:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v0.6"
+NAME = "fanzha-demo-v0.7"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -108,7 +108,7 @@ popd
 exit /b 1
 """
 
-README = """反诈战士 · 三章试玩版 v0.6
+README = """反诈战士 · 三章试玩版 v0.7
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
@@ -117,7 +117,7 @@ README = """反诈战士 · 三章试玩版 v0.6
 ----
 1. 先把整个 zip 完整解压到一个普通文件夹（例如 D:\fanzha-demo），
    不要在压缩包预览窗口里直接双击 run.bat。
-2. 双击 run.bat（窗口 1280x720）。标题画面按回车 → 选章节 → 开始。
+2. 双击 run.bat（窗口 1280x720）。标题画面按回车 → 开始。
 
 打不开？
 --------
@@ -142,11 +142,13 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
 
 玩法
 ----
-走近发光的「数据终端」会自动弹出抉择菜单（↑↓ 选择，回车确认）。
-- 选对：防骗盾 +10、证据 +1，获得关卡进度
+先出走廊进「露天广场」，三道必经的「数据终端」各在一个区域。走近会自动
+弹出抉择菜单（↑↓ 选择，回车确认）。
+- 选对：防骗盾 +10，并按顺序拿到蓝卡 / 黄卡 / 红卡（HUD 写「抉择 x/3」）
 - 选错：警惕值 -25，并会引来妖魔伏击
-竞技场北侧三个小房间各有 1 件证据，集齐 3 件才算证据链完整（HUD 右下出现
-红字「红卡」），红卡门后是本章 Boss；击败后拾取主谋证据，走进出口小间即结案。
+蓝卡开东侧黄区，黄卡开南侧红区，红卡开审判门（Boss 房）。三个区域各有 1 件
+证据，收齐 3 件才算证据链完整；证据只来自箱子。广场西侧蓝门后是隐藏区，
+多一道隐藏题和补给，可选。击败 Boss 拾取主谋证据，走进出口小间即结案。
 三章：刷单深渊 / 装备黑市 / 警服幻影。每章结束是自制的「案件卷宗」
 （评分 / 评级 / 答错复盘），回车进下一章。新游戏第一次进第一章有 4 页开场说明，
 主菜单「设置」含灵敏度、视野、晃屏、音量与一键防晕眩。

@@ -7,9 +7,9 @@ class FZBotRoutes
 {
 	static int Count(String map)
 	{
-		if (map == "FZ01") return 27;
-		if (map == "FZ02") return 27;
-		if (map == "FZ03") return 27;
+		if (map == "FZ01") return 26;
+		if (map == "FZ02") return 26;
+		if (map == "FZ03") return 26;
 		return 0;
 	}
 
@@ -17,9 +17,9 @@ class FZBotRoutes
 	// back here after a wrong answer
 	static int GateA(String map)
 	{
-		if (map == "FZ01") return 6;
-		if (map == "FZ02") return 5;
-		if (map == "FZ03") return 10;
+		if (map == "FZ01") return 3;
+		if (map == "FZ02") return 3;
+		if (map == "FZ03") return 3;
 		return 0;
 	}
 
@@ -29,99 +29,96 @@ class FZBotRoutes
 		{
 			switch (i)
 			{
-				case 0: return 128;
-				case 1: return 210;
-				case 2: return 480;
-				case 3: return 480;
-				case 4: return 480;
-				case 5: return 660;
-				case 6: return 660;
-				case 7: return 660;
-				case 8: return 500;
-				case 9: return 512;
-				case 10: return 660;
-				case 11: return 800;
-				case 12: return 660;
-				case 13: return 500;
-				case 14: return 860;
-				case 15: return 1040;
-				case 16: return 1080;
-				case 17: return 1160;
-				case 18: return 1080;
-				case 19: return 1080;
-				case 20: return 1300;
-				case 21: return 1470;
-				case 22: return 1560;
-				case 23: return 1700;
-				case 24: return 1900;
-				case 25: return 2256;
-				case 26: return 2320;
+				case 0: return 192;
+				case 1: return 448;
+				case 2: return 832;
+				case 3: return 832;
+				case 4: return 832;
+				case 5: return 896;
+				case 6: return 1264;
+				case 7: return 1320;
+				case 8: return 1552;
+				case 9: return 1650;
+				case 10: return 1600;
+				case 11: return 1320;
+				case 12: return 896;
+				case 13: return 832;
+				case 14: return 832;
+				case 15: return 832;
+				case 16: return 832;
+				case 17: return 832;
+				case 18: return 896;
+				case 19: return 1264;
+				case 20: return 1320;
+				case 21: return 1600;
+				case 22: return 1808;
+				case 23: return 1840;
+				case 24: return 2064;
+				case 25: return 2260;
 			}
 		}
 		else if (map == "FZ02")
 		{
 			switch (i)
 			{
-				case 0: return 128;
-				case 1: return 300;
-				case 2: return 560;
-				case 3: return 700;
-				case 4: return 700;
-				case 5: return 450;
-				case 6: return 700;
-				case 7: return 920;
-				case 8: return 920;
-				case 9: return 920;
-				case 10: return 1240;
-				case 11: return 1240;
-				case 12: return 1240;
-				case 13: return 1240;
-				case 14: return 1500;
-				case 15: return 1700;
-				case 16: return 1500;
-				case 17: return 1500;
-				case 18: return 1700;
-				case 19: return 1950;
-				case 20: return 2400;
-				case 21: return 2600;
-				case 22: return 2760;
-				case 23: return 2860;
-				case 24: return 3100;
-				case 25: return 3500;
-				case 26: return 3568;
+				case 0: return 192;
+				case 1: return 448;
+				case 2: return 832;
+				case 3: return 832;
+				case 4: return 832;
+				case 5: return 896;
+				case 6: return 1264;
+				case 7: return 1320;
+				case 8: return 1552;
+				case 9: return 1650;
+				case 10: return 1600;
+				case 11: return 1320;
+				case 12: return 896;
+				case 13: return 832;
+				case 14: return 832;
+				case 15: return 832;
+				case 16: return 832;
+				case 17: return 832;
+				case 18: return 896;
+				case 19: return 1264;
+				case 20: return 1320;
+				case 21: return 1600;
+				case 22: return 1808;
+				case 23: return 1840;
+				case 24: return 2064;
+				case 25: return 2260;
 			}
 		}
 		else if (map == "FZ03")
 		{
 			switch (i)
 			{
-				case 0: return 128;
-				case 1: return 230;
-				case 2: return 400;
-				case 3: return 400;
-				case 4: return 450;
-				case 5: return 700;
-				case 6: return 520;
-				case 7: return 450;
-				case 8: return 700;
-				case 9: return 900;
-				case 10: return 1200;
-				case 11: return 900;
-				case 12: return 560;
-				case 13: return 656;
-				case 14: return 656;
-				case 15: return 720;
-				case 16: return 820;
-				case 17: return 800;
-				case 18: return 1000;
-				case 19: return 1230;
-				case 20: return 1230;
-				case 21: return 1230;
-				case 22: return 1394;
-				case 23: return 1500;
-				case 24: return 1700;
-				case 25: return 1990;
-				case 26: return 2060;
+				case 0: return 192;
+				case 1: return 448;
+				case 2: return 832;
+				case 3: return 832;
+				case 4: return 832;
+				case 5: return 896;
+				case 6: return 1264;
+				case 7: return 1320;
+				case 8: return 1552;
+				case 9: return 1650;
+				case 10: return 1600;
+				case 11: return 1320;
+				case 12: return 896;
+				case 13: return 832;
+				case 14: return 832;
+				case 15: return 832;
+				case 16: return 832;
+				case 17: return 832;
+				case 18: return 896;
+				case 19: return 1264;
+				case 20: return 1320;
+				case 21: return 1600;
+				case 22: return 1808;
+				case 23: return 1840;
+				case 24: return 2064;
+				case 25: return 2260;
 			}
 		}
 		return 0;
@@ -133,99 +130,96 @@ class FZBotRoutes
 		{
 			switch (i)
 			{
-				case 0: return 128;
-				case 1: return 168;
-				case 2: return 168;
-				case 3: return 30;
-				case 4: return 168;
-				case 5: return 168;
-				case 6: return 40;
-				case 7: return 168;
-				case 8: return 216;
-				case 9: return 300;
-				case 10: return 360;
-				case 11: return 320;
-				case 12: return 360;
-				case 13: return 216;
-				case 14: return 168;
-				case 15: return 180;
-				case 16: return 380;
-				case 17: return 375;
-				case 18: return 380;
-				case 19: return 600;
-				case 20: return 560;
-				case 21: return 690;
-				case 22: return 560;
-				case 23: return 560;
-				case 24: return 544;
-				case 25: return 560;
-				case 26: return 560;
+				case 0: return 448;
+				case 1: return 448;
+				case 2: return 600;
+				case 3: return 960;
+				case 4: return 1080;
+				case 5: return 384;
+				case 6: return 512;
+				case 7: return 512;
+				case 8: return 512;
+				case 9: return 620;
+				case 10: return 512;
+				case 11: return 512;
+				case 12: return 512;
+				case 13: return -16;
+				case 14: return -64;
+				case 15: return -192;
+				case 16: return -300;
+				case 17: return -64;
+				case 18: return 384;
+				case 19: return 512;
+				case 20: return 512;
+				case 21: return 512;
+				case 22: return 512;
+				case 23: return 512;
+				case 24: return 512;
+				case 25: return 512;
 			}
 		}
 		else if (map == "FZ02")
 		{
 			switch (i)
 			{
-				case 0: return 640;
-				case 1: return 640;
-				case 2: return 640;
-				case 3: return 640;
-				case 4: return 850;
-				case 5: return 920;
-				case 6: return 850;
-				case 7: return 600;
-				case 8: return 200;
-				case 9: return 560;
-				case 10: return 700;
-				case 11: return 1180;
-				case 12: return 1400;
-				case 13: return 1180;
-				case 14: return 900;
-				case 15: return 840;
-				case 16: return 780;
-				case 17: return 512;
-				case 18: return 512;
+				case 0: return 448;
+				case 1: return 448;
+				case 2: return 600;
+				case 3: return 960;
+				case 4: return 1080;
+				case 5: return 384;
+				case 6: return 512;
+				case 7: return 512;
+				case 8: return 512;
+				case 9: return 620;
+				case 10: return 512;
+				case 11: return 512;
+				case 12: return 512;
+				case 13: return -16;
+				case 14: return -64;
+				case 15: return -192;
+				case 16: return -300;
+				case 17: return -64;
+				case 18: return 384;
 				case 19: return 512;
 				case 20: return 512;
-				case 21: return 660;
-				case 22: return 672;
-				case 23: return 672;
-				case 24: return 672;
-				case 25: return 672;
-				case 26: return 672;
+				case 21: return 512;
+				case 22: return 512;
+				case 23: return 512;
+				case 24: return 512;
+				case 25: return 512;
 			}
 		}
 		else if (map == "FZ03")
 		{
 			switch (i)
 			{
-				case 0: return 128;
-				case 1: return 160;
-				case 2: return 160;
-				case 3: return 340;
-				case 4: return -180;
-				case 5: return -180;
-				case 6: return -60;
-				case 7: return 340;
-				case 8: return 340;
-				case 9: return 340;
-				case 10: return 320;
-				case 11: return 340;
-				case 12: return 540;
-				case 13: return 600;
-				case 14: return 660;
-				case 15: return 780;
-				case 16: return 960;
-				case 17: return 780;
-				case 18: return 780;
-				case 19: return 780;
-				case 20: return 960;
-				case 21: return 780;
-				case 22: return 770;
-				case 23: return 768;
-				case 24: return 768;
-				case 25: return 768;
-				case 26: return 768;
+				case 0: return 448;
+				case 1: return 448;
+				case 2: return 600;
+				case 3: return 960;
+				case 4: return 1080;
+				case 5: return 384;
+				case 6: return 512;
+				case 7: return 512;
+				case 8: return 512;
+				case 9: return 620;
+				case 10: return 512;
+				case 11: return 512;
+				case 12: return 512;
+				case 13: return -16;
+				case 14: return -64;
+				case 15: return -192;
+				case 16: return -300;
+				case 17: return -64;
+				case 18: return 384;
+				case 19: return 512;
+				case 20: return 512;
+				case 21: return 512;
+				case 22: return 512;
+				case 23: return 512;
+				case 24: return 512;
+				case 25: return 512;
 			}
 		}
 		return 0;

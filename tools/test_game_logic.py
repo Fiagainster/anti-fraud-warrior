@@ -482,18 +482,18 @@ def test_stage_tokens(chapters, zs):
               (ch["gate_a"] % 10) != (ch["gate_b"] % 10),
               "ids %d/%d" % (ch["gate_a"], ch["gate_b"]))
 
-    # HUD 的分母必须是 2，不能是 3。每章只有两个抉择终端，第三格是"打死
-    # 主谋拿证据"——写成 进度 x/3，玩家答完两题看到 2/3 就会满地图找第三个
-    # 终端（真实反馈）。这条断言挡住把它改回去。
-    check("HUD 抉择分母 = 2（每章只有两个终端）",
-          "抉择 %d/2" in zs and "进度 %d/3" not in zs,
-          "HUD 仍在显示 进度 x/3：玩家会去找不存在的第三个终端")
+    # R4 起每章 3 道必经终端 + 1 道隐藏终端，HUD 分母是 3。
+    check("HUD 抉择分母 = 3（三张卡）",
+          "抉择 %d/3" in zs, "HUD 分母不是 3")
+    check("HUD 不再出现旧的 进度 x/3",
+          "进度 %d/3" not in zs, "旧进度文案还在")
 
     gates_src = strip_comments(read(ZSCRIPT / "fz_gates.zs"))
     body = func_body(gates_src, "WorldLoaded") + func_body(gates_src, "ClearChapterState")
     check("换关时会重置章节状态（WorldLoaded）", bool(body), "no WorldLoaded")
-    for token in ("FZEvidence", "RedCard", "FZStage1", "FZStage2", "FZStage3",
-                  "FZGateLock", "FZGateCool"):
+    for token in ("FZEvidence", "BlueCard", "YellowCard", "RedCard",
+                  "FZStage1", "FZStage2", "FZStageC", "FZHidden",
+                  "FZStage3", "FZGateLock", "FZGateCool"):
         check("换关重置清除了 %s" % token, token in body, "not cleared")
 
 
@@ -513,9 +513,14 @@ def test_evidence_chain(zs):
     # "两题全答错、只捡箱子"照样能开门——反诈题白答。红卡必须同时要求
     # 两道抉择的 Stage 令牌，答题才真正决定能不能结案。
     grant = func_body(zs, "Grant")
-    check("红卡要求两道抉择都答对（FZStage1 + FZStage2）",
-          "FZStage1" in grant and "FZStage2" in grant,
-          "Grant() 没有检查 Stage 令牌：证据箱能独自开门")
+    check("证据箱只记数，不再直接发卡",
+          "GiveInventory(\"FZEvidence\"" in grant and "RedCard" not in grant,
+          "Grant() 还在发卡：证据箱会绕过答题")
+    choice = func_body(zs, "GateChoice")
+    check("三张卡由三道必经终端发放",
+          all(("GiveInventory(\"%s\"" % k) in choice
+              for k in ("BlueCard", "YellowCard", "RedCard")),
+          "GateChoice() 没有按 1/2/3 题发蓝/黄/红卡")
 
     # 反面保障：答错不能把终端锁死，否则"答对才算"就成了死路。done 只允许
     # 在答对时置位，答错只能进冷却（走开再回来可重答）。
@@ -564,10 +569,15 @@ def test_trial_door(chapters):
         red = [ln for ln in doors if ln["special"] == 33]
         door_sectors = {w["sides"][ln["back"]][5] for ln in red
                         if ln["back"] is not None}
-        check("%s: 只有 1 扇红卡 D1 门（两片门扇同一门扇区）" % name,
-              len(doors) == len(red) and len(red) == 2 and len(door_sectors) == 1,
-              "doors=%s sectors=%s" % ([(d["special"], DOOR_SPECIALS[d["special"]])
-                                       for d in doors], sorted(door_sectors)))
+        check("%s: 有 1 扇红卡 D1 审判门（两片门扇同一门扇区）" % name,
+              len(red) == 2 and len(door_sectors) == 1,
+              "doors=%s red_sectors=%s" % ([(d["special"], DOOR_SPECIALS[d["special"]])
+                                           for d in doors], sorted(door_sectors)))
+        blues = [d for d in doors if d["special"] == 31]
+        yellows = [d for d in doors if d["special"] == 32]
+        check("%s: 蓝门 / 黄门都存在（钥匙链）" % name,
+              len(blues) >= 2 and len(yellows) >= 2,
+              "blue=%d yellow=%d" % (len(blues), len(yellows)))
 
         exits = [ln for ln in w["lines"] if ln["special"] == EXIT_SPECIAL]
         check("%s: 有 W1 出口触发线（special 52）" % name, len(exits) == 1,
@@ -636,8 +646,8 @@ def test_route(chapters):
         m, w = chapter_map(ch)
         name = ch["name"]
         route = m.route
-        check("%s: 路线 27 个路点（22 审判门 / 23 Boss 房 / 24 Boss 中心）"
-              % name, len(route) == 27, "got %d" % len(route))
+        check("%s: 路线 26 个路点（22 审判门 / 23 Boss 房 / 24 Boss 中心）"
+              % name, len(route) == 26, "got %d" % len(route))
 
         boxes = [(min(w["verts"][v][0] for v in vals),
                   min(w["verts"][v][1] for v in vals),
@@ -1101,6 +1111,8 @@ def test_r3_assets() -> None:
                 if n and n != "-":
                     names.add(n)
         for n in sorted(names):
+            if n == "F_SKY1":       # engine sky flat, not a texture file
+                continue
             if not ((GAME / "textures" / (n + ".png")).exists()
                     or (GAME / "flats" / (n + ".png")).exists()):
                 missing.append(n)

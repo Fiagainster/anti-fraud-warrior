@@ -57,7 +57,9 @@ LOCK_RED = 1
 # was wrong: it produced 3930/3931 for chapter 2 (evidence crate + master
 # proof) and 3940/3941 for chapter 3 (unregistered, so the engine silently
 # dropped both terminals - no choice menu, no evidence, trial door shut).
-GATE_EDNUM = {11: 3920, 12: 3921, 21: 3922, 22: 3923, 31: 3924, 32: 3925}
+GATE_EDNUM = {11: 3920, 12: 3921, 21: 3922, 22: 3923, 31: 3924, 32: 3925,
+              13: 3926, 23: 3927, 33: 3928,
+              14: 3933, 24: 3934, 34: 3935}
 ED_EVIDENCE = 3930
 ED_PROOF = 3931
 ED_BRIEF = 3932
@@ -311,15 +313,22 @@ class MapBuilder:
             segs.append((*pt(cur), bx, by, False))
         return segs
 
-    def open_v(self, x, y0, y1, sec_east, sec_west, special=0):
-        sd_e = self.side(sec_east, "-")
-        sd_w = self.side(sec_west, "-")
+    def open_v(self, x, y0, y1, sec_east, sec_west, special=0, face="-"):
+        # The higher-ceiling side needs an upper texture, otherwise the
+        # strip between the two ceilings is drawn as a see-through hole
+        # (the outdoor plaza is 256 high, the rooms are 128).
+        up_e = face if self.sectors[sec_east][1] > self.sectors[sec_west][1] else "-"
+        up_w = face if self.sectors[sec_west][1] > self.sectors[sec_east][1] else "-"
+        sd_e = self.side_upper(sec_east, up_e) if up_e != "-" else self.side(sec_east, "-")
+        sd_w = self.side_upper(sec_west, up_w) if up_w != "-" else self.side(sec_west, "-")
         self.line(x, y0, x, y1, front=sd_e, back=sd_w, blocking=False,
                   special=special)
 
-    def open_h(self, x0, x1, y, sec_south, sec_north, special=0):
-        sd_s = self.side(sec_south, "-")
-        sd_n = self.side(sec_north, "-")
+    def open_h(self, x0, x1, y, sec_south, sec_north, special=0, face="-"):
+        up_s = face if self.sectors[sec_south][1] > self.sectors[sec_north][1] else "-"
+        up_n = face if self.sectors[sec_north][1] > self.sectors[sec_south][1] else "-"
+        sd_s = self.side_upper(sec_south, up_s) if up_s != "-" else self.side(sec_south, "-")
+        sd_n = self.side_upper(sec_north, up_n) if up_n != "-" else self.side(sec_north, "-")
         self.line(x0, y, x1, y, front=sd_s, back=sd_n, blocking=False,
                   special=special)
 
@@ -535,6 +544,31 @@ class MapBuilder:
         self.line(x2, y1, x2, y2, front=sd_f, back=sd_b, blocking=False,
                   special=special, tag=0)
 
+    def door_h(self, x1, y1, x2, y2, lock, sec_west, sec_east,
+               face="DOORRED"):
+        """Same as door() but for a north-south passage: the door thickness
+        is in y, the passage width in x. The key specials must sit on the
+        horizontal face lines the player looks at, not on the side jambs -
+        the original door() only handles east-west passages."""
+        special = self.DR_DOOR[lock]
+        fh = self.sectors[sec_west][0]
+        sec = self.sector(fh, fh, "FLOOR4_8", "FLOOR4_8", 170, special=0, tag=0)
+        sd = self.side(sec, "DOORTRAK")
+        self.line(x1, y1, x1, y2, front=sd, blocking=True)
+        sd = self.side(sec, "DOORTRAK")
+        self.line(x2, y2, x2, y1, front=sd, blocking=True)
+        # North face (towards sec_west, the plaza). Winding matters: from
+        # x2->x1 the right-hand side is north, so the plaza is the FRONT.
+        sd_f = self.side_upper(sec_west, face)
+        sd_b = self.side_upper(sec, face)
+        self.line(x2, y2, x1, y2, front=sd_f, back=sd_b, blocking=False,
+                  special=special, tag=0)
+        # South face (towards sec_east): x1->x2 puts the front south.
+        sd_f = self.side_upper(sec_east, face)
+        sd_b = self.side_upper(sec, face)
+        self.line(x1, y1, x2, y1, front=sd_f, back=sd_b, blocking=False,
+                  special=special, tag=0)
+
     def udmf_text(self):
         """Serialize to a UDMF TEXTMAP.
 
@@ -717,12 +751,16 @@ LAYOUTS = {"pipeline": None, "legacy": None}   # filled in below
 
 
 def build_chapter(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
-                  layout="pipeline"):
+                  gate_c=0, gate_hidden=0, layout="pipeline"):
     if layout not in LAYOUTS:
         raise SystemExit("unknown layout %r, expected one of %s"
                          % (layout, ", ".join(sorted(LAYOUTS))))
-    m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
-                        gate_a, gate_b)
+    if layout == "keychain":
+        m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
+                            gate_a, gate_b, gate_c, gate_hidden)
+    else:
+        m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
+                            gate_a, gate_b)
     # Which waypoint stands at gate A? The retry scenario sends the bot back
     # there after a wrong answer, and hard-coding "wp 3" is how it ended up
     # rewinding to an evidence crate once the route changed.
@@ -1346,28 +1384,145 @@ LAYOUTS.update({"pipeline": layout_pipeline, "market": layout_market,
                 "precinct": layout_precinct, "legacy": layout_legacy})
 
 
+# ------------------------------------------------------------- R4 layout --
+def layout_keychain(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
+                    gate_c, gate_hidden):
+    """R4 common topology: outdoor plaza + three key rooms + hidden room.
+
+    S -> P (outdoor) -> Z1 (blue) -> blue door -> Z2 (yellow) -> yellow door
+    -> Z3 (red) -> red door -> Boss -> exit. Hidden H is a blue-door side room.
+    """
+    m = MapBuilder()
+    wall = palette["wall"]
+    cwall = palette["cwall"]
+    floor = palette["floor"]
+    ceil = palette["ceil"]
+
+    S = m.sector(0, 128, floor, ceil, 190)
+    C = m.sector(0, 128, floor, ceil, 190)
+    P = m.sector(0, 256, floor, "F_SKY1", 220)      # outdoor plaza
+    Z1 = m.sector(0, 128, floor, ceil, 200)
+    Z2 = m.sector(0, 128, floor, ceil, 200)
+    Z3 = m.sector(0, 128, floor, ceil, 190)
+    B = m.sector(0, 128, floor, ceil, 150)
+    H = m.sector(0, 128, floor, ceil, 210)
+    N = m.sector(0, 128, floor, ceil, 220)
+
+    m.rect_walls(0, 320, 384, 576, S, wall, gaps={"e": (416, 480)})
+    m.rect_walls(384, 416, 512, 480, C, cwall,
+                 gaps={"w": (416, 480), "e": (416, 480)})
+    m.rect_walls(512, 0, 1280, 768, P, wall,
+                 gaps={"w": [(416, 480), (640, 704)],
+                       "e": (480, 544), "n": (800, 864), "s": (800, 864)})
+    m.rect_walls(640, 768, 1024, 1152, Z1, wall, gaps={"s": (800, 864)})
+    m.rect_walls(1312, 320, 1792, 704, Z2, wall,
+                 gaps={"w": (480, 544), "e": (480, 544)})
+    # Z3 ends at -32 so the yellow door slab (y -32..0) sits in a real
+    # 32-unit gap, not inside the room: same boundary-sharing bug as the
+    # hidden door below.
+    m.rect_walls(640, -384, 1024, -32, Z3, wall, gaps={"n": (800, 864)})
+    m.rect_walls(1824, 320, 2208, 704, B, wall,
+                 gaps={"w": (480, 544), "e": (480, 544)})
+    # H ends at 480, leaving the same 32-unit door gap as the other key
+    # doors (P 1280→Z2 1312). Sharing the x=512 boundary with P and putting
+    # the door slab inside P exposed the slab's N/S jambs to the plaza - the
+    # audit caught it as an unclosed boundary (black/see-through sliver).
+    m.rect_walls(128, 640, 480, 768, H, wall, gaps={"e": (640, 704)})
+    m.rect_walls(2208, 480, 2272, 544, N, cwall,
+                 gaps={"w": (480, 544), "e": (480, 544)})
+
+    m.open_v(384, 416, 480, sec_east=C, sec_west=S)
+    m.open_v(512, 416, 480, sec_east=P, sec_west=C, face=wall)
+    m.open_h(800, 864, 768, sec_south=P, sec_north=Z1, face=wall)
+    m.open_v(2208, 480, 544, sec_east=N, sec_west=B, special=52)
+
+    # blue / yellow / red / hidden key doors
+    m.door(1280, 480, 1312, 544, 0, P, Z2)
+    m.door_h(800, -32, 864, 0, 2, P, Z3)
+    m.door(1792, 480, 1824, 544, 1, Z2, B)
+    m.door(480, 640, 512, 704, 0, H, P)
+
+    # plaza cover
+    m.solid_block(640, 96, 704, 160, P, wall)
+    m.solid_block(1088, 96, 1152, 160, P, wall)
+    m.solid_block(640, 560, 704, 624, P, wall)
+
+    # exit switch on the east wall of the nook (winding: y decreases)
+    sd = m.side(N, "SW1EXIT")
+    m.line(2272, 544, 2272, 480, front=sd, blocking=True, special=11)
+
+    m.thing(192, 448, PLAYER1_START, angle=0)
+    m.thing(256, 448, ED_BRIEF)
+    m.thing(832, 960, GATE_EDNUM[gate_a])
+    m.thing(1552, 512, GATE_EDNUM[gate_b])
+    m.thing(832, -192, GATE_EDNUM[gate_c])
+    m.thing(320, 704, GATE_EDNUM[gate_hidden])
+
+    for ex, ey in ((832, 1080), (1650, 620), (832, -300)):
+        m.thing(ex, ey, ED_EVIDENCE)
+    m.thing(600, 384, SHOTGUN)
+    m.thing(600, 416, SHELLS)
+    m.thing(960, 384, 2012)
+    m.thing(1100, 384, 2018)
+    m.thing(300, 700, 2012)
+
+    # Z3 is only 384 wide (640..1024): 180 spacing put the third enemy at
+    # x=1060, in the void. 140 keeps every spawn inside both rooms.
+    for i, t in enumerate(enemies1):
+        m.thing(700 + (i % 3) * 140, 520 + (i // 3) * 160, t, angle=180)
+    for i, t in enumerate(enemies2):
+        m.thing(700 + (i % 3) * 140, -80 - (i // 3) * 120, t, angle=180)
+    m.thing(2000, 512, BARON, angle=180)
+    for i, t in enumerate(boss_adds):
+        m.thing(1880, 400 + i * 96, t, angle=180)
+
+    m.marks = {
+        "start": (192, 448),
+        "gate_a": (832, 960), "gate_b": (1552, 512),
+        "gate_c": (832, -192), "gate_hidden": (320, 704),
+        "boss": (2000, 512), "exit": (2260, 512),
+        "evidence": [(832, 1080), (1650, 620), (832, -300)],
+        "door_blue": (1296, 512), "door_yellow": (832, -16),
+        "door_red": (1808, 512), "door_hidden": (496, 672),
+    }
+    m.route = [
+        (192, 448), (448, 448), (832, 600), (832, 960),
+        (832, 1080), (896, 384),
+        (1264, 512), (1320, 512), (1552, 512), (1650, 620),
+        (1600, 512), (1320, 512), (896, 512),
+        (832, -16), (832, -64), (832, -192), (832, -300),
+        (832, -64), (896, 384),
+        (1264, 512), (1320, 512), (1600, 512),
+        (1808, 512), (1840, 512), (2064, 512), (2260, 512),
+    ]
+    return m
+
+
+LAYOUTS.update({"keychain": layout_keychain})
+
+
 CHAPTERS = [
-    dict(name="FZ01", layout="pipeline",
+    dict(name="FZ01", layout="keychain",
          palette=dict(wall="STARTAN2", cwall="COMPSPAN", floor="FLOOR4_8",
                       ceil="CEIL1_2"),
          enemies1=[ZOMBIE, ZOMBIE, ZOMBIE, IMP, IMP],
          enemies2=[SHOTGUNNER, SHOTGUNNER, IMP, IMP],
          boss_adds=[IMP, IMP],
-         gate_a=11, gate_b=12),
-    dict(name="FZ02", layout="market",
+         gate_a=11, gate_b=12, gate_c=13, gate_hidden=14),
+    dict(name="FZ02", layout="keychain",
          palette=dict(wall="GRAY5", cwall="METAL1", floor="FLOOR5_3",
                       ceil="CEIL3_4"),
          enemies1=[SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, ZOMBIE],
          enemies2=[SHOTGUNNER, SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, DEMON],
          boss_adds=[CACO],
-         gate_a=21, gate_b=22),
-    dict(name="FZ03", layout="precinct",
+         gate_a=21, gate_b=22, gate_c=23, gate_hidden=24),
+    dict(name="FZ03", layout="keychain",
          palette=dict(wall="FZW3WALL", cwall="STONE2", floor="FZF3FLR",
                       ceil="CEIL3_1"),
          enemies1=[SHOTGUNNER, IMP, IMP, IMP, ZOMBIE],
          enemies2=[CACO, CACO, DEMON, DEMON, SHOTGUNNER],
          boss_adds=[CACO, CACO],
-         gate_a=31, gate_b=32),
+         gate_a=31, gate_b=32, gate_c=33, gate_hidden=34),
 ]
 
 
@@ -1382,15 +1537,18 @@ def check_things(ch, m):
     def count(t):
         return types.count(t)
 
-    for gid in (ch["gate_a"], ch["gate_b"]):
+    gates = [ch["gate_a"], ch["gate_b"], ch.get("gate_c", 0),
+             ch.get("gate_hidden", 0)]
+    gates = [g for g in gates if g]
+    for gid in gates:
         if gid not in GATE_EDNUM:
             problems.append("gate id %d has no ednum" % gid)
             continue
         if count(GATE_EDNUM[gid]) != 1:
             problems.append("gate %d (ednum %d) placed %d times"
                             % (gid, GATE_EDNUM[gid], count(GATE_EDNUM[gid])))
-    if ch["gate_a"] == ch["gate_b"]:
-        problems.append("chapter reuses gate id %d" % ch["gate_a"])
+    if len(set(gates)) != len(gates):
+        problems.append("chapter reuses a gate id: %s" % gates)
     if count(PLAYER1_START) != 1:
         problems.append("player 1 starts: %d" % count(PLAYER1_START))
     if count(ED_BRIEF) != 1:
@@ -1412,9 +1570,9 @@ def check_things(ch, m):
                 problems.append("%s has ednum %d, which is not a monster"
                                 % (group, t))
     # a gate terminal must not share an ednum with anything else
+    allowed = {GATE_EDNUM[g] for g in gates}
     for t in types:
-        if t in gate_ednums and t not in (GATE_EDNUM[ch["gate_a"]],
-                                          GATE_EDNUM[ch["gate_b"]]):
+        if t in gate_ednums and t not in allowed:
             problems.append("stray gate ednum %d in %s" % (t, ch["name"]))
     if problems:
         raise SystemExit("%s: %s" % (ch["name"], "; ".join(sorted(set(problems)))))

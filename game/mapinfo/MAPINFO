@@ -50,6 +50,12 @@ doomednums
 	3923 = FZGate22
 	3924 = FZGate31
 	3925 = FZGate32
+	3926 = FZGate13
+	3927 = FZGate23
+	3928 = FZGate33
+	3933 = FZGate14
+	3934 = FZGate24
+	3935 = FZGate34
 	3930 = FZEvidencePickup
 	3931 = FZMasterProof
 	3932 = FZBriefingActor

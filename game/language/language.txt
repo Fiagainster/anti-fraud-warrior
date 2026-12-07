@@ -9,10 +9,21 @@ GOTCHAINGUN = "拾取了【连环举报】！";
 GOTARMOR = "拾取了【防骗盾】！";
 GOTMEGASPHERE = "超级防骗盾！";
 
-GOTREDCARD = "拾取了【证据链】！审判门已解锁！";
-GOTBLUECARD = "拾取了【数据密钥】！";
-PD_REDC = "这扇审判门需要 3 件证据链才能打开！";
-PD_BLUEO = "需要【数据密钥】！";
+GOTBLUECARD = "拾取了【蓝卡】！可打开广场东侧的蓝门。";
+GOTYELWCARD = "拾取了【黄卡】！可打开广场南侧的黄门。";
+GOTREDCARD = "拾取了【红卡】！审判门已解锁！";
+PD_BLUEC = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUECO = "需要【蓝卡】！";
+PD_YELLOWC = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWCO = "需要【黄卡】！";
+PD_REDC = "这扇审判门需要【红卡】：答对本章第三道必经抉择！";
+PD_REDCO = "需要【红卡】！";
+PD_BLUEK = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUEO = "需要【蓝卡】！";
+PD_YELLOWK = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWO = "需要【黄卡】！";
+PD_REDK = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDO = "需要【红卡】！";
 
 GOTBACKPACK = "拾取了【举报工具包】！举报能量上限提升！";
 

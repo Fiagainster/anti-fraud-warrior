@@ -82,6 +82,54 @@ class FZGateData
 				d.optC = "下载 APP，但不共享屏幕";
 				d.correct = 0;
 				break;
+			case 13:
+				d.title = "刷单深渊 · 解冻金";
+				d.scenario = "平台显示盈利 3000，\n提现时客服说账户冻结，\n先交 500 元“解冻金”，\n“解冻后连本带利一起退”，\n群里还有人晒到账截图。";
+				d.optA = "停止转账，保留证据报警";
+				d.optB = "交 500 元解冻，把本金拿回来";
+				d.optC = "先交 200 元试试能不能解冻";
+				d.correct = 0;
+				break;
+			case 14:
+				d.title = "隐藏 · 收益截图";
+				d.scenario = "刷单群里不断有人晒收益截图：\n“今天又提现 800”“跟着群主稳赚”。\n群主私聊你：“名额有限，先到先得。”";
+				d.optA = "截图是托儿，退出并举报";
+				d.optB = "跟着群主再投一笔";
+				d.optC = "先观察几天，看别人是否真到账";
+				d.correct = 0;
+				break;
+			case 23:
+				d.title = "装备黑市 · 家长实名";
+				d.scenario = "领“免费皮肤”时客服说：\n“你是未成年人，要用家长实名，\n否则平台起诉你父母。”";
+				d.optA = "退出，告诉家长并举报";
+				d.optB = "按客服要求做家长实名";
+				d.optC = "只填家长姓名，不填身份证";
+				d.correct = 0;
+				break;
+			case 24:
+				d.title = "隐藏 · 代收款";
+				d.scenario = "网上兼职：“只借你的收款码\n代收几笔货款，日结 500，\n不用你垫钱。”";
+				d.optA = "拒绝，这是跑分，涉嫌帮信罪";
+				d.optB = "只做几天，赚点零花";
+				d.optC = "只收小额，应该没事";
+				d.correct = 0;
+				break;
+			case 33:
+				d.title = "警服幻影 · 通缉令";
+				d.scenario = "“警官”发来带公章的“通缉令”，\n准确报出你的姓名和身份证号，\n要求配合“资金清查”，\n否则立即逮捕。";
+				d.optA = "挂断，拨 96110 核实";
+				d.optB = "按对方要求转账清查";
+				d.optC = "先转一小部分证明清白";
+				d.correct = 0;
+				break;
+			case 34:
+				d.title = "隐藏 · 现金快递";
+				d.scenario = "对方说你涉嫌洗钱，\n要求把现金或黄金装进箱子，\n叫网约车或快递送到“安全地点”，\n“验资后原路退回”。";
+				d.optA = "拒绝，这是诈骗，立即报警";
+				d.optB = "按对方说的做，反正会退回";
+				d.optC = "先送一小部分试试";
+				d.correct = 0;
+				break;
 			default:
 				d.title = "未知抉择";
 				d.scenario = "";
@@ -105,9 +153,9 @@ class FZGateData
 			case 102: return "【提示】走近闪烁的数据终端
 触发抉择；选错会掉警惕值，
 走开再回来可以重新作答。";
-			case 103: return "【提示】集齐 3 件证据、
-并答对两道抉择，审判门
-才会打开；击败主谋才能结案。";
+			case 103: return "【提示】三道必经抉择各给一张钥匙卡，
+红卡开启审判门；3 件证据
+用于卷宗评分；击败主谋才能结案。";
 			case 201: return "【简报】室友想买 3 折皮肤，
 进了黑市交易群。
 潜入黑市，揪出暗影商人！";
@@ -123,13 +171,13 @@ class FZGateData
 答错可走开再回来重答。";
 			case 303: return "【提示】“案件保密，不许告诉家人”\n是骗子的心虚——告诉家人就是反诈！";
 			case 901: return "获得一件证据碎片！
-集齐 3 件可开启审判门。";
+证据链影响卷宗评分；
+红卡由第三道终端发放。";
 			case 902: return "幕后主谋已倒下！拾取掉落的\n【主谋证据】，前往出口结案。";
-			case 903: return "结案！主谋已伏法，前往出口开关。";
-			case 904: return "【证据链完整】审判门已解锁，\n走到红锁门前按 E 进入。";
-			case 905: return "【提示】证据链已齐，
-但还有抉择没答对——
-回终端重新作答。";
+			case 903: return "结案！主谋已伏法，\n走进东侧出口小间。";
+			case 904: return "【红卡到手】审判门已解锁，\n走到红锁门前按 E 进入。";
+			case 905: return "【提示】还有必经抉择没答对——
+回终端重新作答才能拿到钥匙卡。";
 			case 906: return "【提示】案子还没结：
 幕后主谋还活着。
 撂倒他、取下主谋证据。";
@@ -464,7 +512,9 @@ class FZPlayEvents : EventHandler
 		// FZGateData.Get. The two must stay in sync.
 		switch (gid)
 		{
-			case 11: case 12: case 21: case 22: case 31: case 32: return 0;
+			case 11: case 12: case 13: case 14:
+			case 21: case 22: case 23: case 24:
+			case 31: case 32: case 33: case 34: return 0;
 		}
 		return 0;
 	}
@@ -474,8 +524,9 @@ class FZPlayEvents : EventHandler
 		switch (gid)
 		{
 			// chapter 3's fake police come down harder on a wrong answer
-			case 31: case 32: return 30;
-			case 11: case 12: case 21: case 22: return 25;
+			case 31: case 32: case 33: case 34: return 30;
+			case 11: case 12: case 13: case 14:
+			case 21: case 22: case 23: case 24: return 25;
 		}
 		return 25;
 	}
@@ -493,6 +544,10 @@ class FZPlayEvents : EventHandler
 			case 22: return 'FZScalper';
 			case 31: return 'FZRunner';
 			case 32: return 'FZFakeCop';
+			case 13: case 23: return 'FZRunner';
+			case 33: case 34: return 'FZFakeCop';
+			case 14: return 'FZShill';
+			case 24: return 'FZScalper';
 		}
 		return 'FZShill';
 	}
@@ -507,6 +562,12 @@ class FZPlayEvents : EventHandler
 			case 22: return 4;
 			case 31: return 3;
 			case 32: return 2;
+			case 13: return 3;
+			case 23: return 2;
+			case 33: return 3;
+			case 34: return 2;
+			case 14: return 2;
+			case 24: return 3;
 		}
 		return 3;
 	}
@@ -545,6 +606,8 @@ class FZPlayEvents : EventHandler
 		{
 			case 11: case 21: case 31: return 'FZStage1';
 			case 12: case 22: case 32: return 'FZStage2';
+			case 13: case 23: case 33: return 'FZStageC';
+			case 14: case 24: case 34: return 'FZHidden';
 		}
 		return 'FZStage1';
 	}
@@ -572,9 +635,13 @@ class FZPlayEvents : EventHandler
 	private static void ClearChapterState(Actor mo)
 	{
 		mo.TakeInventory("FZEvidence", 3);
+		mo.TakeInventory("BlueCard", 1);
+		mo.TakeInventory("YellowCard", 1);
 		mo.TakeInventory("RedCard", 1);
 		mo.TakeInventory("FZStage1", 1);
 		mo.TakeInventory("FZStage2", 1);
+		mo.TakeInventory("FZStageC", 1);
+		mo.TakeInventory("FZHidden", 1);
 		mo.TakeInventory("FZStage3", 1);
 		mo.TakeInventory("FZGateLock", 1);
 		mo.TakeInventory("FZGateCool", 1);
@@ -650,10 +717,15 @@ class FZPlayEvents : EventHandler
 			pl.A_StartSound("fz/gate_close", CHAN_AUTO);
 			pl.GiveInventory(GateStage(gid), 1);
 			pl.GiveInventory("ArmorBonus", 10); // 防骗盾 +10
-			// 复核而不是加分：证据只由三个证据箱提供（答对不再给证据，
-			// 否则箱子会多出来、捡不起来）。这里补的是"先捡满箱子、后答
-			// 题"的顺序——那种顺序下红卡必须在答题这一刻才发得出来。
-			// 放在最后调用，让 904（证据链完整）盖住本条的"正确"提示。
+			int kind = gid % 10;
+			if (kind == 1) pl.GiveInventory("BlueCard", 1);
+			else if (kind == 2) pl.GiveInventory("YellowCard", 1);
+			else if (kind == 3) pl.GiveInventory("RedCard", 1);
+			else pl.GiveInventory("ArmorBonus", 20); // hidden bonus
+			if (dbg != null && dbg.GetInt() == 1)
+				Console.Printf("FZDBG: cards blue=%d yellow=%d red=%d",
+					pl.CountInv("BlueCard"), pl.CountInv("YellowCard"),
+					pl.CountInv("RedCard"));
 			FZEvidenceChain.Recheck(pl);
 		}
 		else

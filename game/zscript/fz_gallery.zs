@@ -30,7 +30,7 @@ class FZGalleryData
 			case 0: return 5;
 			case 1: return 6;
 			case 2: return 15;
-			case 3: return 6;
+			case 3: return 12;
 		}
 		return 0;
 	}
@@ -130,7 +130,7 @@ class FZGalleryData
 				case 9: return "吸收话术伤害的护甲。";
 				case 10: return "防骗盾碎片，拾取 +1。";
 				case 11: return "聊天记录、资金流水、话术剧本的碎片。";
-				case 12: return "证据链完整后发放，审判门的钥匙。";
+				case 12: return "第三道必经终端发放，审判门的钥匙。";
 				case 13: return "主谋伏法后掉落，结案凭证。";
 				case 14: return "警惕值上限 +50，R5 每章隐藏区 1 个。";
 			}
@@ -145,6 +145,12 @@ class FZGalleryData
 				case 3: return "钓鱼链接要账号密码：任何账号密码都不能给。";
 				case 4: return "安全账户：公检法没有这种账户，转账就是被骗。";
 				case 5: return "协查 APP + 保密：真警察不会电话办案，更不会让你瞒家人。";
+				case 6: return "解冻金：先给甜头后要钱，提现失败就止损报警。";
+				case 7: return "收益截图：群里晒单的多是托儿，截图可以伪造。";
+				case 8: return "家长实名：客服没权起诉你父母，退出并告诉家长。";
+				case 9: return "代收款：借收款码走流水就是跑分，涉嫌帮信罪。";
+				case 10: return "通缉令：身份证号泄露不等于对方是警察，挂断拨 96110。";
+				case 11: return "现金快递：要求把现金/黄金送出去验资的，一定是诈骗。";
 			}
 		}
 		return "";
@@ -232,6 +238,12 @@ class FZGalleryData
 			case 3: return 22;
 			case 4: return 31;
 			case 5: return 32;
+			case 6: return 13;
+			case 7: return 14;
+			case 8: return 23;
+			case 9: return 24;
+			case 10: return 33;
+			case 11: return 34;
 		}
 		return 11;
 	}
@@ -246,6 +258,12 @@ class FZGalleryData
 			case 22: return 3;
 			case 31: return 4;
 			case 32: return 5;
+			case 13: return 6;
+			case 14: return 7;
+			case 23: return 8;
+			case 24: return 9;
+			case 33: return 10;
+			case 34: return 11;
 		}
 		return -1;
 	}

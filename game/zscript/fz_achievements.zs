@@ -58,7 +58,7 @@ class FZAchData
 			case 1: return "完成第二章：装备黑市。";
 			case 2: return "完成第三章：警服幻影。";
 			case 3: return "三章全部结案。";
-			case 4: return "同一章两道抉择都第一次就答对。";
+			case 4: return "同一章三道抉择都第一次就答对。";
 			case 5: return "三章六道抉择全部第一次就答对。";
 			case 6: return "找齐每章的隐藏题（R4 开放）。";
 			case 7: return "答对终章三道破盾题（R5 开放）。";
@@ -163,7 +163,8 @@ class FZAch : Object play
 
 		int g1 = ch * 10 + 1;
 		int g2 = ch * 10 + 2;
-		if (ev.FirstOf(g1) == 1 && ev.FirstOf(g2) == 1)
+		int g3 = ch * 10 + 3;
+		if (ev.FirstOf(g1) == 1 && ev.FirstOf(g2) == 1 && ev.FirstOf(g3) == 1)
 		{
 			Unlock(pl, 4);
 			CVar f = Cv("fz_ach_first");

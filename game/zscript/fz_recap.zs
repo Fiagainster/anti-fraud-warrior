@@ -24,7 +24,7 @@ class FZRecapScreen : StatusScreen
 	// 逐行揭示的条目：位置、字体、文字都先算好，画的时候只看 mReveal
 	Array<int> mItemX;
 	Array<int> mItemY;
-	Array<int> mItemS;
+	Array<double> mItemS;
 	Array<Font> mItemF;
 	Array<String> mItemT;
 
@@ -104,6 +104,8 @@ class FZRecapScreen : StatusScreen
 	private static String GateName(int gid)
 	{
 		if (gid % 10 == 2) return "抉择二";
+		if (gid % 10 == 3) return "抉择三";
+		if (gid % 10 == 4) return "隐藏题";
 		return "抉择一";
 	}
 
@@ -111,8 +113,13 @@ class FZRecapScreen : StatusScreen
 	{
 		int g1 = mCh * 10 + 1;
 		int g2 = mCh * 10 + 2;
-		int first = (FirstTryOf(g1) == 1 ? 1 : 0) + (FirstTryOf(g2) == 1 ? 1 : 0);
-		int wrong = WrongOf(g1) + WrongOf(g2);
+		int g3 = mCh * 10 + 3;
+		int g4 = mCh * 10 + 4;
+		int first = (FirstTryOf(g1) == 1 ? 1 : 0)
+			+ (FirstTryOf(g2) == 1 ? 1 : 0)
+			+ (FirstTryOf(g3) == 1 ? 1 : 0);
+		int hidden = FirstTryOf(g4) == 1 ? 1 : 0;
+		int wrong = WrongOf(g1) + WrongOf(g2) + WrongOf(g3) + WrongOf(g4);
 		int ev = min(mEv == null ? 0 : mEv.EvAtExit(), 3);
 		bool boss = mEv != null && mEv.BossDown();
 		int deaths = mEv == null ? 0 : mEv.Deaths();
@@ -121,16 +128,16 @@ class FZRecapScreen : StatusScreen
 		int secs = Plrs[me].stime / GameTicRate;
 
 		// 知识分（0..100），口径见 docs/改造计划-v1.0.md §3.5：
-		//   抉择首答正确 每题 30（两题共 60）
+		//   抉择首答正确 每题 20（三题共 60）
 		//   证据回收     每件 5，最多 3 件（全收 15）
 		//   净化率       击杀 / 本章总数 × 15
-		//   隐藏题       答对 +10（R4 才有题，总分封顶 100）
+		//   隐藏题       答对 +10，总分封顶 100
 		//   每答错一次 -3，每阵亡一次 -5
-		// 现阶段没有隐藏题，满分是 90；R4 补上隐藏题后正好 100。
 		int killScore = 0;
 		if (killTotal > 0)
 			killScore = clamp((15 * kills) / killTotal, 0, 15);
-		int score = 30 * first + 5 * ev + killScore - 3 * wrong - 5 * deaths;
+		int score = 20 * first + 5 * ev + killScore + (hidden ? 10 : 0)
+			- 3 * wrong - 5 * deaths;
 		mScore = clamp(score, 0, 100);
 		if (mScore >= 90) mRating = "反诈大师";
 		else if (mScore >= 75) mRating = "反诈精英";
@@ -149,7 +156,7 @@ class FZRecapScreen : StatusScreen
 		Push(mAccent, 212, 58, 2, mRating);
 		// 左列
 		Push(mGray, 24, 100, 1, "抉择首答");
-		Push(mWhite, 124, 100, 1, String.Format("%d/2", first));
+		Push(mWhite, 124, 100, 1, String.Format("%d/3", first));
 		Push(mGray, 24, 117, 1, "证据回收");
 		Push(mWhite, 124, 117, 1, String.Format("%d/3", ev));
 		Push(mGray, 24, 134, 1, "幕后主谋");
@@ -166,17 +173,16 @@ class FZRecapScreen : StatusScreen
 		Push(mGray, 212, 134, 1, "阵亡次数");
 		if (deaths > 0) Push(mRed, 312, 134, 1, String.Format("%d 次", deaths));
 		else Push(mWhite, 312, 134, 1, String.Format("%d 次", deaths));
-		// 复盘：第一次没答对的题，把正确答案写在卷宗上
-		int ry = 156;
-		if (FirstTryOf(g1) != 1)
-		{
-			PushReview(g1, ry);
-			ry += 17;
-		}
-		if (FirstTryOf(g2) != 1) PushReview(g2, ry);
+		// 复盘：第一次没答对的题，把正确答案写在卷宗上。四行紧凑排，
+		// 隐藏题只在玩家实际碰过（答错）时列出，避免提前剧透。
+		int ry = 146;
+		if (FirstTryOf(g1) != 1) { PushReview(g1, ry); ry += 14; }
+		if (FirstTryOf(g2) != 1) { PushReview(g2, ry); ry += 14; }
+		if (FirstTryOf(g3) != 1) { PushReview(g3, ry); ry += 14; }
+		if (FirstTryOf(g4) == 2) PushReview(g4, ry);
 	}
 
-	private void Push(Font f, int x, int y, int s, String t)
+	private void Push(Font f, int x, int y, double s, String t)
 	{
 		mItemF.Push(f);
 		mItemX.Push(x);
@@ -190,8 +196,8 @@ class FZRecapScreen : StatusScreen
 		let d = FZGateData.Get(gid);
 		String state = SolvedOf(gid) ? "错过后答对" : "未完成";
 		String head = String.Format("复盘「%s」（%s）应选：", GateName(gid), state);
-		Push(mGray, 24, y, 1, head);
-		Push(mGreen, 24 + mGray.StringWidth(head), y, 1, d.optA);
+		Push(mGray, 24, y, 0.8, head);
+		Push(mGreen, 24 + mGray.StringWidth(head) * 0.8, y, 0.8, d.optA);
 	}
 
 	override void updateStats()

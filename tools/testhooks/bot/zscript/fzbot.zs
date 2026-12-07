@@ -82,8 +82,10 @@ class FZBotEvents : EventHandler
 		for (let a = Actor(it.Next()); a != null; a = Actor(it.Next()))
 		{
 			name cn = a.GetClassName();
-			if (cn == 'FZGate11' || cn == 'FZGate12' || cn == 'FZGate21'
-				|| cn == 'FZGate22' || cn == 'FZGate31' || cn == 'FZGate32') gates++;
+			if (cn == 'FZGate11' || cn == 'FZGate12' || cn == 'FZGate13'
+				|| cn == 'FZGate14' || cn == 'FZGate21' || cn == 'FZGate22'
+				|| cn == 'FZGate23' || cn == 'FZGate24' || cn == 'FZGate31'
+				|| cn == 'FZGate32' || cn == 'FZGate33' || cn == 'FZGate34') gates++;
 			else if (cn == 'FZEvidencePickup') evidence++;
 			else if (cn == 'FZBriefingActor') brief++;
 		}
@@ -291,11 +293,11 @@ class FZBotEvents : EventHandler
 			&& pl.CountInv("FZStage1") < 1)
 		{
 			retries++;
-			// Two waypoints back, not one: the per-terminal cooldown is
-			// 4 s, and turning around on the spot just bumps the same
-			// terminal while it is still cooling. The extra distance is
-			// what turns the walk into a real second visit.
-			wp = FZBotRoutes.GateA(level.mapname) - 2;
+			// One waypoint back is the door mouth inside the zone; two
+			// across the new keychain layout cuts a diagonal through the
+			// zone's south wall (the "stuck in the wall" retry). Walking
+			// to the mouth and back is still a real second visit.
+			wp = FZBotRoutes.GateA(level.mapname) - 1;
 			if (wp < 0) wp = 0;
 			Console.Printf("FZBOT: retry gate A (#%d)", retries);
 			return;
@@ -307,9 +309,16 @@ class FZBotEvents : EventHandler
 			double gdy = gate.Pos.Y - pl.Pos.Y;
 			double gd = sqrt(gdx * gdx + gdy * gdy);
 			if (gd > 0.1)
+			{
+				pl.angle = atan2(gdy, gdx);
 				pl.vel = (gdx / gd * 5.0, gdy / gd * 5.0, pl.vel.z);
+			}
 			return;
 		}
+		// Face the waypoint: E/use traces need the player to look at the
+		// key door. The old bot only set velocity and kept its initial
+		// east-facing angle, so south/north key doors never opened.
+		pl.angle = atan2(dy, dx);
 		double sp = 5.0;
 		double vx = dx / dist * sp;
 		double vy = dy / dist * sp;

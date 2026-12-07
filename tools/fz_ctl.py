@@ -419,7 +419,7 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
            fire: bool = False, answer: bool = True,
            after_route: float = 0.0,
            want_chapters: int = 1, grace: float = 7.0,
-           stop_on: str = "") -> bool:
+           stop_on: str | tuple[str, ...] = "") -> bool:
     """Drive the game with REAL keys until the route signals completion.
 
     Menus are answered in-engine (fz_autoanswer), so blind Enter can never
@@ -438,11 +438,12 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
     screenshot at wp24 and quits `grace` seconds later. `want_chapters`
     keeps that from firing in the middle of the three-chapter marathon.
 
-    `stop_on` closes a run the moment a literal engine message shows up.
-    The lock scenario uses it on "Red key needed for this door.": that is
-    the engine's own verdict on the trial door, which beats waiting for
-    the bot's tic timeout (wticks is reset by every level restart, so a
-    run that dies to the ambush never reaches it).
+    `stop_on` closes a run the moment a literal engine message shows up
+    (a tuple matches any of several spellings, e.g. localized + English
+    fallback). The lock scenario uses it on the blue-door message: that is
+    the engine's own verdict on the door, which beats waiting for the bot's
+    tic timeout (wticks is reset by every level restart, so a run that dies
+    to the ambush never reaches it).
     """
     wb = winbot
     menus_seen = 0
@@ -468,13 +469,16 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             routes = sum(txt.count(m) for m in ROUTE_MARKERS)
             armed = txt.count("FZBOT: route armed on")
 
-            if stop_on and stop_on in txt:
+            stop_keys = (stop_on if isinstance(stop_on, (tuple, list))
+                         else ((stop_on,) if stop_on else ()))
+            stop_hit = next((k for k in stop_keys if k in txt), "")
+            if stop_hit:
                 time.sleep(0.4)
                 try:
                     wb.capture(hwnd, SHOTS / "locked_door.png")
                 except Exception as e:  # noqa: BLE001
                     print(f"lock capture failed: {e}")
-                dbg("stop_on hit: %s" % stop_on.strip())
+                dbg("stop_on hit: %s" % stop_hit.strip())
                 return True
 
             # A bot timeout means the route is over: it stops moving and the
@@ -577,7 +581,7 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             if now - last_enter > 2.4:
                 wb.tap("enter", 0.08)
                 last_enter = now
-            elif now - last_e > 4.5:
+            elif now - last_e > 1.2:
                 wb.tap("e", 0.07)
                 last_e = now
             time.sleep(0.4)
@@ -676,7 +680,7 @@ SCENARIOS = {
     # ambush, and a point blank shotgun blast can restart the chapter.
     "lock": (None, dict(bot=1, stop=-1, timeout=110, monsters=False,
                         want_routes=1, deadline=180, expect_locked=True,
-                        stop_on="Red key needed for this door.",
+                        stop_on=("Blue key needed for this door.", "需要【蓝卡】"),
                         extra=["+set", "fz_autoanswer", "2",
                                "+set", "fz_bot_god", "1"])),
     # 反例之二：答错之后能不能补救。第一题故意答错（choice 1），机器人走开再
@@ -901,23 +905,24 @@ def check_chapter(check, name: str, lines: list[str], positive=True):
     wp23 = [l for l in lines if "reached wp 23" in l]
     wp24 = [l for l in lines if "reached wp 24" in l]
     wp25 = [l for l in lines if "reached wp 25" in l]
-    # wp25 sits past the exit threshold. If the bot ever walks there the
-    # level did NOT end, i.e. the exit line failed.
-    exit_ok = not wp25 and "ROUTE DONE" not in text
+    # R4 routes use wp25 as the boss/exit approach, so "wp25 absent" is no
+    # longer a proxy for "the level ended". The outer chapter check already
+    # proves the next map was armed; here we only need "no bot timeout".
+    exit_ok = not any("FZBOT: TIMEOUT" in l for l in lines)
 
-    check(f"{name}: 自定义物件生成正确（终端 2/证据 3/简报 1）",
-          any("gates=2" in l and "evidence=3" in l and "brief=1" in l
+    check(f"{name}: 自定义物件生成正确（终端 4/证据 3/简报 1）",
+          any("gates=4" in l and "evidence=3" in l and "brief=1" in l
               for l in spawns),
           "; ".join(spawns[:2]) or "no spawn probe line")
     check(f"{name}: 章节起始状态干净（证据/红卡/进度=0）",
           bool(wp0) and any("ev=0" in l and "red=0" in l and "st1=0" in l
                             and "st2=0" in l and "st3=0" in l for l in wp0),
           "; ".join(wp0[:1]) or "no wp0 line")
-    check(f"{name}: 两道抉择菜单都弹出来了", len(gates) >= 2,
+    check(f"{name}: 三道必经抉择菜单都弹出来了", len(gates) >= 3,
           f"gates answered={len(gates)}")
     want = "choice 0" if positive else "choice 1"
     check(f"{name}: 抉择已作答且选项正确（{want}）",
-          len(gates) >= 2 and all(want in l for l in gates),
+          len(gates) >= 3 and all(want in l for l in gates),
           "; ".join(gates[:3]))
     check(f"{name}: 走到审判门（wp22）", bool(wp22),
           f"last waypoint line: {text.strip().splitlines()[-1][:80]}")
@@ -971,7 +976,7 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
         for l in spawns[:3]:
             print("  spawn probe: " + l)
         check("custom things spawned",
-              any("gates=2" in l and "evidence=3" in l and "brief=1" in l
+              any("gates=4" in l and "evidence=3" in l and "brief=1" in l
                   for l in spawns),
               "; ".join(spawns[:2]))
 
@@ -1033,18 +1038,20 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
 
     if scenario == "lock":
         if segs:
-            check_chapter(check, segs[0][0], segs[0][1], positive=False)
             maps = [n for n, _ in segs]
+            # R4: first gate wrong -> no BlueCard -> the blue door itself
+            # is the veto; the bot never reaches zones 2/3 or the trial door.
+            check("全错时第一道题答错",
+                  any("FZDBG: gate 11 choice 1" in l for l in bot_lines),
+                  "gate 11 was not answered wrong")
             check("门锁着时没有进入下一章",
                   not ({"FZ02", "FZ03"} & set(maps)), f"maps={maps}")
-            # The engine prints this on a use-trace against a locked door,
-            # so it is first-hand proof the block is the lock, not a bot
-            # navigation failure (a stuck bot would print nothing).
-            check("门锁着有引擎提示（Red key needed）",
-                  "Red key needed for this door." in txt,
-                  "the door never reported itself locked")
+            check("全错不发蓝卡：蓝门被引擎拦下",
+                  any(k in txt for k in ("Blue key needed for this door.",
+                                         "需要【蓝卡】")),
+                  "the blue door never reported itself locked")
             check("没有在门锁着的情况下误判为通关",
-                  not any("reached wp 23" in l or "reached wp 24" in l
+                  not any("reached wp 22" in l or "reached wp 23" in l
                           for l in bot_lines))
             if len(segs) > 1:
                 # 答错会召唤伏击，玩家被打死就会重开本章。重开后终端必须

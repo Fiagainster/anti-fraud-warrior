@@ -19,6 +19,19 @@ class FZStage3 : Inventory
 	Default { Inventory.MaxAmount 1; }
 }
 
+// R4 钥匙链：三个必经终端各给一张卡；隐藏终端只给 FZHidden 令牌。
+// 蓝/黄/红卡直接用引擎标准类（BlueCard / YellowCard / RedCard），这样门锁
+// 用标准 key special，不需要自定义逐线判定。
+class FZStageC : Inventory
+{
+	Default { Inventory.MaxAmount 1; }
+}
+
+class FZHidden : Inventory
+{
+	Default { Inventory.MaxAmount 1; }
+}
+
 // 看过开场说明。新游戏进第一章时 HUD 发现没有它就弹 FZIntroMenu；看完由
 // FZPlayEvents 发放。不随章节清零，读档也不受影响。
 class FZIntroSeen : Inventory
@@ -190,47 +203,26 @@ class FZMsg3 : FZMsgItemBase {}
 // 1/3, contradicting both the banner text and the README.
 class FZEvidenceChain : Object play
 {
-	// 红卡 = 结案资格，两个条件缺一不可：
-	//   1) 证据链 3 件（三个证据箱正好凑满，全捡齐才行）；
-	//   2) 本章两道抉择都答对（FZStage1 + FZStage2）。
+	// R4 钥匙链：三张卡由三道必经终端发放（蓝→黄→红），红门即审判门；
+	// 证据链 3 件只用于卷宗评分和成就，不再参与发卡。
 	//
-	// 第 2 条是这次改的重点：原来只要凑满 3 件证据就发红卡，而三个证据箱
-	// 自己就能凑满，于是"两题全答错、只捡箱子"照样能开门——抉择对开门没有
-	// 任何否决权，反诈题白答。现在证据箱只负责"凑数"，答题才决定"能不能结案"。
+	// 保留这条历史教训：早期"凑满 3 件证据就发红卡"让三个箱子自己就能开门，
+	// 两题全答错也照样通关——抉择对开门没有任何否决权，反诈题白答。
+	// 现在必须答对第三题才拿红卡，抉择才真正有否决权。
 	//
 	// 不会卡关：答错时 FZGateTerminal 不置 done（只有答对或已持有该题进度
 	// 才置），冷却 4 秒后走开再靠近就会重新弹菜单，代价是掉警惕值 + 伏击。
 	// 所以"答错"只是暂时开不了门，永远有重答这条路。
 	//
-	// 证据只从三个证据箱来，答对抉择只给 FZStage 令牌和防骗盾。
-	// 这一点很重要：以前答对也调 Grant(+1)，于是"答对两题 + 捡一个箱子"
-	// 就凑满 3 件，剩下两个箱子永远捡不起来，变成站在原地按不动的死道具
-	// （玩家原话"有些道具满了就捡不了了，看着挺怪"）。现在三箱 = 三件，
-	// 一一对应，任何一箱都不会变成废件，README 里"三个证据箱正好凑满"
-	// 也才名副其实。
-	//
-	// remind=false 用于"答题后复核"：条件没齐时不要每答一题就再喊一次
-	// 905（那段提示是给"捡满箱子但还没答题"的人看的）。
+	// R4：证据只记数（卷宗/成就用），不再发红卡。三张卡由三道必经终端给：
+	// 蓝门 / 黄门 / 红门，红门就是审判门。证据箱仍然是三件，一一对应。
 	static void Grant(Actor pl, int amount = 1, bool remind = true)
 	{
 		if (pl == null || pl.player == null) return;
 		pl.GiveInventory("FZEvidence", amount); // MaxAmount 3，超出的自动吞掉
-		if (pl.CountInv("RedCard") > 0) return;
-		if (pl.CountInv("FZEvidence") < 3) return;
-		if (pl.CountInv("FZStage1") < 1 || pl.CountInv("FZStage2") < 1)
-		{
-			// 证据齐了但还有题没答对：明确告诉玩家回去重答，别让人以为是 bug
-			if (remind) FZMsgItemBase.Push(pl, 905, 320);
-			return;
-		}
-		pl.GiveInventory("RedCard", 1);
-		FZRadioHandler.SayGlobal(1401, 1);
-		FZMsgItemBase.Push(pl, 904, 320);
 	}
 
-	// 答题之后复核一遍：箱子可能早就捡满了，红卡该在这时候补发。
-	// 没有这一步，先捡箱子后答题的顺序永远拿不到红卡（Grant 只在箱子
-	// 被捡起时调用，那时 FZStage2 还没到手）。
+	// 保留给旧调用点；R4 不再需要“答题后补发红卡”。
 	static void Recheck(Actor pl)
 	{
 		Grant(pl, 0, false);
@@ -304,7 +296,14 @@ class FZGateTerminal : Inventory abstract
 		// gate of this chapter", and FZPlayEvents.WorldLoaded clears the
 		// tokens on every map load - so this check is per chapter and can
 		// never be satisfied by the previous chapter's progress.
-		name need = (GateId() % 10 == 1) ? 'FZStage1' : 'FZStage2';
+		name need;
+		switch (GateId() % 10)
+		{
+			case 1: need = 'FZStage1'; break;
+			case 2: need = 'FZStage2'; break;
+			case 3: need = 'FZStageC'; break;
+			default: need = 'FZHidden'; break;
+		}
 		if (toucher.CountInv(need) > 0) { done = true; return false; }
 		if (toucher.CountInv("FZGateLock") > 0) return false;
 		if (toucher.CountInv("FZGateCool") > 0)
@@ -334,6 +333,12 @@ class FZGate21 : FZGateTerminal { override int GateId() const { return 21; } }
 class FZGate22 : FZGateTerminal { override int GateId() const { return 22; } }
 class FZGate31 : FZGateTerminal { override int GateId() const { return 31; } }
 class FZGate32 : FZGateTerminal { override int GateId() const { return 32; } }
+class FZGate13 : FZGateTerminal { override int GateId() const { return 13; } }
+class FZGate14 : FZGateTerminal { override int GateId() const { return 14; } }
+class FZGate23 : FZGateTerminal { override int GateId() const { return 23; } }
+class FZGate24 : FZGateTerminal { override int GateId() const { return 24; } }
+class FZGate33 : FZGateTerminal { override int GateId() const { return 33; } }
+class FZGate34 : FZGateTerminal { override int GateId() const { return 34; } }
 
 // --------------------------------------------------------- pickups ------
 
