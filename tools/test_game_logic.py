@@ -1194,6 +1194,8 @@ def test_r2_ui(zs: str) -> None:
     check("蓝/黄卡立绘存在",
           (GAME / "sprites" / "BLUKA0.png").exists()
           and (GAME / "sprites" / "YELKA0.png").exists())
+    check("MAPINFO 明确选择 FZPlayer",
+          'playerclasses = "FZPlayer"' in mapinfo)
     check("自制武器都在玩家武器槽里",
           all(x in (ZSCRIPT / "fz_weapons.zs").read_text(encoding="utf-8")
               for x in ('Player.WeaponSlot 2, "Pistol", "FZPistol"',

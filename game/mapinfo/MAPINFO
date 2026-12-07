@@ -4,6 +4,10 @@
 // 曲目说明与规格见 docs/音频设计.md §4。
 gameinfo
 {
+	// Ensure the custom player class is actually selected. Relying on
+	// `replaces DoomPlayer` alone left some setups on the stock class, which
+	// meant the re-stated weapon slots and +150 health never applied.
+	playerclasses = "FZPlayer"
 	statusbarclass = "FZStatusBar"
 	// 章末卷宗：替换引擎默认的 DOOM 评分页（净化/证据/隐藏点/用时）。
 	// MAPINFO 的关键字是 statscreen_single（少一个 us）；引擎内部字段名
