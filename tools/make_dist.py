@@ -66,7 +66,8 @@ start "" "uzdoom.exe" -config "fz-settings.cfg" -logfile "fz-play.log" -iwad "fr
  -file "maps\\FZ01.wad" -file "maps\\FZ02.wad" -file "maps\\FZ03.wad" -file "maps\\FZ04.wad" ^
  -file "fanzha-demo.pk3" ^
  +set vid_fullscreen 0 +set vid_defwidth 1280 +set vid_defheight 720 ^
- +set language "zh-Hans" +set gl_texture_filter 0
+ +set language "zh-Hans" +set gl_texture_filter 0 ^
+ +bind MWheelUp weapprev +bind MWheelDown weapnext
 if errorlevel 1 goto nocreate
 popd
 exit /b 0

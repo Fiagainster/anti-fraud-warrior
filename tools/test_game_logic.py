@@ -66,7 +66,7 @@ EXPECTED_ENGINE_EDNUMS = {
 # Doom door specials: 26/27/28 = blue/yellow/red DR (closes again),
 # 31/32/33 = blue/yellow/red D1 (opens once, stays open).
 DOOR_SPECIALS = {26: "blue DR", 27: "yellow DR", 28: "red DR",
-                 31: "blue D1", 32: "yellow D1", 33: "red D1"}
+                 31: "D1 open", 32: "blue D1", 33: "red D1", 34: "yellow D1"}
 EXIT_SPECIAL = 52      # W1 Exit Level
 SWITCH_SPECIAL = 11    # S1 Exit / decorative switch wall
 
@@ -597,15 +597,15 @@ def test_trial_door(chapters):
         m, w = chapter_map(ch)
         name = ch["name"]
         doors = [ln for ln in w["lines"] if ln["special"] in DOOR_SPECIALS]
-        red = [ln for ln in doors if ln["special"] == 33]
+        red = [ln for ln in doors if ln["special"] == 28]
         door_sectors = {w["sides"][ln["back"]][5] for ln in red
                         if ln["back"] is not None}
         check("%s: 有 1 扇红卡 D1 审判门（两片门扇同一门扇区）" % name,
               len(red) == 2 and len(door_sectors) == 1,
               "doors=%s red_sectors=%s" % ([(d["special"], DOOR_SPECIALS[d["special"]])
                                            for d in doors], sorted(door_sectors)))
-        blues = [d for d in doors if d["special"] == 31]
-        yellows = [d for d in doors if d["special"] == 32]
+        blues = [d for d in doors if d["special"] == 26]
+        yellows = [d for d in doors if d["special"] == 27]
         check("%s: 蓝门 / 黄门都存在（钥匙链）" % name,
               len(blues) >= 2 and len(yellows) >= 2,
               "blue=%d yellow=%d" % (len(blues), len(yellows)))

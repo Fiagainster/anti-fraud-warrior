@@ -516,7 +516,10 @@ class MapBuilder:
     # D1 doors (open once, STAY open): 31 = BLUE, 32 = yellow, 33 = RED.
     # DR doors (26/27/28) close again after a few seconds, which reads as
     # "the door keeps opening and closing" when the player is slow.
-    DR_DOOR = {0: 31, 1: 33, 2: 32, 3: 31}
+    # 26/27/28 = DR door requiring blue/yellow/red key. 31/32/33 are
+    # no-key/blue-key/red-key D1 open-stay doors; using them made the
+    # blue and yellow cards decorative (the door simply opened).
+    DR_DOOR = {0: 26, 1: 28, 2: 27, 3: 26}
 
     def door(self, x1, y1, x2, y2, lock, sec_west, sec_east, face=None):
         """A classic Doom door slab between two sectors.

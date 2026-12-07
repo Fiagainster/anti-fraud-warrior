@@ -23,7 +23,7 @@ class FZPistol : Pistol replaces Pistol
 		PISG B 6
 			{
 				A_PlaySound("fz/pistol", CHAN_WEAPON);
-				A_FireBullets(5.6, 0, 1, 12, "BulletPuff");
+				A_FireBullets(5.6, 0, 1, 18, "BulletPuff");
 			}
 		PISG C 4;
 		PISG B 5 A_ReFire;
@@ -45,7 +45,7 @@ class FZShotgun : Shotgun replaces Shotgun
 		SHTG A 7
 			{
 				A_PlaySound("fz/shotgun", CHAN_WEAPON);
-				A_FireBullets(5.6, 0, 7, 9, "BulletPuff");
+				A_FireBullets(5.6, 0, 7, 12, "BulletPuff");
 			}
 		SHTG B 5;
 		SHTG C 5;
@@ -79,7 +79,7 @@ class FZChaingun : Chaingun replaces Chaingun
 				// A_FireCGun hard-codes weapons/chngun, so use the generic
 				// bullet action and play our own sound instead.
 				A_PlaySound("fz/chaingun", CHAN_WEAPON);
-				A_FireBullets(5.6, 0, 1, 8, "BulletPuff");
+				A_FireBullets(5.6, 0, 1, 12, "BulletPuff");
 				A_Light2();
 			}
 		CHGG A 2 A_Light0;
@@ -88,6 +88,14 @@ class FZChaingun : Chaingun replaces Chaingun
 	Flash:
 		TNT1 A 0 A_Light1;
 		Goto LightDone;
+	}
+}
+
+class FZPlasmaBall : PlasmaBall replaces PlasmaBall
+{
+	Default
+	{
+		Damage 8;
 	}
 }
 
@@ -232,6 +240,8 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 {
 	Default
 	{
+		Health 150;
+		Player.MaxHealth 150;
 		Player.StartItem "Clip", 50;
 		Player.StartItem "Shell", 16;
 	}
