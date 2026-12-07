@@ -1160,6 +1160,15 @@ def test_r2_ui(zs: str) -> None:
     check("Boss 血条与案例菜单类存在",
           "DrawBossBar" in hud and "BossLive" in zs
           and "class FZCaseMenu" in cases)
+    check("HUD 当前武器弹药计数",
+          "CurrentAmmo" in hud and "弹 %d" in hud)
+    check("FZ04 知识护盾锁血已接回",
+          "FZShield1" in zs and "bInvulnerable = shielded" in zs)
+    check("FZ01/FZ03 独立材质文件存在",
+          all((GAME / "textures" / n).exists() or
+              (GAME / "flats" / n).exists()
+              for n in ("FZ1SERV.png", "FZ1CABL.png", "FZ3TILE.png",
+                        "FZ3LOCK.png", "FZ3FLOOR.png")))
     check("片尾 10 张案例卡已接进 FZ_END",
           all(("FZCaseCard%d" % i) in mapinfo for i in range(1, 11))
           and all((ROOT / "game" / "sprites" / ("FZ%02dA0.png" % i)).exists()

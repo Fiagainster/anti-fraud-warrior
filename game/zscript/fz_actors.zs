@@ -304,16 +304,21 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 
 	override void Tick()
 	{
+		Super.Tick();
 		if (level.mapname == "FZ04")
 		{
-			// The three shield tokens are still earned at the boss-room
-			// terminals (breadcrumb/education), but the finale must never
-			// ship with an unkillable boss if a token is missed. Keep the
-			// boss stationary and damageable; the quiz is scored by FZGate.
-			bInvulnerable = false;
+			// True knowledge shield: all three boss-room terminals (45/46/47)
+			// must be answered before the 织网人 can be hurt. Set the flag
+			// AFTER Super.Tick(): some actor state changes run inside the
+			// base tick and can otherwise re-enable damage.
+			Actor p = players[0].mo;
+			bool shielded = p == null
+				|| p.CountInv("FZShield1") == 0
+				|| p.CountInv("FZShield2") == 0
+				|| p.CountInv("FZShield3") == 0;
+			bInvulnerable = shielded;
 			Speed = 0;
 		}
-		Super.Tick();
 	}
 
 	Default

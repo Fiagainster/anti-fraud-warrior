@@ -269,6 +269,23 @@ class FZStatusBar : BaseStatusBar
 	// Top-centre boss bar. FZPlayEvents keeps the numbers; this is only UI.
 	// Kept at y=2..18 so the achievement popup (top-right) and the radio
 	// (bottom) never overlap it.
+	// Current ready-weapon ammo for the compact HUD counter.
+	private int CurrentAmmo(Actor mo)
+	{
+		if (mo == null) return 0;
+		Actor w = CPlayer == null ? null : CPlayer.ReadyWeapon;
+		if (w == null) return 0;
+		name cn = w.GetClassName();
+		if (cn == 'FZPlasma' || cn == 'PlasmaRifle')
+			return mo.CountInv("FZCell") + mo.CountInv("Cell");
+		if (cn == 'FZShotgun' || cn == 'Shotgun')
+			return mo.CountInv("FZShell") + mo.CountInv("Shell");
+		if (cn == 'FZChaingun' || cn == 'Chaingun'
+			|| cn == 'FZPistol' || cn == 'Pistol')
+			return mo.CountInv("FZClip") + mo.CountInv("Clip");
+		return 0;
+	}
+
 	private void DrawBossBar()
 	{
 		let g = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
@@ -385,7 +402,7 @@ class FZStatusBar : BaseStatusBar
 		{
 			DrawImage("FZPANEL", (0, 152), DI_ITEM_LEFT_TOP);
 
-			DrawString(mGreen, "反诈战士", (6, 155), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			DrawString(mGreen, String.Format("弹 %d", CurrentAmmo(mo)), (6, 155), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			DrawString(mRed, String.Format("警惕值 %d", CPlayer.health), (80, 155), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			DrawString(mBlue, String.Format("防骗盾 %d", GetArmorAmount()), (176, 155), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			int ev = mo.CountInv("FZEvidence");

@@ -1422,11 +1422,11 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         return m.sector(0, ceil_h, fl, ceil, light)
 
     brief = sec(128, 190)
-    hall = sec(224, 205)
-    z1 = sec(160, 200, fl="FLOOR4_8")
-    z2 = sec(144, 185, fl="FLOOR5_3")
-    z3 = sec(160, 195, fl="FZF3FLR")
-    boss = sec(224, 150)
+    hall = sec(224, 205, fl="FZ1GRATE")
+    z1 = sec(160, 200, fl="FZ1FLOOR")
+    z2 = sec(144, 185, fl="FZ1GRATE")
+    z3 = sec(160, 195, fl="FZ1FLOOR")
+    boss = sec(224, 150, w="FZ1HAZ", fl="FZ1GRATE")
     hidden = sec(112, 140)
     nook = sec(128, 220, w=cwall)
     rooms = [
@@ -1462,7 +1462,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
 
     # the fraud floor: low conveyor islands down the middle, with a raised
     # "refund platform" at the west end
-    refund = m.sector(16, 224, "FLOOR5_3", ceil, 215)
+    refund = m.sector(16, 224, "FZ1GRATE", "FZ1CEIL", 215)
     m.platform(400, 150, 720, 390, hall, refund, cwall)
     for x, y in ((650, 210), (650, 330)):
         m.solid_block(x, y, x + 24, y + 24, refund, cwall)
@@ -2053,8 +2053,8 @@ LAYOUTS.update({"keychain": layout_keychain, "factory": layout_factory,
 
 CHAPTERS = [
     dict(name="FZ01", layout="factory",
-         palette=dict(wall="STARTAN2", cwall="COMPSPAN", floor="FLOOR4_8",
-                      ceil="CEIL1_2"),
+         palette=dict(wall="FZ1SERV", cwall="FZ1CABL", floor="FZ1FLOOR",
+                      ceil="FZ1CEIL"),
          enemies1=[ZOMBIE, ZOMBIE, ZOMBIE, IMP, IMP, ED_LINKER],
          enemies2=[SHOTGUNNER, SHOTGUNNER, IMP, IMP, ED_CARDER],
          boss_adds=[IMP, IMP],

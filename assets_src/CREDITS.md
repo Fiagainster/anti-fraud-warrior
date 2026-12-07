@@ -18,6 +18,7 @@
 | `game/sprites/FZAPA0.png` | 国家反诈中心 APP | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 16×22 手机图标，隐藏区拾取 |
 | `game/sprites/FZSVA0/FZNSA0/FZDSA0/FZCRA0.png` | 场景道具 | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 机柜/霓虹招牌/前台/证据箱；替代 Doom 原版树灯桶柱 |
 | `game/sprites/FZLN*/FZCD*/FZLG*/FZUZ*.png` | 新怪独立帧 | 自制（AI 生成精灵表 + 抠图/量化） | DashScope `wanx2.1-t2i-turbo` / 本项目后处理 / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 四只新怪 FZLN/FZCD/FZLG/FZUZ 的 13 帧精灵表；白底抠图、去边框、缩到 64×72、32 色 |
+| `game/textures/FZ1*/FZ3*.png`、`game/flats/FZ1*/FZ3*.png` | FZ01 工厂 / FZ03 警局材质 | 自制（AI 生成后无缝化/量化） | DashScope `wanx2.1-t2i-turbo` / `tools/gen_fz01_textures.py`、`gen_fz03_textures.py` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 各 8 张 1024 底稿 → 128×128、48 色；服务器/电缆/警示条/CRT/瓷砖/证物柜等 |
 | `game/textures/FZ2*.png`、`game/flats/FZ2*.png` | FZ02 夜市材质 | 自制（AI 生成后无缝化/量化） | DashScope `wanx2.1-t2i-turbo` / `tools/gen_fz02_textures.py` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 8 张 1024 底稿 → wrap 边带混合 → 128×128、48 色；成品为砖/霓虹/防水布/瓦楞钢/沥青/格栅/天花板 |
 | `game/sprites/BAL1*/BAL2*/BAL7*/PUFF*/BLUD*.png` | 弹道与命中特效 | Freedoom 原帧 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色） | 无 | `tools/gen_projectiles.py`；红包弹/验证码弹/话术冲击/数据碎屑/数据残渣 |
 | `tools/gen_weapon_frames.py`、`tools/gen_projectiles.py` | 生成脚本 | 自制 | 本项目 | GPL-3.0 | 无 | 重皮不重画，保留原版动画时序 |
