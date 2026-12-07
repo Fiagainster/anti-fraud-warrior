@@ -78,6 +78,45 @@ class FZRadioData
 			case 1602: return "隐藏区里通常有国家反诈中心 APP，警惕值上限 +50。";
 			case 1611: return "第四章的护盾要靠答题破。知识就是武器。";
 			case 1612: return "金主从不直接打电话。找到他，链条才算断。";
+			case 1107: return "提现要交解冻金？这是二次诈骗。";
+			case 1108: return "群里晒收益的，多半是托。";
+			case 1109: return "免费皮肤要家长实名？先退出告诉家长。";
+			case 1110: return "代收款走流水，是跑分，别碰。";
+			case 1111: return "通缉令能报出身份证号，也不代表他是警察。";
+			case 1112: return "让你把现金或黄金寄走，一定是诈骗。";
+			case 1113: return "充钱做推流任务？先停手，刷单返利都是诈骗。";
+			case 1114: return "出借银行卡走流水，可能构成帮信罪。";
+			case 1115: return "视频里的警服和通缉令，都可以伪造。";
+			case 1116: return "境外高薪客服，多半是诈骗窝点招工。";
+			case 1117: return "他说再投一笔就能提现？这是话术。";
+			case 1118: return "共享屏幕，等于把验证码递给他。";
+			case 1119: return "安全账户不存在，挂断拨 96110。";
+			case 1207: return "对，停止转账，保留证据报警。";
+			case 1208: return "对，截图是托，退出举报。";
+			case 1209: return "对，退出并告诉家长。";
+			case 1210: return "对，拒绝跑分，别做帮信工具。";
+			case 1211: return "对，挂断，拨 96110 核实。";
+			case 1212: return "对，拒绝现金快递，立即报警。";
+			case 1213: return "对，退出刷单群，别充推流费。";
+			case 1214: return "对，不出借银行卡或收款码。";
+			case 1215: return "对，挂断，拨 96110。";
+			case 1216: return "对，拒绝境外高薪，别去。";
+			case 1217: return "对，别再投，止损报警。";
+			case 1218: return "对，挂断，不共享屏幕。";
+			case 1219: return "对，没有安全账户。";
+			case 1307: return "错，解冻金只会越交越多。";
+			case 1308: return "错，收益截图是托儿的鱼饵。";
+			case 1309: return "错，家长实名会被拿去骗更多。";
+			case 1310: return "错，跑分流水会把你变成帮凶。";
+			case 1311: return "错，信息泄露不等于对方是警察。";
+			case 1312: return "错，现金或黄金寄出就追不回。";
+			case 1313: return "错，推流任务就是刷单返利。";
+			case 1314: return "错，借卡走流水可能构成帮信罪。";
+			case 1315: return "错，视频办案加保密就是诈骗。";
+			case 1316: return "错，境外高薪是窝点招工。";
+			case 1317: return "错，再投只会越陷越深。";
+			case 1318: return "错，共享屏幕会泄露验证码。";
+			case 1319: return "错，公检法没有安全账户。";
 		}
 		return "";
 	}
@@ -105,6 +144,19 @@ class FZRadioData
 			case 22: return 1104;
 			case 31: return 1105;
 			case 32: return 1106;
+			case 13: return 1107;
+			case 14: return 1108;
+			case 23: return 1109;
+			case 24: return 1110;
+			case 33: return 1111;
+			case 34: return 1112;
+			case 41: return 1113;
+			case 42: return 1114;
+			case 43: return 1115;
+			case 44: return 1116;
+			case 45: return 1117;
+			case 46: return 1118;
+			case 47: return 1119;
 		}
 		return 0;
 	}
@@ -119,6 +171,19 @@ class FZRadioData
 			case 22: return 1204;
 			case 31: return 1205;
 			case 32: return 1206;
+			case 13: return 1207;
+			case 14: return 1208;
+			case 23: return 1209;
+			case 24: return 1210;
+			case 33: return 1211;
+			case 34: return 1212;
+			case 41: return 1213;
+			case 42: return 1214;
+			case 43: return 1215;
+			case 44: return 1216;
+			case 45: return 1217;
+			case 46: return 1218;
+			case 47: return 1219;
 		}
 		return 0;
 	}
@@ -133,6 +198,19 @@ class FZRadioData
 			case 22: return 1304;
 			case 31: return 1305;
 			case 32: return 1306;
+			case 13: return 1307;
+			case 14: return 1308;
+			case 23: return 1309;
+			case 24: return 1310;
+			case 33: return 1311;
+			case 34: return 1312;
+			case 41: return 1313;
+			case 42: return 1314;
+			case 43: return 1315;
+			case 44: return 1316;
+			case 45: return 1317;
+			case 46: return 1318;
+			case 47: return 1319;
 		}
 		return 0;
 	}

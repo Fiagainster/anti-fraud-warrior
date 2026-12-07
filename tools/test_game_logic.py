@@ -1160,6 +1160,20 @@ def test_r2_ui(zs: str) -> None:
     check("Boss 血条与案例菜单类存在",
           "DrawBossBar" in hud and "BossLive" in zs
           and "class FZCaseMenu" in cases)
+    # Every terminal added since R4 (13/14/23/24/33/34/41-47) must have
+    # approach/correct/wrong radio IDs; otherwise 周队 silently says nothing.
+    radio_ids = set(gen_maps.GATE_EDNUM)
+    for fn in ("Approach", "Correct", "Wrong"):
+        table = switch_entries(radio, fn)
+        missing = sorted(g for g in radio_ids if g not in table or not table[g])
+        check("所有终端都有周队 %s 台词" % fn, not missing,
+              "missing=%s" % missing)
+    radio_text = {int(x) for x in re.findall(r"case\s+(\d+)\s*:\s*return",
+                                             func_body(radio, "Text"))}
+    wanted = {int(v) for fn in ("Approach", "Correct", "Wrong")
+              for v in switch_entries(radio, fn).values() if v}
+    check("周队台词表覆盖所有终端映射",
+          wanted <= radio_text, "missing=%s" % sorted(wanted - radio_text))
     check("HUD 当前武器弹药计数",
           "CurrentAmmo" in hud and "弹 %d" in hud)
     check("FZ04 知识护盾锁血已接回",
