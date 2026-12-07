@@ -521,8 +521,14 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                 time.sleep(0.5)
                 wb.capture(hwnd, SHOTS / f"door_{doors_seen}_before.png")
                 if wb.focus(hwnd):
-                    wb.tap("e", 0.12)
-                    dbg("pressed E at the trial door (#%d)" % doors_seen)
+                    # One tap is not enough: the bot stops a few units short
+                    # of the door track and the USE ray needs a second/third
+                    # attempt while it settles. Three taps is still safe -
+                    # the door stays open once triggered.
+                    for _ in range(3):
+                        wb.tap("e", 0.22)
+                        time.sleep(0.25)
+                    dbg("pressed E x3 at the trial door (#%d)" % doors_seen)
                 else:
                     dbg("door: focus failed, cannot press E")
                 time.sleep(0.8)
