@@ -43,7 +43,7 @@ LISTMENU "MainMenu"
 		PatchItem "M_EPISOD", "a", "FZArchiveMenu"
 		ifOption(ReadThis)
 		{
-			PatchItem "M_RDTHIS", "r", "ReadThisMenu", 0
+			PatchItem "M_RDTHIS", "r", "FZHelpMenu", 0
 		}
 		PatchItem "M_QUITG", "q", "QuitMenu", 0
 	}
@@ -67,6 +67,24 @@ LISTMENU "FZNewGameMenu"
 // 震屏、闪红、菜单模糊调到温和值（菜单模糊是偶发闪屏的嫌疑之一）；"恢复默认"调回去。
 // 玩家反馈 ESC 菜单要长按才开的老问题没定位到，暂不在这里处理。
 // 引擎原版设置页保留在最后一行，分辨率 / 按键 / 音频设备去那里改。
+
+OptionMenu "FZHelpMenu"
+{
+	Title "操作与目标"
+	StaticText "移动 WASD；转向 鼠标；开火 左键"
+	StaticText "互动/开门/拾取 E；换弹 R"
+	StaticText "滚轮 上/下切武器；F1 再开/关本页（暂停）"
+	StaticText "终端：↑↓选，回车确认，ESC 离开"
+	StaticText " "
+	StaticText "目标：答对本章三道抉择，拿蓝/黄/红卡"
+	StaticText "蓝卡开蓝门，黄卡开黄门，红卡开审判门"
+	StaticText "收 3 件证据，打倒主谋，拿主谋证据后走出口"
+	StaticText " "
+	StaticText "通关后：行动档案 → 选关（基础装备）"
+	StaticText "96110：先挂断，再核实；公检法没有安全账户"
+	Command "返回游戏", "closemenu"
+}
+
 OptionMenu "FZSettings"
 {
 	Title "设置"
@@ -113,4 +131,5 @@ OptionMenu "FZArchiveMenu"
 	Command "案例档案", "interfaceevent fz_cases"
 	Command "成就", "interfaceevent fz_achievements"
 	Command "行动简报（开场说明）", "interfaceevent fz_intro"
+	Command "选关（通关后）", "interfaceevent fz_chapters"
 }

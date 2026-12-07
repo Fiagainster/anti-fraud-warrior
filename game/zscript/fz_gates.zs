@@ -653,6 +653,7 @@ class FZPlayEvents : EventHandler
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (e.Name == 'FZGateChoice') GateChoice(e.Player, e.Args[0], e.Args[1]);
+		else if (e.Name == 'FZStartChapter') StartChapter(e.Player, e.Args[0]);
 		else if (e.Name == 'FZIntroDone') IntroDone(e.Player);
 	}
 
@@ -663,6 +664,16 @@ class FZPlayEvents : EventHandler
 		if (pl == null) return;
 		pl.GiveInventory("FZIntroSeen", 1);
 		FZAch.OnIntroDone(pl);
+	}
+
+	private void StartChapter(int pnum, int ch)
+	{
+		if (pnum < 0 || pnum >= MAXPLAYERS) return;
+		if (ch < 1 || ch > 4) return;
+		CVar c = CVar.FindCVar("fz_cleared");
+		if (c == null || c.GetInt() == 0) return;
+		Level.ChangeLevel(String.Format("FZ0%d", ch), 0,
+			CHANGELEVEL_RESETINVENTORY | CHANGELEVEL_RESETHEALTH, -1);
 	}
 
 	private void GateChoice(int pnum, int gid, int choice)
@@ -829,6 +840,11 @@ class FZPlayEvents : EventHandler
 		if (ln.special != Exit_Normal && ln.special != Exit_Secret) return;
 		if (mo.CountInv("FZStage3") > 0)
 		{
+			if (level.mapname == "FZ04")
+			{
+				CVar c = CVar.FindCVar("fz_cleared");
+				if (c != null) c.SetInt(1);
+			}
 			Snapshot(mo, 0, 0);   // 已结案，放行
 			FinishChapter(mo);
 			return;
@@ -856,6 +872,11 @@ class FZPlayEvents : EventHandler
 	// 出口放行一次就把本章的成就结算掉；重复触发由 FZAch 的位掩码去重。
 	private void FinishChapter(Actor mo)
 	{
+		if (level.mapname == "FZ04")
+		{
+			CVar c = CVar.FindCVar("fz_cleared");
+			if (c != null) c.SetInt(1);
+		}
 		int ch = 0;
 		if (level.mapname == "FZ01") ch = 1;
 		else if (level.mapname == "FZ02") ch = 2;

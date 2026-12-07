@@ -62,7 +62,7 @@ rem uzdoom.cfg is a read-only template. The engine rewrites the file it is
 rem handed via -config, so play on a copy - delete fz-settings.cfg to reset.
 if not exist "fz-settings.cfg" copy "uzdoom.cfg" "fz-settings.cfg" >nul
 
-start "" "uzdoom.exe" -config "fz-settings.cfg" -iwad "freedoom1.wad" ^
+start "" "uzdoom.exe" -config "fz-settings.cfg" -logfile "fz-play.log" -iwad "freedoom1.wad" ^
  -file "maps\\FZ01.wad" -file "maps\\FZ02.wad" -file "maps\\FZ03.wad" -file "maps\\FZ04.wad" ^
  -file "fanzha-demo.pk3" ^
  +set vid_fullscreen 0 +set vid_defwidth 1280 +set vid_defheight 720 ^

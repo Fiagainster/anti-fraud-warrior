@@ -1089,6 +1089,7 @@ def test_r2_ui(zs: str) -> None:
     radio = strip_comments(read(ZSCRIPT / "fz_radio.zs"))
     ach = strip_comments(read(ZSCRIPT / "fz_achievements.zs"))
     gal = strip_comments(read(ZSCRIPT / "fz_gallery.zs"))
+    gates = strip_comments(read(ZSCRIPT / "fz_gates.zs"))
     cases = strip_comments(read(ZSCRIPT / "fz_cases.zs"))
     hud = strip_comments(read(ZSCRIPT / "fz_hud.zs"))
     ui = strip_comments(read(ZSCRIPT / "fz_ui.zs"))
@@ -1193,6 +1194,17 @@ def test_r2_ui(zs: str) -> None:
     check("蓝/黄卡立绘存在",
           (GAME / "sprites" / "BLUKA0.png").exists()
           and (GAME / "sprites" / "YELKA0.png").exists())
+    check("帮助页替换原版操作说明",
+          "FZHelpMenu" in menudef and "F1=openmenu FZHelpMenu" in
+          (ROOT / "config" / "uzdoom.cfg").read_text(encoding="utf-8"))
+    check("通关后选关菜单/清关标记",
+          "FZChapterMenu" in ui and "FZStartChapter" in gates
+          and "fz_cleared" in cvar)
+    check("选关走引擎换图并重置基础装备",
+          "Level.ChangeLevel" in gates and "CHANGELEVEL_RESETINVENTORY" in gates)
+    check("蓝/黄/红门材质齐全",
+          all((GAME / "textures" / n).exists()
+              for n in ("DOORBLU.png", "DOORYEL.png", "DOORRED.png")))
     check("图鉴骗术页 19 条（含 FZ04 六道护盾题）",
           re.search(r"case\s+3:\s*return\s+19\s*;", gal) is not None
           and all(g in gal for g in ("case 41: return 12", "case 47: return 18")))

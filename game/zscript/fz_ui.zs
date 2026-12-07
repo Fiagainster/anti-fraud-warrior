@@ -98,9 +98,9 @@ class FZIntroMenu : Menu
 			case 1:
 				return "你是净网特勤队的新兵，代号“反诈战士”。\n今晚，你将潜入骗子的网络巢穴，\n收集证据，拆穿每一种骗局，\n把躲在幕后的主谋揪出来。";
 			case 2:
-				return "WASD 移动，鼠标转向，左键开火，E 键互动。\n走近闪烁的数据终端，会自动弹出三选一。\n选对：推进案件；选错：警惕值下降，还会引来伏击。\n走开再回来，可以重新作答。";
+				return "WASD 移动，鼠标转向，左键开火，E 互动。\n滚轮切换武器，F1 打开操作帮助（会暂停）。\n走近数据终端，会弹出判断菜单。\n选错掉警惕值并引来伏击；退开可重试。";
 			case 3:
-				return "每个巢穴：三道必经抉择各给一张钥匙卡，\n红卡开启审判门；3 件证据用于卷宗评分；\n击败幕后主谋，拿起他掉落的主谋证据，\n走进出口小间，才算结案。";
+				return "每章三道必经抉择，各给一张卡：\n蓝卡开蓝门，黄卡开黄门，红卡开审判门。\n收 3 件证据，击倒主谋，拿主谋证据走出口。\n门色和卡色对应；没卡时先去答对应抉择。";
 		}
 		return "";
 	}
@@ -260,6 +260,108 @@ class FZIntroMenu : Menu
 	}
 }
 
+
+// ------------------------------------------------------------ 选关 ------ 
+// 通关第四章后，主菜单“选关”才可用；直接换图并用引擎起始装备（基础手枪）。
+class FZChapterMenu : Menu
+{
+	int mSel;
+	bool mLocked;
+
+	static void Open(bool locked)
+	{
+		let m = new("FZChapterMenu");
+		m.mLocked = locked;
+		m.Init(Menu.GetCurrentMenu());
+		m.mSel = 0;
+		m.ActivateMenu();
+	}
+
+	private int VH()
+	{
+		int sw = int(screen.GetWidth());
+		int sh = int(screen.GetHeight());
+		if (sw <= 0 || sh <= 0) return 225;
+		int vh = int(400 * double(sh) / double(sw));
+		if (vh < 200) vh = 200;
+		if (vh > 330) vh = 330;
+		return vh;
+	}
+
+	private void VT(Font f, double x, double y, String s, double scale = 1.0)
+	{
+		screen.DrawText(f, Font.CR_UNTRANSLATED, x, y, s,
+			DTA_VirtualWidth, 400, DTA_VirtualHeight, VH(),
+			DTA_ScaleX, scale, DTA_ScaleY, scale);
+	}
+
+	private static String ChapterName(int i)
+	{
+		switch (i)
+		{
+			case 0: return "第一章  刷单深渊";
+			case 1: return "第二章  装备黑市";
+			case 2: return "第三章  警服幻影";
+			case 3: return "第四章  终局：织网人";
+		}
+		return "";
+	}
+
+	override void Drawer()
+	{
+		screen.Dim(0, 0.88, 0, 0, screen.GetWidth(), screen.GetHeight());
+		int vh = VH();
+		double y = (vh - 200) / 2.0;
+		VT("fzfont_gold", 24, y + 8, "选关", 2.0);
+		if (mLocked)
+		{
+			VT("fzfont", 24, y + 64, "通关第四章后解锁。");
+			VT("fzfont_gray", 24, y + 84, "先完成一次完整行动。");
+			VT("fzfont_gray", 24, y + 150, "[ESC] 返回");
+			return;
+		}
+		for (int i = 0; i < 4; i++)
+		{
+			Font f = "fzfont";
+			if (i == mSel) f = "fzfont_gold";
+			String p = "  ";
+			if (i == mSel) p = "> ";
+			String row = String.Format("%s%s", p, ChapterName(i));
+			VT(f, 24, y + 54 + i * 24, row);
+		}
+		VT("fzfont_gray", 24, y + 168, "[↑↓] 选择    [回车] 进入    [ESC] 返回");
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if (mLocked)
+		{
+			if (mkey == MKEY_Back) Close();
+			return true;
+		}
+		switch (mkey)
+		{
+			case MKEY_Up:
+				mSel = (mSel + 3) % 4;
+				MenuSound("menu/cursor");
+				return true;
+			case MKEY_Down:
+				mSel = (mSel + 1) % 4;
+				MenuSound("menu/cursor");
+				return true;
+			case MKEY_Enter:
+				EventHandler.SendNetworkEvent('FZStartChapter', mSel + 1, 0);
+				MenuSound("menu/choose");
+				Close();
+				return true;
+			case MKEY_Back:
+				Close();
+				return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+}
+
 // ------------------------------------------------------ 静态事件处理器 ----
 
 class FZGlobal : StaticEventHandler
@@ -277,6 +379,11 @@ class FZGlobal : StaticEventHandler
 		else if (e.Name == 'fz_gallery')
 		{
 			FZGalleryMenu.Open();
+		}
+		else if (e.Name == 'fz_chapters')
+		{
+			CVar c = CVar.FindCVar("fz_cleared");
+			FZChapterMenu.Open(c == null || c.GetInt() == 0);
 		}
 		else if (e.Name == 'fz_achievements')
 		{

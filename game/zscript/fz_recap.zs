@@ -53,8 +53,12 @@ class FZRecapScreen : StatusScreen
 		mReveal = 0;
 
 		mEv = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
-		mCh = ChapterOf(wbs.current);
-		if (mCh == 0 && mEv != null) mCh = ChapterOf(mEv.LastMap());
+		// During the statscreen wbs.current can already point at the NEXT map
+		// (FZ03 exit -> FZ04), which made the FZ03 recap look up 41/42/43 and
+		// report all three choices as “未完成”. Prefer the chapter just played.
+		mCh = 0;
+		if (mEv != null) mCh = ChapterOf(mEv.LastMap());
+		if (mCh == 0) mCh = ChapterOf(wbs.current);
 		mWhite = "fzfont";
 		mGray = "fzfont_gray";
 		mGold = "fzfont_gold";

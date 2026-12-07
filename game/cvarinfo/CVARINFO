@@ -12,3 +12,6 @@ server int fz_ach_streak;
 server int fz_ach_best;
 server int fz_gal_flags;    // bit0..5 妖魔, 6..10 装备, 11..20 道具
 server int fz_gal_flags2;   // bit0..3 人物, 4..15 骗术
+
+// 通关第四章后解锁选关
+server int fz_cleared;

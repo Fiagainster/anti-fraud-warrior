@@ -518,7 +518,7 @@ class MapBuilder:
     # "the door keeps opening and closing" when the player is slow.
     DR_DOOR = {0: 31, 1: 33, 2: 32, 3: 31}
 
-    def door(self, x1, y1, x2, y2, lock, sec_west, sec_east, face="DOORRED"):
+    def door(self, x1, y1, x2, y2, lock, sec_west, sec_east, face=None):
         """A classic Doom door slab between two sectors.
 
         The door sector sits at the *neighbours'* floor height, not at 0.
@@ -531,6 +531,8 @@ class MapBuilder:
         which is exactly why this survived until the two-storey map.
         """
         special = self.DR_DOOR[lock]
+        if face is None:
+            face = "DOORBLU" if lock in (0, 3) else ("DOORYEL" if lock == 2 else "DOORRED")
         fh = self.sectors[sec_west][0]
         sec = self.sector(fh, fh, "FLOOR4_8", "FLOOR4_8", 170, special=0, tag=0)
         sd = self.side(sec, "DOORTRAK")
@@ -556,6 +558,8 @@ class MapBuilder:
         horizontal face lines the player looks at, not on the side jambs -
         the original door() only handles east-west passages."""
         special = self.DR_DOOR[lock]
+        if face is None:
+            face = "DOORBLU" if lock in (0, 3) else ("DOORYEL" if lock == 2 else "DOORRED")
         fh = self.sectors[sec_west][0]
         sec = self.sector(fh, fh, "FLOOR4_8", "FLOOR4_8", 170, special=0, tag=0)
         sd = self.side(sec, "DOORTRAK")

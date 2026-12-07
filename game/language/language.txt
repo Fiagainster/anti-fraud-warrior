@@ -9,8 +9,8 @@ GOTCHAINGUN = "拾取了【连环举报】！";
 GOTARMOR = "拾取了【防骗盾】！";
 GOTMEGASPHERE = "超级防骗盾！";
 
-GOTBLUECARD = "拾取了【蓝卡】！可打开广场东侧的蓝门。";
-GOTYELWCARD = "拾取了【黄卡】！可打开广场南侧的黄门。";
+GOTBLUECARD = "拾取了【蓝卡】！可打开蓝色门。";
+GOTYELWCARD = "拾取了【黄卡】！可打开黄色门。";
 GOTREDCARD = "拾取了【红卡】！审判门已解锁！";
 PD_BLUEC = "需要【蓝卡】：答对本章第一道必经抉择！";
 PD_BLUECO = "需要【蓝卡】！";
