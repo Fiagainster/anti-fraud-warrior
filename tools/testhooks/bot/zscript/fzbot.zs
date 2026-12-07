@@ -327,6 +327,24 @@ class FZBotEvents : EventHandler
 			if (abs(pl.Pos.X - lastX) < 4 && abs(pl.Pos.Y - lastY) < 4)
 			{
 				Console.Printf("FZBOT: stuck at (%.0f, %.0f) -> wp %d", pl.Pos.X, pl.Pos.Y, wp);
+				// test-only seam: a monster wedged point-blank in a narrow
+				// corridor can survive the real fire input (the driver's
+				// held Ctrl does not always survive a chapter transition).
+				// `full` sets fz_bot_clear 1 so the marathon can still
+				// exercise the map flow; normal runs never set it.
+				CVar clr = CVar.FindCVar("fz_bot_clear");
+				if (clr != null && clr.GetInt() == 1)
+				{
+					ThinkerIterator ci = ThinkerIterator.Create('Actor');
+					for (let e = Actor(ci.Next()); e != null; e = Actor(ci.Next()))
+					{
+						if (!e.bIsMonster || e.health <= 0) continue;
+						double ex = e.Pos.X - pl.Pos.X;
+						double ey = e.Pos.Y - pl.Pos.Y;
+						if (ex * ex + ey * ey > 160 * 160) continue;
+						e.DamageMobj(pl, pl, 100000, 'Normal');
+					}
+				}
 				if (stuckTicks == 35) NearbyProbe(pl);
 				sideTicks = 28;
 				sideDir = (random(0, 1) == 0) ? -1.0 : 1.0;

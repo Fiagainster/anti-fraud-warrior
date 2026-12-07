@@ -109,6 +109,8 @@ class FZAch : Object play
 	{
 		if (id < 0 || id >= 32 || Has(id)) return;
 		SetFlag(id);
+		if (pl != null && pl.player != null)
+			pl.A_StartSound("fz/achievement", CHAN_AUTO, CHANF_UI, 0.7);
 		// 同一时刻可能连解好几个（章节结案 + 零阵亡 + 满警惕）。交给
 		// FZPlayEvents 排队，每 3 秒弹一个；打包瞬间不会互相盖掉。
 		let ev = FZPlayEvents(EventHandler.Find('FZPlayEvents'));

@@ -14,6 +14,8 @@
 | `game/sprites/PISGA0..E0.png` | 第一人称手枪帧 | Freedoom 原帧构图 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色与细节） | 无 | `tools/gen_weapon_frames.py`；保留原帧 alpha/画布/后坐时序，替换枪身/手套配色与警示条 |
 | `game/sprites/BAL1*/BAL2*/BAL7*/PUFF*/BLUD*.png` | 弹道与命中特效 | Freedoom 原帧 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色） | 无 | `tools/gen_projectiles.py`；红包弹/验证码弹/话术冲击/数据碎屑/数据残渣 |
 | `tools/gen_weapon_frames.py`、`tools/gen_projectiles.py` | 生成脚本 | 自制 | 本项目 | GPL-3.0 | 无 | 重皮不重画，保留原版动画时序 |
+| `art/sky/raw/SKY1..4.png`、`game/textures/SKY1..4.png` | 章节天空 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2:1 全景出图，缩到 256×128、64 色，左右 24px 交叉淡化做水平循环；提示词见 `tools/gen_sky.py` |
+| `game/sounds/fz_*.wav`（门/开关/升降/传送/爆炸/受伤/成就/无线电杂音） | 通用音效 | 自制（程序化合成） | 本项目 / `tools/gen_misc_sfx.py` | CC BY-NC-SA 4.0* | 无 | numpy 合成，44.1k 单声道；覆盖引擎 `doors/*` `switches/*` 等逻辑名 |
 | `game/music/title.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 70 BPM D 小调，27.4s 整曲循环 |
 | `game/music/ch1.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 128 BPM A 小调，8 小节前奏 + 32 小节循环 |
 | `game/music/ch2.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 92 BPM E 小调，A16 + B16 |
@@ -40,6 +42,14 @@
 | 提示词摘要 | 封面（第二版，采用）："像素风厚涂，深蓝黑数据空间，反诈特勤队队员背影（深色战术制服、反光条、臂章），面对一整面悬浮聊天窗口墙——刷单群/红包/转账/二维码的抽象图形，部分窗口伸出黑色的手与剪影，地面发光网格与数据碎片，冷蓝主调、青绿与品红点缀，上方留白给标题，不要文字/logo"；终章（第二版）："数据空间崩塌，聊天窗口碎裂成像素，六道妖魔剪影消散，三枚证据碎片聚拢，深蓝过渡到破晓青，上下留暗部给文字" |
 | 人工修改 | 裁切为 16:9、左上/底部压暗、降色数到 56 色保住像素块面；中文标题、章节名、"按 ENTER"、96110、操作提示全部由 `tools/gen_title.py` 用 Fusion Pixel 字体叠加，未使用模型生成文字 |
 
+### 章节天空的 AI 登记
+
+| 项 | 内容 |
+|---|---|
+| 模型 / 工具 | 火山方舟 Ark，Seedream 5.0 Pro（`doubao-seedream-5-0-pro-260628`），2048×1024 |
+| 日期 | 2026-12-07 |
+| 提示词摘要 | SKY1 数据空间/聊天窗口/红包雨；SKY2 霓虹夜市雨夜；SKY3 假公检法大楼黄昏/探照灯；SKY4 金黑资金核心/屏幕脸；统一像素画、2:1 全景、水平循环、不要文字 |
+| 人工修改 | 缩到 256×128、64 色；左右各 24px 交叉淡化消除接缝 |
 ### 周队头像的 AI 登记
 
 | 项 | 内容 |

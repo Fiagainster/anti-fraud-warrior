@@ -36,6 +36,14 @@ PISTOL = {
     "d": ("pisgd0", (84, 106)),
     "e": ("pisge0", (86, 120)),
 }
+SHOTGUN = {
+    "a": ("shtga0", (67, 62)),
+    "b": ("shtgb0", (88, 128)),
+    "c": ("shtgc0", (93, 143)),
+    "d": ("shtgd0", (108, 129)),
+}
+SEAL = (224, 224, 210)
+STAMP = (190, 42, 38)
 
 GLOVE = [(10, 16, 24), (18, 28, 40), (32, 46, 62), (54, 70, 90)]
 BAND = [(16, 110, 100), (28, 180, 160)]
@@ -56,7 +64,7 @@ def is_hand(r: int, g: int, b: int) -> bool:
     return r > g > b and (r - b) > 18 and g > 35 and not (r > 150 and g < 80)
 
 
-def recolor(path: Path, frame: str) -> Image.Image:
+def recolor(path: Path, frame: str, kind: str = "pistol") -> Image.Image:
     src = Image.open(path).convert("RGBA")
     px = src.load()
     w, h = src.size
@@ -97,6 +105,9 @@ def recolor(path: Path, frame: str) -> Image.Image:
                 # data strip / small screen on the right side of the gun
                 if 0.58 <= nx <= 0.68 and 0.28 <= ny <= 0.62:
                     c = CYAN[1] if (y + x) % 7 else CYAN[0]
+                # shotgun: white tamper seal with red stamps
+                if kind == "shotgun" and 0.30 <= ny <= 0.38 and 0.18 <= nx <= 0.82:
+                    c = STAMP if (x // 4) % 5 == 0 else SEAL
                 # red muzzle / sight at the top centre
                 if ny <= 0.07 and 0.38 <= nx <= 0.62:
                     c = RED[1] if lum > 70 else RED[0]
@@ -124,7 +135,7 @@ def recolor(path: Path, frame: str) -> Image.Image:
 
     # A small bright muzzle flash on the firing frame (B), does not alter the
     # silhouette: a few pixels just above the muzzle.
-    if frame == "b":
+    if frame == "b" or (kind == "shotgun" and frame in ("b", "c")):
         mx = gx0 + int((gx1 - gx0) * 0.50)
         my = max(0, gy0)
         for dx, dy, c in ((0, 0, RED[2]), (1, 0, RED[1]), (-1, 0, RED[1]),
@@ -164,14 +175,17 @@ def preview(images: list[tuple[str, Image.Image]]) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--shotgun", action="store_true")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     imgs = []
-    for frame, (name, size) in PISTOL.items():
+    table = SHOTGUN if args.shotgun else PISTOL
+    kind = "shotgun" if args.shotgun else "pistol"
+    for frame, (name, size) in table.items():
         src = SRC / (name + ".png")
         if not src.exists():
             raise SystemExit("missing " + str(src))
-        im = place(recolor(src, frame), size)
+        im = place(recolor(src, frame, kind), size)
         dst = OUT / (name.upper() + ".png")
         im.save(dst)
         imgs.append((dst.name, im))

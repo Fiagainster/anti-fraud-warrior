@@ -1070,6 +1070,71 @@ def test_r2_ui(zs: str) -> None:
     check("FZGlobal 接住图鉴/成就", "fz_gallery" in zs and "fz_achievements" in zs)
 
 
+def test_r3_assets() -> None:
+    """R3 换皮：玩家武器、弹道、天空、通用音效、标题/地图接线。"""
+    print("\n== R3 换皮资产 ==")
+    spr = GAME / "sprites"
+    tex = GAME / "textures"
+    snd = read(GAME / "sndinfo" / "SNDINFO")
+    mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
+    gen_maps_src = read(ROOT / "tools" / "gen_maps.py")
+
+    for name in ("PISGA0", "PISGB0", "PISGC0", "PISGD0", "PISGE0",
+                 "SHTGA0", "SHTGB0", "SHTGC0", "SHTGD0"):
+        check("玩家武器帧 %s" % name, (spr / (name + ".png")).exists())
+    for name in ("BAL1A0", "BAL2A0", "BAL7A0", "PUFFA0", "BLUDA0"):
+        check("弹道/特效帧 %s" % name, (spr / (name + ".png")).exists())
+    for i in (1, 2, 3, 4):
+        check("天空 SKY%d" % i, (tex / ("SKY%d.png" % i)).exists())
+
+    # 地图实际引用的每一面墙/每一个平面都必须有自家 PNG，否则就会回落到 IWAD。
+    missing = []
+    for ch in gen_maps.CHAPTERS:
+        _m, w = chapter_map(ch)
+        names = set()
+        for sd in w["sides"]:
+            for n in (sd[2], sd[3], sd[4]):
+                if n and n != "-":
+                    names.add(n)
+        for sec in w["sectors"]:
+            for n in (sec["floor_tex"], sec["ceil_tex"]):
+                if n and n != "-":
+                    names.add(n)
+        for n in sorted(names):
+            if not ((GAME / "textures" / (n + ".png")).exists()
+                    or (GAME / "flats" / (n + ".png")).exists()):
+                missing.append(n)
+    check("地图贴图/平面全部是自家 PNG（不回落 IWAD）",
+          not missing, ",".join(missing[:6]))
+    check("FZ02 用 SKY2", 'Sky1 = "SKY2"' in mapinfo)
+    check("FZ03 用 SKY3", 'Sky1 = "SKY3"' in mapinfo)
+    check("标题页禁用 IWAD 演示录像", "titleTime = 3600" in mapinfo)
+
+    for name in ("fz_player_pain.wav", "fz_player_death.wav",
+                 "fz_door_open.wav", "fz_door_close.wav",
+                 "fz_switch.wav", "fz_exit.wav", "fz_teleport.wav",
+                 "fz_explosion.wav", "fz_achievement.wav",
+                 "fz_radio_static.wav"):
+        check("通用音效 %s" % name, (GAME / "sounds" / name).exists())
+    check("SNDINFO 覆盖门/开关/传送/爆炸",
+          all(("$sound " + n) in snd for n in
+              ("doors/dr1_open", "switches/normbutn", "misc/teleport",
+               "weapons/explode")))
+    check("SNDINFO 登记成就/无线电杂音",
+          "$sound fz/achievement" in snd and "$sound fz/radio_static" in snd)
+
+    check("R4 预留 ednum 3950–3953",
+          all(("395%d = FZ" % i) in mapinfo for i in range(4)))
+    check("gen_maps 同步 ED_LINKER..ED_UNSEALER",
+          all(n in gen_maps_src for n in
+              ("ED_LINKER", "ED_CARDER", "ED_LEDGER", "ED_UNSEALER")))
+    for tool, name in (( "gen_weapon_frames.py", "weapon"),
+                       ("gen_projectiles.py", "projectile"),
+                       ("gen_sky.py", "sky"),
+                       ("gen_misc_sfx.py", "misc sfx")):
+        check("生成脚本 %s" % tool, (ROOT / "tools" / tool).exists())
+
+
 def main() -> int:
     chapters = gen_maps.CHAPTERS
     doomed, chain = mapinfo()
@@ -1096,6 +1161,7 @@ def main() -> int:
     test_voice(zs)
     test_r1_ui(zs)
     test_r2_ui(zs)
+    test_r3_assets()
 
     print()
     if FAILS:

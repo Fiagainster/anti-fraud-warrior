@@ -38,3 +38,19 @@ TXT_IMKILLS = "净化";
 TXT_IMITEMS = "证据";
 TXT_IMSECRETS = "隐藏点";
 TXT_IMTIME = "用时";
+
+// ---- 引擎菜单/确认框的残留英文 ----
+MNU_NEWGAME = "开始行动";
+MNU_LOADGAME = "读取进度";
+MNU_SAVEGAME = "保存进度";
+MNU_OPTIONS = "设置";
+MNU_READTHIS = "操作说明";
+MNU_QUITGAME = "退出游戏";
+MNU_DELETESG = "真的要删除这个存档吗？";
+QUITMSG = "确定要退出反诈战士吗？";
+QUITMSG1 = "确定要退出反诈战士吗？";
+RAVENQUITMSG = "确定要退出反诈战士吗？";
+DOSY = "（按 Y 退出）";
+TXT_QUITENDOOM = "按任意键或点击窗口退出。";
+TXT_SAVEGAMENEEDS = "这个存档需要以下文件：";
+TXT_COULDNOTREAD = "无法读取存档“%s”。";

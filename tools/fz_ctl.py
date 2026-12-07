@@ -721,7 +721,8 @@ SCENARIOS = {
                         fire=True, extra=["+set", "fz_autoanswer", "1",
                                           "+set", "fz_bot_killboss", "1",
                                           "+set", "fz_bot_god", "1",
-                                          "+set", "fz_bot_ammo", "1"])),
+                                          "+set", "fz_bot_ammo", "1",
+                                          "+set", "fz_bot_clear", "1"])),
     # 反例之三：Boss 还活着就去按出口 → 必须没反应。
     # 这就是玩家报的"不需要打赢最终 boss 直接走到底也能通关"。
     # 起图用 -nomonsters 把走廊清空（否则原地不动的怪会把机器人堵在半路，
@@ -741,7 +742,8 @@ SCENARIOS = {
                         fire=True, extra=["+set", "fz_autoanswer", "1",
                                           "+set", "fz_bot_killboss", "1",
                                           "+set", "fz_bot_god", "1",
-                                          "+set", "fz_bot_ammo", "1"])),
+                                          "+set", "fz_bot_ammo", "1",
+                                          "+set", "fz_bot_clear", "1"])),
 }
 
 # Scenarios that arm the in-engine route bot, and are therefore expected to

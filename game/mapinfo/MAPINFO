@@ -16,7 +16,9 @@ gameinfo
 	titleMusic = "music/title.ogg"
 	// 标题页与轮播介绍页（替代 Freedoom 自带的那几张）
 	titlePage = "TITLEPIC"
-	titleTime = 12
+	// 标题页停留一小时：R3 先禁用 IWAD 的 Freedoom 演示录像（备选方案），
+	// 玩家按任意键照常进入；R6 再录 3 段自家回放覆盖 DEMO1-3。
+	titleTime = 3600
 	creditPage = "FZCRED1"
 	addcreditPage = "FZCRED2"
 	pageTime = 8
@@ -67,7 +69,7 @@ episode FZ01 { name = "反诈战士：净网行动" }
 // 能直接找到 PK3 内的 music/chN.ogg；不再依赖 Freedoom 的 $MUSIC_E1M* 别名。
 // boss.ogg 暂无宿主（三章还没有 Boss 关），做 Boss 关时在该图写 Music = "music/boss.ogg"。
 map FZ01 "第一章：刷单深渊" { Next = "FZ02" Sky1 = "SKY1" Music = "music/ch1.ogg" }
-map FZ02 "第二章：装备黑市" { Next = "FZ03" Sky1 = "SKY1" Music = "music/ch2.ogg" }
-map FZ03 "第三章：警服幻影" { Sky1 = "SKY1" Music = "music/ch3.ogg" }
+map FZ02 "第二章：装备黑市" { Next = "FZ03" Sky1 = "SKY2" Music = "music/ch2.ogg" }
+map FZ03 "第三章：警服幻影" { Sky1 = "SKY3" Music = "music/ch3.ogg" }
 
 

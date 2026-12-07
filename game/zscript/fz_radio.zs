@@ -267,6 +267,8 @@ class FZRadioHandler : EventHandler
 		for (int i = 0; i < MAXPLAYERS; i++)
 		{
 			if (!playeringame[i] || players[i].mo == null) continue;
+			players[i].mo.A_StartSound("fz/radio_static", CHAN_AUTO,
+				CHANF_UI | CHANF_NORUMBLE, 0.4);
 			players[i].mo.A_StartSound(FZRadioData.Voice(id), CHAN_VOICE,
 				CHANF_UI | CHANF_NORUMBLE);
 		}
