@@ -17,6 +17,8 @@
 | `game/sounds/fz_chaingun.wav`、`fz_plasma.wav` | 新武器开火音 | 自制（程序化合成） | 本项目 | CC BY-NC-SA 4.0* | 无 | 44.1k 单声道；短机械爆发 / 能量放电 |
 | `game/sprites/FZAPA0.png` | 国家反诈中心 APP | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 16×22 手机图标，隐藏区拾取 |
 | `game/sprites/FZSVA0/FZNSA0/FZDSA0/FZCRA0.png` | 场景道具 | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 机柜/霓虹招牌/前台/证据箱；替代 Doom 原版树灯桶柱 |
+| `game/sprites/FZLN*/FZCD*/FZLG*/FZUZ*.png` | 新怪独立帧 | 自研重上色 + 剪影配件 | 本项目 `gen_sprites` 派生 / 2026-12-07 | CC BY-NC-SA 4.0* | 无 | 引流客/卡农/账房/解封匠；在基础骨架 alpha 上重上色并加手机/卡牌/账本/工具 |
+| `game/textures/FZ2*.png`、`game/flats/FZ2*.png` | FZ02 夜市材质 | 自制（AI 生成后无缝化/量化） | DashScope `wanx2.1-t2i-turbo` / `tools/gen_fz02_textures.py` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 8 张 1024 底稿 → wrap 边带混合 → 128×128、48 色；成品为砖/霓虹/防水布/瓦楞钢/沥青/格栅/天花板 |
 | `game/sprites/BAL1*/BAL2*/BAL7*/PUFF*/BLUD*.png` | 弹道与命中特效 | Freedoom 原帧 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色） | 无 | `tools/gen_projectiles.py`；红包弹/验证码弹/话术冲击/数据碎屑/数据残渣 |
 | `tools/gen_weapon_frames.py`、`tools/gen_projectiles.py` | 生成脚本 | 自制 | 本项目 | GPL-3.0 | 无 | 重皮不重画，保留原版动画时序 |
 | `art/sky/raw/SKY1..4.png`、`game/textures/SKY1..4.png` | 章节天空 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2:1 全景出图，缩到 256×128、64 色，左右 24px 交叉淡化做水平循环；提示词见 `tools/gen_sky.py` |
