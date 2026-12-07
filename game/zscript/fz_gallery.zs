@@ -556,9 +556,9 @@ class FZGalleryMenu : Menu
 			screen.Dim(0xff10202c, 0.35, (dx - 4) * sx, 96 * sy,
 				72 * sx, 72 * sy);
 			if (tex.IsValid())
-				screen.DrawTexture(tex, true, dx, 100,
+				screen.DrawTexture(tex, true, dx, 96,
 					DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
-					DTA_DestWidth, 64, DTA_DestHeight, 64,
+					DTA_DestWidth, 64, DTA_DestHeight, 72,
 					DTA_NOOFFSET, true);
 			VT(mGold, dx + 76, 100, FZGalleryData.Name(mTab, mSel), 1.0);
 			let dl = mFont.BreakLines(FZGalleryData.Desc(mTab, mSel), 124);

@@ -248,11 +248,15 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 		// Re-state the slots with the replacement class names: after a pickup
 		// the inherited DoomPlayer slot table pointed at the original names,
 		// so weapnext/weapprev stopped finding the new weapons.
+		// Keep both the IWAD names and the replacement names in each slot.
+		// UZDoom resolves replaces at spawn time, but the slot table is built
+		// from these strings; listing both makes wheel/Q/Z work after pickup
+		// regardless of which name the replacement cache exposes.
 		Player.WeaponSlot 1, "Fist";
-		Player.WeaponSlot 2, "FZPistol";
-		Player.WeaponSlot 3, "FZShotgun";
-		Player.WeaponSlot 4, "FZChaingun";
-		Player.WeaponSlot 5, "FZPlasma";
+		Player.WeaponSlot 2, "Pistol", "FZPistol";
+		Player.WeaponSlot 3, "Shotgun", "FZShotgun";
+		Player.WeaponSlot 4, "Chaingun", "FZChaingun";
+		Player.WeaponSlot 5, "PlasmaRifle", "FZPlasma";
 	}
 }
 
