@@ -762,6 +762,13 @@ class FZPlayEvents : EventHandler
 		}
 		name cls = e.Thing.GetClassName();
 		if (cls != 'BaronOfHell' && cls != 'FZChairman') return;
+		// FZ04 uses the same FZChairman class under the 织网人 name; unlock
+		// its separate gallery entry when the finale boss dies.
+		if (level.mapname == "FZ04")
+		{
+			Actor p = players[0].mo;
+			if (p != null) FZGallery.UnlockHive(p);
+		}
 		// chapter boss downed: drop the master proof. The “pick it up / go to
 		// the exit” line is radio 1402, spoken from FZMasterProof.TryPickup
 		// and the wall of the exit; no centre-screen banner any more.

@@ -1140,19 +1140,22 @@ def test_r2_ui(zs: str) -> None:
     check("图鉴有解锁位掩码读取", "fz_gal_flags" in gal and "fz_gal_flags2" in gal)
     check("FZGlobal 接住图鉴/成就", "fz_gallery" in zs and "fz_achievements" in zs)
     # R3/R4 新增内容必须和图鉴同步：四只新怪 + 三张钥匙卡。
-    check("图鉴妖魔页 10 条（含四只新怪）",
-          re.search(r"case\s+1:\s*return\s+10\s*;", gal) is not None
-          and all(n in gal for n in ("引流客", "卡农", "账房", "解封匠")))
+    check("图鉴妖魔页 11 条（含四只新怪 + 织网人）",
+          re.search(r"case\s+1:\s*return\s+11\s*;", gal) is not None
+          and all(n in gal for n in ("引流客", "卡农", "账房", "解封匠", "织网人")))
     check("四只新怪都有击杀解锁映射",
           all(c in gal for c in ("FZLinker", "FZCarder", "FZLedger",
                                  "FZUnsealer")))
-    check("图鉴装备页 19 条（含蓝/黄卡与新弹药）",
-          re.search(r"case\s+2:\s*return\s+19\s*;", gal) is not None
+    check("图鉴装备页 20 条（含蓝/黄卡/新弹药/知识卡）",
+          re.search(r"case\s+2:\s*return\s+20\s*;", gal) is not None
           and '"蓝卡"' in gal and '"黄卡"' in gal
-          and '"净网能量"' in gal and '"净网能量包"' in gal)
+          and '"净网能量"' in gal and '"净网能量包"' in gal
+          and '"反诈知识卡"' in gal)
     check("蓝/黄卡会点亮图鉴", 'CountInv("BlueCard")' in gal
           and 'CountInv("YellowCard")' in gal)
-    check("新怪解锁位不与装备位重叠", "17 + idx - 6" in gal and "0x1E0000" in gal)
+    check("新怪/织网人解锁位不与装备位重叠",
+          "17 + idx - 6" in gal and "0x1E0000" in gal
+          and "UnlockHive" in gal and "1 << 28" in gal)
     check("案例档案 10 条且入口接线",
           "static int Count() { return 10; }" in cases
           and cases.count("case 9: return") >= 5
@@ -1190,6 +1193,11 @@ def test_r2_ui(zs: str) -> None:
     check("蓝/黄卡立绘存在",
           (GAME / "sprites" / "BLUKA0.png").exists()
           and (GAME / "sprites" / "YELKA0.png").exists())
+    check("图鉴骗术页 19 条（含 FZ04 六道护盾题）",
+          re.search(r"case\s+3:\s*return\s+19\s*;", gal) is not None
+          and all(g in gal for g in ("case 41: return 12", "case 47: return 18")))
+    check("FZ04 织网人击杀会点亮图鉴",
+          "FZGallery.UnlockHive" in zs)
     check("新武器类与图鉴条目",
           "class FZChaingun : Chaingun" in zs
           and "class FZPlasma : PlasmaRifle" in zs

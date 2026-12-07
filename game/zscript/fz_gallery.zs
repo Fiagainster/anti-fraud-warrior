@@ -4,9 +4,9 @@
 // FZGalleryData 里（纯函数，改内容不改菜单）；解锁状态走 CVARINFO 的两个
 // 位掩码，和成就一样写进 fz-settings.cfg。
 //
-// R2 填 6 种怪、2 把武器 + 常见道具、3 个主谋与 6 道题；R3/R4 的四只新怪
-// （引流客/卡农/账房/解封匠）与三张钥匙卡已补齐条目，解锁按击杀/拾取走；
-// 第四章的新武器/APP 仍先留条目（锁着），R5 再接。
+// 当前：人物 5、妖魔 11、装备 20、骗术 19。四只新怪、织网人、
+// 三张钥匙卡、APP、两种净网能量、反诈知识卡和 FZ04 六道护盾题都在
+// 本文件里；解锁按击杀/拾取/答题走。
 
 class FZGalleryData
 {
@@ -29,9 +29,9 @@ class FZGalleryData
 		switch (tab)
 		{
 			case 0: return 5;
-			case 1: return 10;
-			case 2: return 19;
-			case 3: return 12;
+			case 1: return 11;
+			case 2: return 20;
+			case 3: return 19;
 		}
 		return 0;
 	}
@@ -63,6 +63,7 @@ class FZGalleryData
 				case 7: return "卡农";
 				case 8: return "账房";
 				case 9: return "解封匠";
+				case 10: return "织网人";
 			}
 		}
 		else if (tab == 2)
@@ -88,6 +89,7 @@ class FZGalleryData
 				case 16: return "黄卡";
 				case 17: return "净网能量";
 				case 18: return "净网能量包";
+				case 19: return "反诈知识卡";
 			}
 		}
 		else if (tab == 3)
@@ -125,6 +127,7 @@ class FZGalleryData
 				case 7: return "收卡的二道贩子，半透明身影在暗处伏击。";
 				case 8: return "水房操盘手，流水弹会追人，别站着不动。";
 				case 9: return "专给封禁账号「解封」的精英，会给周围小怪上强度。";
+				case 10: return "三案背后的金主，坐在核心数据塔里看钱流动。";
 			}
 		}
 		else if (tab == 2)
@@ -150,6 +153,7 @@ class FZGalleryData
 				case 16: return "第二道必经终端发放，开南侧红区的黄门。";
 				case 17: return "净网脉冲的弹药，拾取 +20。";
 				case 18: return "净网脉冲的弹药包，拾取 +100。";
+				case 19: return "拾取后记下一条可执行的反诈知识，同时点亮骗术档案。";
 			}
 		}
 		else if (tab == 3)
@@ -168,6 +172,13 @@ class FZGalleryData
 				case 9: return "代收款：借收款码走流水就是跑分，涉嫌帮信罪。";
 				case 10: return "通缉令：身份证号泄露不等于对方是警察，挂断拨 96110。";
 				case 11: return "现金快递：要求把现金/黄金送出去验资的，一定是诈骗。";
+				case 12: return "终局护盾一：推流任务就是刷单返利，别充钱。";
+				case 13: return "终局护盾二：出借银行卡走流水，可能构成帮信罪。";
+				case 14: return "终局护盾三：视频里的警服和通缉令都可以伪造。";
+				case 15: return "隐藏·境外高薪：包机票食宿的客服，多半是窝点招工。";
+				case 16: return "终局护盾四：再投一笔就能提现，是最后一刀。";
+				case 17: return "终局护盾五：共享屏幕，等于把验证码递给他。";
+				case 18: return "终局护盾六：安全账户不存在。";
 			}
 		}
 		return "";
@@ -189,12 +200,15 @@ class FZGalleryData
 				case 7: return "现实对应：收卡、买卖银行卡，帮信罪高发。";
 				case 8: return "现实对应：水房洗钱，资金链的核心环节。";
 				case 9: return "现实对应：技术解封、养号，给诈骗续命。";
+				case 10: return "现实对应：诈骗集团的金主/盘总，拿分红、不直接打电话。";
 			}
 		}
 		if (tab == 2 && idx >= 9 && idx <= 13)
 			return "现实对应：反诈取证里的物证与凭证。";
 		if (tab == 2 && idx == 14)
 			return "现实对应：96110 与官方 APP 是免费的反诈工具。";
+		if (tab == 2 && idx == 19)
+			return "现实对应：96110 与官方 APP 里的反诈知识。";
 		if (tab == 2 && idx >= 15 && idx <= 16)
 			return "现实对应：门禁卡只是钥匙，卡号与密码谁都不能给。";
 		if (tab == 3)
@@ -225,10 +239,11 @@ class FZGalleryData
 				case 3: return "FZBKA0";
 				case 4: return "FZCPA0";
 				case 5: return "FZCHA0";
-				case 6: return "FZRNA0";
-				case 7: return "FZBKA0";
-				case 8: return "FZSCA0";
-				case 9: return "FZCPA0";
+				case 6: return "FZLNA0";
+				case 7: return "FZCDA0";
+				case 8: return "FZLGA0";
+				case 9: return "FZUZA0";
+				case 10: return "FZCHA0";
 			}
 		}
 		else if (tab == 2)
@@ -254,6 +269,7 @@ class FZGalleryData
 				case 16: return "YELKA0";
 				case 17: return "CELLA0";
 				case 18: return "CELPA0";
+				case 19: return "FZKNA0";
 			}
 		}
 		else if (tab == 3)
@@ -277,6 +293,13 @@ class FZGalleryData
 			case 9: return 24;
 			case 10: return 33;
 			case 11: return 34;
+			case 12: return 41;
+			case 13: return 42;
+			case 14: return 43;
+			case 15: return 44;
+			case 16: return 45;
+			case 17: return 46;
+			case 18: return 47;
 		}
 		return 11;
 	}
@@ -297,6 +320,13 @@ class FZGalleryData
 			case 24: return 9;
 			case 33: return 10;
 			case 34: return 11;
+			case 41: return 12;
+			case 42: return 13;
+			case 43: return 14;
+			case 44: return 15;
+			case 45: return 16;
+			case 46: return 17;
+			case 47: return 18;
 		}
 		return -1;
 	}
@@ -331,12 +361,13 @@ class FZGallery : Object play
 			// 前 6 只沿用 fz_gal_flags 的低 6 位；R3/R4 的四只新怪放到
 			// fz_gal_flags2 的 17..20 位，避免和装备页的 6..22 位打架。
 			if (idx < 6) return (Flags() & (1 << idx)) != 0;
-			return (Flags2() & (1 << (17 + idx - 6))) != 0;
+			if (idx < 10) return (Flags2() & (1 << (17 + idx - 6))) != 0;
+			return (Flags2() & (1 << 28)) != 0;
 		}
 		if (tab == 2)
 			return (Flags() & (1 << (6 + idx))) != 0;
 		if (tab == 3)
-			return (Flags2() & (1 << (5 + idx))) != 0;
+			return (Flags2() & (1 << (idx < 12 ? 5 + idx : 21 + idx - 12))) != 0;
 		return false;
 	}
 
@@ -358,9 +389,10 @@ class FZGallery : Object play
 	{
 		// 装备 0..18（含 APP/新弹药）→ fz_gal_flags 的 6..24 位；新怪 6..9 →
 		// fz_gal_flags2 的 17..20 位。两组全亮才算“图鉴全收集”。
-		bool gear = (Flags() & 0x1FFFFFF) == 0x1FFFFFF;
+		bool gear = (Flags() & 0x3FFFFFF) == 0x3FFFFFF;
 		bool newmob = (Flags2() & 0x1E0000) == 0x1E0000; // bits 17..20
-		if (gear && newmob) FZAch.Unlock(pl, 16);
+		bool hive = (Flags2() & (1 << 28)) != 0;
+		if (gear && newmob && hive) FZAch.Unlock(pl, 16);
 	}
 
 	static void UnlockMonster(Actor pl, name cls)
@@ -383,11 +415,18 @@ class FZGallery : Object play
 		CheckAll(pl);
 	}
 
+	static void UnlockHive(Actor pl)
+	{
+		SetFlag2(28);
+		CheckAll(pl);
+	}
+
 	static void UnlockQuestion(Actor pl, int gid)
 	{
 		int idx = FZGalleryData.GateIndex(gid);
 		if (idx < 0) return;
-		SetFlag2(5 + idx);
+		if (idx < 12) SetFlag2(5 + idx);
+		else SetFlag2(21 + idx - 12);
 	}
 
 	static void UnlockChar(int ch)
@@ -420,6 +459,8 @@ class FZGallery : Object play
 		if (pl.CountInv("FZApp") > 0) SetFlag(20);
 		if (pl.CountInv("FZCell") > 0 || pl.CountInv("Cell") > 0) SetFlag(23);
 		if (pl.CountInv("FZCellPack") > 0 || pl.CountInv("CellPack") > 0) SetFlag(24);
+		if (pl.CountInv("FZKnow1") > 0 || pl.CountInv("FZKnow2") > 0
+			|| pl.CountInv("FZKnow3") > 0) SetFlag(25);
 		CheckAll(pl);
 	}
 }
