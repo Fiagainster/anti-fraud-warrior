@@ -242,6 +242,11 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 	{
 		Health 150;
 		Player.MaxHealth 150;
+		// Explicit starting weapons: with MAPINFO playerclasses pointing at
+		// FZPlayer, do not rely on the parent class' start-item inheritance
+		// for the actual playable pawn.
+		Player.StartItem "Pistol";
+		Player.StartItem "Fist";
 		Player.StartItem "Clip", 50;
 		Player.StartItem "Shell", 16;
 		Player.StartItem "ArmorBonus", 50;
