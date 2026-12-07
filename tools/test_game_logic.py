@@ -668,6 +668,19 @@ def seg_cross(p1, p2, p3, p4) -> bool:
     return (d1 > 0) != (d2 > 0) and (d3 > 0) != (d4 > 0)
 
 
+def test_verticality(chapters):
+    """FZ02 must have a walkable two-storey wing, not just 16-unit daises."""
+    print("\n== 竖向空间（FZ02 双层侧翼） ==")
+    ch = next(c for c in chapters if c["name"] == "FZ02")
+    _m, w = chapter_map(ch)
+    floors = [s["floor"] for s in w["sectors"]]
+    check("FZ02 有 64 高上层扇区", any(f >= 64 for f in floors),
+          "floors=%s" % sorted(set(floors)))
+    check("FZ02 有 16/32/48 三级楼梯扇区",
+          all(any(f == h for f in floors) for h in (16, 32, 48)),
+          "floors=%s" % sorted(set(floors)))
+
+
 def test_route(chapters):
     """The bot route must be walkable: every leg stays inside the level and
     never crosses a one-sided line. This is the cheap stand-in for actually
@@ -1274,6 +1287,7 @@ def main() -> int:
     test_stage_tokens(chapters, zs)
     test_evidence_chain(zs)
     test_trial_door(chapters)
+    test_verticality(chapters)
     test_route(chapters)
     test_bot_routes(chapters)
     test_headroom(chapters)

@@ -1429,7 +1429,6 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     boss = sec(224, 150)
     hidden = sec(112, 140)
     nook = sec(128, 220, w=cwall)
-
     rooms = [
         dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
         dict(sec=hall, rect=(256, 0, 1152, 512), wall=wall,
@@ -1583,13 +1582,20 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     back = sec(112, 140, w=cwall)
     boss = sec(224, 150)
     nook = sec(128, 220, w=cwall)
+    # Two-storey side wing, built the way the old precinct works: the flight
+    # is its own run of sectors, and the lower/upper rooms link to its first/
+    # last step with extra_links. No room is placed underneath the steps.
+    loft_low = sec(256, 190, w="FZ2METL")
+    loft_up = m.sector(64, 256, "FZ2FLOOR", "FZ2CEIL", 245)
+    steps = m.flight(64, 600, 256, 760, 5, 0, 16, 256,
+                     "FZ2GRATE", "FZ2CEIL", 220, "FZ2METL")
 
     rooms = [
         dict(sec=brief, rect=(0, 256, 256, 512), wall=wall),
         dict(sec=cor, rect=(256, 352, 320, 416), wall=cwall),
         dict(sec=hub, rect=(320, 0, 1280, 768), wall="FZ2NEON", chamfer=96,
              extra_opens={"n": [(880, 944)], "s": [(960, 1024)],
-                          "e": [(320, 384)]}),
+                          "e": [(320, 384)], "w": [(530, 590)]}),
         dict(sec=n1, rect=(352, 768, 704, 1088), wall="FZ2TARP",
              extra_opens={"s": [(480, 544)]}),
         dict(sec=n2, rect=(768, 800, 1120, 1088), wall="FZ2TARP",
@@ -1602,6 +1608,11 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
              extra_opens={"w": [(320, 384)]}),
         dict(sec=nook, rect=(2080, 320, 2240, 448), wall=cwall,
              extra_opens={"e": [(320, 448)]}),
+        dict(sec=loft_low, rect=(0, 512, 320, 600), wall="FZ2NEON",
+             extra_opens={"e": [(530, 590)]},
+             extra_links={"n": [(64, 256, steps[0], 0)]}),
+        dict(sec=loft_up, rect=(0, 760, 320, 900), wall="FZ2NEON",
+             extra_links={"s": [(64, 256, steps[-1], 0)]}),
     ]
     conns = [
         (brief, cor, "v", 256, 352, 416, 0),
@@ -1610,6 +1621,10 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         (boss, nook, "v", 2080, 320, 448, 52),
     ]
     build_rooms(m, rooms, conns)
+    m.line(320, 530, 320, 590,
+           front=m.side3(hub, "FZ2METL", "FZ2METL", "-"),
+           back=m.side3(loft_low, "FZ2METL", "FZ2METL", "-"),
+           blocking=False)
 
     # n2 hangs 32 above the hall for its door; n1 is an open call-booth
     m.door_h(880, 768, 944, 800, 0, n2, hub)
@@ -1640,6 +1655,9 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.platform(1070, 160, 1150, 240, h2, h3, cwall)
     pit = m.sector(-16, 256, "FZF3FLR", "F_SKY1", 155)
     m.platform(420, 100, 600, 300, hub, pit, cwall)
+    m.thing(160, 840, 3965)       # knowledge card on the upper floor
+    m.thing(120, 840, 3961)       # neon sign
+    m.thing(220, 840, 3963)       # crate
 
     # stall shelves sit on the raised floor, so their sidedefs must belong
     # to the raised sector (using the ground sector reads as a back-face)
