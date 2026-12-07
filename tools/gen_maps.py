@@ -555,7 +555,7 @@ class MapBuilder:
                   special=special, tag=0)
 
     def door_h(self, x1, y1, x2, y2, lock, sec_west, sec_east,
-               face="DOORRED"):
+               face=None):
         """Same as door() but for a north-south passage: the door thickness
         is in y, the passage width in x. The key specials must sit on the
         horizontal face lines the player looks at, not on the side jambs -

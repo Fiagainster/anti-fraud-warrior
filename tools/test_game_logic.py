@@ -1194,6 +1194,10 @@ def test_r2_ui(zs: str) -> None:
     check("蓝/黄卡立绘存在",
           (GAME / "sprites" / "BLUKA0.png").exists()
           and (GAME / "sprites" / "YELKA0.png").exists())
+    check("蓝/黄/红钥匙的引擎提示已中文化",
+          all(k in (GAME / "language" / "language.txt").read_text(encoding="utf-8")
+              for k in ("TXT_NEEDBLUEKEY", "TXT_NEEDYELLOWKEY",
+                        "TXT_NEEDREDKEY", "TXT_NEEDKEY")))
     check("MAPINFO 明确选择 FZPlayer",
           'playerclasses = "FZPlayer"' in mapinfo)
     check("自制武器都在玩家武器槽里",
