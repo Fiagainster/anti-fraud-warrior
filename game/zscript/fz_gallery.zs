@@ -243,7 +243,7 @@ class FZGalleryData
 				case 7: return "FZCDA0";
 				case 8: return "FZLGA0";
 				case 9: return "FZUZA0";
-				case 10: return "FZCHA0";
+				case 10: return "FZWV A0";
 			}
 		}
 		else if (tab == 2)

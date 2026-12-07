@@ -409,9 +409,9 @@ def test_thing_numbers(chapters, doomed, zs):
               and counts.get(gen_maps.ED_BRIEF, 0) == 1,
               "ev=%d brief=%d" % (counts.get(gen_maps.ED_EVIDENCE, 0),
                                   counts.get(gen_maps.ED_BRIEF, 0)))
-        check("%s: 恰好 1 个 Boss" % ch["name"],
-              counts.get(gen_maps.BARON, 0) == 1,
-              "found %d" % counts.get(gen_maps.BARON, 0))
+        boss_count = counts.get(gen_maps.BARON, 0) + counts.get(getattr(gen_maps, "ED_WEAVER", 3955), 0)
+        check("%s: 恰好 1 个 Boss" % ch["name"], boss_count == 1,
+              "found %d" % boss_count)
 
         unknown = sorted(t for t in counts
                          if t not in EXPECTED_ENGINE_EDNUMS
@@ -597,15 +597,15 @@ def test_trial_door(chapters):
         m, w = chapter_map(ch)
         name = ch["name"]
         doors = [ln for ln in w["lines"] if ln["special"] in DOOR_SPECIALS]
-        red = [ln for ln in doors if ln["special"] == 28]
+        red = [ln for ln in doors if ln["special"] == 33]
         door_sectors = {w["sides"][ln["back"]][5] for ln in red
                         if ln["back"] is not None}
         check("%s: 有 1 扇红卡 D1 审判门（两片门扇同一门扇区）" % name,
               len(red) == 2 and len(door_sectors) == 1,
               "doors=%s red_sectors=%s" % ([(d["special"], DOOR_SPECIALS[d["special"]])
                                            for d in doors], sorted(door_sectors)))
-        blues = [d for d in doors if d["special"] == 26]
-        yellows = [d for d in doors if d["special"] == 27]
+        blues = [d for d in doors if d["special"] == 32]
+        yellows = [d for d in doors if d["special"] == 34]
         check("%s: 蓝门 / 黄门都存在（钥匙链）" % name,
               len(blues) >= 2 and len(yellows) >= 2,
               "blue=%d yellow=%d" % (len(blues), len(yellows)))
@@ -828,6 +828,7 @@ VOICE_CHARS = {
     "FZBroker": "broker",
     "FZFakeCop": "cop",
     "FZChairman": "chairman",
+    "FZWeaver": "weaver",
 }
 VOICE_SLOTS = ("sight", "pain", "death")
 # 这三类数量最多：登场白只播一次（令牌），受击不挂（频率太高）
@@ -856,9 +857,9 @@ def test_voice(zs):
 
     # 1) 18 条定义齐全，引用的文件真实存在且格式对
     voice = {k: v for k, v in sounds.items() if k.startswith("fz/voice/")}
-    check("SNDINFO 定义 18 条敌人语音", len(voice) == 18, "实测 %d" % len(voice))
+    check("SNDINFO 定义 24 条敌人语音（含织网人）", len(voice) == 24, "实测 %d" % len(voice))
     bad_missing = [k for k, v in voice.items() if not (GAME / v).is_file()]
-    check("18 条语音文件都在 game/ 下", not bad_missing, ",".join(bad_missing[:3]))
+    check("24 条语音文件都在 game/ 下", not bad_missing, ",".join(bad_missing[:3]))
 
     import wave
     bad_fmt = []
@@ -902,7 +903,7 @@ def test_voice(zs):
                   repr(pain))
             check("%s 的 DeathSound 留空（走概率闸门）" % cls, dead == "",
                   repr(dead))
-        else:  # FZChairman：只有一只，三槽位全走原生
+        else:  # FZChairman / FZWeaver：只有一只，三槽位全走原生
             check("%s 的 SeeSound 指向自己的语音" % cls,
                   see == f"fz/voice/{ch}_sight", repr(see))
             check("%s 的 PainSound 指向自己的语音" % cls,

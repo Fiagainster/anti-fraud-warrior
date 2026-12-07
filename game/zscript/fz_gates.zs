@@ -772,7 +772,7 @@ class FZPlayEvents : EventHandler
 			}
 		}
 		name cls = e.Thing.GetClassName();
-		if (cls != 'BaronOfHell' && cls != 'FZChairman') return;
+		if (cls != 'BaronOfHell' && cls != 'FZChairman' && cls != 'FZWeaver') return;
 		// FZ04 uses the same FZChairman class under the 织网人 name; unlock
 		// its separate gallery entry when the finale boss dies.
 		if (level.mapname == "FZ04")

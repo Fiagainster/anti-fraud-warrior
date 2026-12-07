@@ -301,10 +301,24 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	// answered before the "织网人" can be hurt. Other chapters keep the
 	// original boss behaviour because the map name is not FZ04.
 	int mFinaleShieldState;
+	int mFormPhase;
 
 	override void Tick()
 	{
 		Super.Tick();
+		// Same silhouette, three escalating forms for the three case bosses.
+		if (level.mapname != "FZ04")
+		{
+			int phase = health * 3 <= SpawnHealth() ? 2
+				: (health * 3 <= SpawnHealth() * 2 ? 1 : 0);
+			if (phase != mFormPhase)
+			{
+				mFormPhase = phase;
+				A_SetScale(1.7 + 0.14 * phase);
+				A_SetRenderStyle(1.0, phase == 0 ? STYLE_Normal : STYLE_Add);
+				A_SpawnParticle(phase == 2 ? 0xFF4020 : 0xFFB040, SPF_FULLBRIGHT, 18, 2.0);
+			}
+		}
 		if (level.mapname == "FZ04")
 		{
 			// True knowledge shield: all three boss-room terminals (45/46/47)
@@ -360,6 +374,75 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	}
 }
 
+
+// ------------------------------------------------------- 织网人（终章） --
+// A separate class, not another recolor of FZChairman: the finale boss gets
+// its own 96x120 sprite, cast, voice and three phases.
+class FZWeaver : FZChairman
+{
+	int mWeaverPhase;
+
+	override void Tick()
+	{
+		Super.Tick();
+		int pct = health * 100 / max(1, SpawnHealth());
+		int phase = pct <= 33 ? 3 : (pct <= 66 ? 2 : (pct <= 85 ? 1 : 0));
+		if (phase > mWeaverPhase)
+		{
+			mWeaverPhase = phase;
+			A_SetScale(1.0 + 0.05 * phase);
+			A_SetRenderStyle(phase >= 2 ? 0.92 : 1.0, phase >= 2 ? STYLE_Add : STYLE_Normal);
+			A_SpawnParticle(phase >= 2 ? 0xFF3020 : 0xFFC040, SPF_FULLBRIGHT, 28, 2.4);
+			if (phase == 1) A_StartSound("fz/voice/weaver_p1", CHAN_VOICE);
+			if (phase == 2) A_StartSound("fz/voice/weaver_p2", CHAN_VOICE);
+			if (phase == 3) A_StartSound("fz/voice/weaver_p3", CHAN_VOICE);
+		}
+	}
+
+	Default
+	{
+		Health 3200;
+		Radius 30;
+		Height 112;
+		Mass 900;
+		Scale 1.0;
+		PainChance 12;
+		Speed 1;
+		Obituary "%o 被织网人收进了最后一张网。";
+		SeeSound "fz/voice/weaver_sight";
+		PainSound "fz/voice/weaver_pain";
+		DeathSound "fz/voice/weaver_death";
+	}
+
+	States
+	{
+	Spawn:
+		FZWV A 10 A_Look;
+		Loop;
+	See:
+		FZWV B 4 A_Chase;
+		FZWV C 4 A_Chase;
+		FZWV D 4 A_Chase;
+		FZWV E 4 A_Chase;
+		FZWV F 4 A_Chase;
+		Loop;
+	Melee:
+	Missile:
+		FZWV G 8 A_FaceTarget;
+		FZWV H 8 A_BruisAttack;
+		Goto See;
+	Pain:
+		FZWV H 3 A_Pain;
+		Goto See;
+	Death:
+		FZWV I 8 A_Scream;
+		FZWV J 8 A_Fall;
+		FZWV K 8;
+		FZWV L 8 A_NoBlocking;
+		FZWV M -1 A_BossDeath;
+		Stop;
+	}
+}
 
 // ------------------------------------------------- R4/R5 预留：新怪占位 --
 //

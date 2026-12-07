@@ -48,6 +48,12 @@ $sound fz/voice/cop_death       sounds/voice/FZCOP_DEATH.wav
 $sound fz/voice/chairman_sight  sounds/voice/FZCHM_SIGHT.wav
 $sound fz/voice/chairman_pain   sounds/voice/FZCHM_PAIN.wav
 $sound fz/voice/chairman_death  sounds/voice/FZCHM_DEATH.wav
+$sound fz/voice/weaver_sight    sounds/voice/FZWEAVER_SIGHT.wav
+$sound fz/voice/weaver_pain     sounds/voice/FZWEAVER_PAIN.wav
+$sound fz/voice/weaver_death    sounds/voice/FZWEAVER_DEATH.wav
+$sound fz/voice/weaver_p1       sounds/voice/FZWEAVER_P1.wav
+$sound fz/voice/weaver_p2       sounds/voice/FZWEAVER_P2.wav
+$sound fz/voice/weaver_p3       sounds/voice/FZWEAVER_P3.wav
 
 // 并发上限（$limit <名字> <路数> [<距离>]）。语音走各自的 CHAN_VOICE，
 // "一条通道只播一条"只保证单只怪不叠，挡不住一个房间十只怪同时开口——
@@ -72,6 +78,10 @@ $limit fz/voice/cop_death       1
 $limit fz/voice/chairman_sight  1
 $limit fz/voice/chairman_pain   1
 $limit fz/voice/chairman_death  1
+$limit fz/voice/weaver_sight   1 1200
+$limit fz/voice/weaver_pain    1
+$limit fz/voice/weaver_death   1 1200
+
 
 // Boss 用 ATTN_IDLE(2) 拉远衰减：在门外就能听见他在说话，知道里面是谁
 $attenuation fz/voice/chairman_sight 2

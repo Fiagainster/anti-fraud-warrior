@@ -72,6 +72,7 @@ ED_LINKER = 3950
 ED_CARDER = 3951
 ED_LEDGER = 3952
 ED_UNSEALER = 3953
+ED_WEAVER = 3955
 
 # Engine ednums we place. Keep names explicit: 4 is "player 4 start" and 8
 # is "Backpack", both of which load without a single warning and quietly
@@ -88,7 +89,7 @@ SHELLS = 2008
 PLAYER1_START = 1
 
 MONSTER_SET = {ZOMBIE, SHOTGUNNER, IMP, DEMON, BARON, CACO,
-               ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER}
+               ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER, ED_WEAVER}
 
 # ednums that must never show up as a monster: multi-player starts and the
 # backpack (its sprite used to be FZEvidencePickup's placeholder; the crate
@@ -520,7 +521,7 @@ class MapBuilder:
     # 26/27/28 = DR door requiring blue/yellow/red key. 31/32/33 are
     # no-key/blue-key/red-key D1 open-stay doors; using them made the
     # blue and yellow cards decorative (the door simply opened).
-    DR_DOOR = {0: 26, 1: 28, 2: 27, 3: 26}
+    DR_DOOR = {0: 32, 1: 33, 2: 34, 3: 32}
 
     def door(self, x1, y1, x2, y2, lock, sec_west, sec_east, face=None):
         """A classic Doom door slab between two sectors.
@@ -1523,7 +1524,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(500, -240, STIMPACK)
     m.thing(500, -120, STIMPACK)
     m.thing(620, -240, ED_APP)
-    m.thing(1880, 700, BARON, angle=180)
+    m.thing(1880, 700, ED_WEAVER if finale else BARON, angle=180)
     m.thing(1700, 672, 3965)  # finale knowledge card
     for i, t in enumerate(boss_adds):
         m.thing(1720 + i * 150, 430, t, angle=180)
@@ -2126,9 +2127,10 @@ def check_things(ch, m):
     if count(ED_EVIDENCE) != 3:
         problems.append("evidence crates: %d (want 3, one per alcove)"
                         % count(ED_EVIDENCE))
-    if count(BARON) != 1:
-        problems.append("chapter bosses: %d (want exactly 1 baron)"
-                        % count(BARON))
+    bosses = count(BARON) + count(ED_WEAVER)
+    if bosses != 1:
+        problems.append("chapter bosses: %d (want exactly 1 baron/weaver)"
+                        % bosses)
     for gid in ch.get("shield_gates", []):
         if count(GATE_EDNUM[gid]) != 1:
             problems.append("shield gate %d placed %d times"
