@@ -69,8 +69,8 @@ start "" "uzdoom.exe" -config "fz-settings.cfg" -logfile "fz-play.log" -iwad "fr
  +set language "zh-Hans" +set gl_texture_filter 0 ^
  +bind MWheelUp weapprev +bind MWheelDown weapnext ^
  +bind Q weapprev +bind Z weapnext ^
- +bind F1 "openmenu FZHelpMenu" ^
- +bind F10 "openmenu FZQuitMenu"
+ +bind F1 "openmenu FZHelpMenu" +bind H "openmenu FZHelpMenu" ^
+ +bind F10 "openmenu FZQuitMenu" +bind K "openmenu FZQuitMenu"
 if errorlevel 1 goto nocreate
 popd
 exit /b 0

@@ -245,6 +245,14 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 		Player.StartItem "Clip", 50;
 		Player.StartItem "Shell", 16;
 		Player.StartItem "ArmorBonus", 50;
+		// Re-state the slots with the replacement class names: after a pickup
+		// the inherited DoomPlayer slot table pointed at the original names,
+		// so weapnext/weapprev stopped finding the new weapons.
+		Player.WeaponSlot 1, "Fist";
+		Player.WeaponSlot 2, "FZPistol";
+		Player.WeaponSlot 3, "FZShotgun";
+		Player.WeaponSlot 4, "FZChaingun";
+		Player.WeaponSlot 5, "FZPlasma";
 	}
 }
 

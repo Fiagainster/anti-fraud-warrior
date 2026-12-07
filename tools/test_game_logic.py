@@ -1194,6 +1194,12 @@ def test_r2_ui(zs: str) -> None:
     check("蓝/黄卡立绘存在",
           (GAME / "sprites" / "BLUKA0.png").exists()
           and (GAME / "sprites" / "YELKA0.png").exists())
+    check("自制武器都在玩家武器槽里",
+          all(x in (ZSCRIPT / "fz_weapons.zs").read_text(encoding="utf-8")
+              for x in ('Player.WeaponSlot 2, "FZPistol"',
+                        'Player.WeaponSlot 3, "FZShotgun"',
+                        'Player.WeaponSlot 4, "FZChaingun"',
+                        'Player.WeaponSlot 5, "FZPlasma"')))
     check("帮助页替换原版操作说明",
           "FZHelpMenu" in menudef and "F1=openmenu FZHelpMenu" in
           (ROOT / "config" / "uzdoom.cfg").read_text(encoding="utf-8"))
