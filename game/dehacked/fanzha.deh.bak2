@@ -1,0 +1,5 @@
+Patch File for DeHackEd v3.0
+Doom version = 19
+Patch format = 6
+
+PD_YELLOWK = "TESTKEY"

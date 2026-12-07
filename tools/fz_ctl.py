@@ -77,6 +77,8 @@ def build_all() -> None:
     STAGE.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, "-I", str(ROOT / "tools/build.py")],
                    check=True)
+    subprocess.run([sys.executable, "-I", str(ROOT / "tools/patch_freedoom_deh.py")],
+                   check=True)
     with zipfile.ZipFile(BOT_PK3, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(HOOK_SRC / "MAPINFO", "MAPINFO")
         z.write(HOOK_SRC / "zscript.txt", "zscript.txt")
@@ -164,6 +166,8 @@ def stage() -> None:
     _provision_engine()
     (STAGE / "fanzha-demo.pk3").write_bytes(
         (ROOT / "build/fanzha-demo.pk3").read_bytes())
+    if (ROOT / "build/freedoom1.wad").exists():
+        (STAGE / "freedoom1.wad").write_bytes((ROOT / "build/freedoom1.wad").read_bytes())
     for name in CHAPTER_WADS:
         (STAGE / name).write_bytes((ROOT / "build/maps" / name).read_bytes())
     (STAGE / "bot.cfg").write_text(build_test_cfg(), encoding="ascii")

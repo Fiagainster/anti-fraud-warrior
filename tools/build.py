@@ -90,6 +90,7 @@ def main() -> None:
             z.write(GAME / "menudef" / "menudef.txt", "MENUDEF")
         if (GAME / "language" / "language.txt").exists():
             z.write(GAME / "language" / "language.txt", "LANGUAGE")
+
         # GAMEINFO sets the window title and startup screen type; must sit at the
         # pk3 root and is the *last* GAMEINFO the engine sees (d_main:CheckGameInfo).
         if (GAME / "gameinfo" / "GAMEINFO").exists():

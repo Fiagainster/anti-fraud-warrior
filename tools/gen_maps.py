@@ -198,6 +198,7 @@ class MapBuilder:
         # hard-coding coordinates that a layout change would silently break
         self.marks = {}
         self.route = []
+        self.door_tag = 1000
 
     def vertex(self, x, y):
         key = (x, y)

@@ -35,11 +35,28 @@ GGOTARMOR = "防骗盾已强化！";
 GOTSUPER = "超级警惕！";
 
 [zh-Hans]
+
 SKILL_BABY = "见习反诈员";
 SKILL_EASY = "普通反诈员";
 SKILL_NORMAL = "老练反诈员";
 SKILL_HARD = "资深反诈员";
 SKILL_NIGHTMARE = "反诈专家";
+PD_BLUEK = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUEO = "需要【蓝卡】！";
+PD_BLUEC = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUECO = "需要【蓝卡】！";
+PD_YELLOWK = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWO = "需要【黄卡】！";
+PD_YELLOWC = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWCO = "需要【黄卡】！";
+PD_REDK = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDO = "需要【红卡】！";
+PD_REDC = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDCO = "需要【红卡】！";
+TXT_NEEDBLUEKEY = "需要【蓝卡】：答对本章第一道必经抉择！";
+TXT_NEEDYELLOWKEY = "需要【黄卡】：答对本章第二道必经抉择！";
+TXT_NEEDREDKEY = "需要【红卡】：答对本章第三道必经抉择！";
+TXT_NEEDKEY = "需要对应的钥匙卡。";
 
 [zh]
 SKILL_BABY = "见习反诈员";
@@ -47,6 +64,22 @@ SKILL_EASY = "普通反诈员";
 SKILL_NORMAL = "老练反诈员";
 SKILL_HARD = "资深反诈员";
 SKILL_NIGHTMARE = "反诈专家";
+PD_BLUEK = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUEO = "需要【蓝卡】！";
+PD_BLUEC = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUECO = "需要【蓝卡】！";
+PD_YELLOWK = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWO = "需要【黄卡】！";
+PD_YELLOWC = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWCO = "需要【黄卡】！";
+PD_REDK = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDO = "需要【红卡】！";
+PD_REDC = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDCO = "需要【红卡】！";
+TXT_NEEDBLUEKEY = "需要【蓝卡】：答对本章第一道必经抉择！";
+TXT_NEEDYELLOWKEY = "需要【黄卡】：答对本章第二道必经抉择！";
+TXT_NEEDREDKEY = "需要【红卡】：答对本章第三道必经抉择！";
+TXT_NEEDKEY = "需要对应的钥匙卡。";
 
 // ---- 结算页四行（TXT_IM* 不经过 DEHACKED，LANGUAGE 能盖住）----
 TXT_IMKILLS = "净化";
@@ -69,3 +102,21 @@ DOSY = "（按 Y 退出）";
 TXT_QUITENDOOM = "按任意键或点击窗口退出。";
 TXT_SAVEGAMENEEDS = "这个存档需要以下文件：";
 TXT_COULDNOTREAD = "无法读取存档“%s”。";
+
+[en]
+PD_BLUEK = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUEO = "需要【蓝卡】！";
+PD_BLUEC = "需要【蓝卡】：答对本章第一道必经抉择！";
+PD_BLUECO = "需要【蓝卡】！";
+PD_YELLOWK = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWO = "需要【黄卡】！";
+PD_YELLOWC = "需要【黄卡】：答对本章第二道必经抉择！";
+PD_YELLOWCO = "需要【黄卡】！";
+PD_REDK = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDO = "需要【红卡】！";
+PD_REDC = "需要【红卡】：答对本章第三道必经抉择！";
+PD_REDCO = "需要【红卡】！";
+TXT_NEEDBLUEKEY = "需要【蓝卡】：答对本章第一道必经抉择！";
+TXT_NEEDYELLOWKEY = "需要【黄卡】：答对本章第二道必经抉择！";
+TXT_NEEDREDKEY = "需要【红卡】：答对本章第三道必经抉择！";
+TXT_NEEDKEY = "需要对应的钥匙卡。";

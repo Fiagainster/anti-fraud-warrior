@@ -214,6 +214,7 @@ def main() -> int:
     # always package from freshly generated content
     run([sys.executable, "-I", "tools/gen_maps.py"])
     run([sys.executable, "-I", "tools/build.py"])
+    run([sys.executable, "-I", "tools/patch_freedoom_deh.py"])
 
     if PKG.exists():
         shutil.rmtree(PKG)
@@ -227,8 +228,9 @@ def main() -> int:
             shutil.copy2(src, PKG / name)
         else:
             print(f"WARN missing engine file: {src}")
-    shutil.copy2(IWAD, PKG / "freedoom1.wad")
+    shutil.copy2(ROOT / "build/freedoom1.wad", PKG / "freedoom1.wad")
     shutil.copy2(ROOT / "build/fanzha-demo.pk3", PKG / "fanzha-demo.pk3")
+
     for w in ("FZ01.wad", "FZ02.wad", "FZ03.wad", "FZ04.wad"):
         shutil.copy2(ROOT / "build/maps" / w, PKG / "maps" / w)
 
