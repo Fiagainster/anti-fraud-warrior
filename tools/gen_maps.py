@@ -1745,10 +1745,10 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
 
     brief = sec(128, 190)
     lobby = sec(256, 200)
-    case = sec(160, 190, fl="FLOOR4_8")
-    interro = sec(144, 180, w=cwall, fl="FLOOR5_3")
-    archive = sec(160, 195, w=cwall, fl="FZF3FLR")
-    boss = sec(224, 140)
+    case = sec(160, 190, fl="FZ3CARP")
+    interro = sec(144, 180, w="FZ3LOCK", fl="FZ3FLOOR")
+    archive = sec(160, 195, w="FZ3LOCK", fl="FZ3FLOOR")
+    boss = sec(224, 140, w="FZ3STONE", fl="FZ3CARP")
     hidden = sec(112, 135, w=cwall)
     nook = sec(128, 220, w=cwall)
 
@@ -1756,7 +1756,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
         dict(sec=lobby, rect=(256, 0, 1024, 512), wall=wall,
              extra_opens={"n": [(384, 448)], "s": [(384, 448)]}),
-        dict(sec=case, rect=(1024, 128, 1408, 512), wall=wall),
+        dict(sec=case, rect=(1024, 128, 1408, 512), wall="FZ3GLASS"),
         dict(sec=interro, rect=(256, 544, 640, 896), wall=cwall,
              extra_opens={"e": [(640, 704)], "s": [(384, 448)]}),
         dict(sec=archive, rect=(672, 544, 1056, 896), wall=cwall,
@@ -2068,8 +2068,8 @@ CHAPTERS = [
          boss_adds=[CACO, ED_UNSEALER],
          gate_a=21, gate_b=22, gate_c=23, gate_hidden=24),
     dict(name="FZ03", layout="precinct3",
-         palette=dict(wall="FZW3WALL", cwall="STONE2", floor="FZF3FLR",
-                      ceil="CEIL3_1"),
+         palette=dict(wall="FZ3TILE", cwall="FZ3WOOD", floor="FZ3FLOOR",
+                      ceil="FZ3CEIL"),
          enemies1=[SHOTGUNNER, IMP, IMP, IMP, ZOMBIE, ED_UNSEALER],
          enemies2=[CACO, CACO, DEMON, DEMON, SHOTGUNNER, ED_LEDGER],
          boss_adds=[CACO, CACO, ED_UNSEALER],
@@ -2077,8 +2077,8 @@ CHAPTERS = [
     # R5 finale: the core server. Reuses the factory plan as the "data tower"
     # and adds three shield terminals in the boss room (45-47).
     dict(name="FZ04", layout="factory", finale=True,
-         palette=dict(wall="FZW3WALL", cwall="COMPSPAN", floor="FZF3FLR",
-                      ceil="CEIL3_1"),
+         palette=dict(wall="FZ3STONE", cwall="FZ3LOCK", floor="FZ3FLOOR",
+                      ceil="FZ3CEIL"),
          enemies1=[ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER, DEMON],
          enemies2=[ED_LINKER, ED_LEDGER, ED_UNSEALER, SHOTGUNNER, DEMON,
                    SHOTGUNNER],
@@ -2275,3 +2275,5 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
+

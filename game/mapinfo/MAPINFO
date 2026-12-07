@@ -102,7 +102,7 @@ episode FZ01 { name = "反诈战士：净网行动" }
 // map. FZ03 has no Next, so the run ends with the engine's end sequence.
 // Music 用完整路径：引擎 S_ChangeMusic -> FindMusic -> CheckNumForFullName，
 // 能直接找到 PK3 内的 music/chN.ogg；不再依赖 Freedoom 的 $MUSIC_E1M* 别名。
-// boss.ogg 暂无宿主（三章还没有 Boss 关），做 Boss 关时在该图写 Music = "music/boss.ogg"。
+// boss.ogg 从 FZ04《终局：织网人》开始作为 Boss 关音乐使用。
 map FZ01 "第一章：刷单深渊" { Next = "FZ02" Sky1 = "SKY1" Music = "music/ch1.ogg" }
 map FZ02 "第二章：装备黑市" { Next = "FZ03" Sky1 = "SKY2" Music = "music/ch2.ogg" }
 map FZ03 "第三章：警服幻影" { Next = "FZ04" Sky1 = "SKY3" Music = "music/ch3.ogg" }
