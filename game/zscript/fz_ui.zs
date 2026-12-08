@@ -364,7 +364,7 @@ class FZChapterMenu : Menu
 					int skill = sk == null ? 2 : sk.GetInt();
 					CVar pend = CVar.FindCVar("fz_pending_chapter");
 					if (pend != null) pend.SetInt(mSel + 1);
-					Menu.StartGameDirect(false, false, null, 0, skill);
+					Menu.StartGameDirect(false, false, null, mSel, skill);
 					MenuSound("menu/choose");
 					Close();
 				}
