@@ -504,14 +504,17 @@ def test_stage_tokens(chapters, zs):
     print("\n== 进度令牌一致性 ==")
     stage = switch_entries(zs, "GateStage")
     for ch in chapters:
-        for gid in (ch["gate_a"], ch["gate_b"]):
-            want = "FZStage1" if gid % 10 == 1 else "FZStage2"
-            check("%s gate %d: 终端等待的令牌 == 发放的令牌" % (ch["name"], gid),
-                  stage.get(gid) == want,
+        for key, want in (("gate_a", "FZStage1"), ("gate_b", "FZStage2"),
+                          ("gate_c", "FZStageC")):
+            gid = ch.get(key)
+            if gid is None:
+                continue
+            check("%s %s (%d): 终端等待的令牌 == 发放的令牌"
+                  % (ch["name"], key, gid), stage.get(gid) == want,
                   "terminal=%s outcome=%s" % (want, stage.get(gid)))
-        check("%s: 两个终端等待不同令牌" % ch["name"],
-              (ch["gate_a"] % 10) != (ch["gate_b"] % 10),
-              "ids %d/%d" % (ch["gate_a"], ch["gate_b"]))
+        check("%s: 三个终端等待不同令牌" % ch["name"],
+              len({ch["gate_a"] % 10, ch["gate_b"] % 10, ch["gate_c"] % 10}) == 3,
+              "ids %d/%d/%d" % (ch["gate_a"], ch["gate_b"], ch["gate_c"]))
 
     # R4 起每章 3 道必经终端 + 1 道隐藏终端，HUD 分母是 3。
     check("HUD 抉择分母 = 3（三张卡）",
@@ -524,8 +527,19 @@ def test_stage_tokens(chapters, zs):
     check("换关时会重置章节状态（WorldLoaded）", bool(body), "no WorldLoaded")
     for token in ("FZEvidence", "BlueCard", "YellowCard", "RedCard",
                   "FZStage1", "FZStage2", "FZStageC", "FZHidden",
-                  "FZStage3", "FZGateLock", "FZGateCool"):
+                  "FZStage3", "FZGateLock", "FZGateCool",
+                  "FZPhase1", "FZPhase2", "FZPhase3"):
         check("换关重置清除了 %s" % token, token in body, "not cleared")
+
+    # 45/46/47 不能再借用 FZHidden；每座塔等自己的护盾令牌，并且只在自己
+    # 的阶段通电。这个断言就是 2026-12-08 那次终章死锁的回归测试。
+    for gid, shield, phase in ((45, "FZShield1", "FZPhase1"),
+                               (46, "FZShield2", "FZPhase2"),
+                               (47, "FZShield3", "FZPhase3")):
+        check("终章塔 %d 等自己的护盾令牌 %s" % (gid, shield),
+              "case %d: return '%s';" % (gid, shield) in gates_src, "missing")
+        check("终章塔 %d 只在 %s 阶段通电" % (gid, phase),
+              "case %d: return '%s';" % (gid, phase) in gates_src, "missing")
 
 
 def test_evidence_chain(zs):

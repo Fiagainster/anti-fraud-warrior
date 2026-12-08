@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the chapter recap backdrop (FZBKGRD1-3).
+"""Generate the chapter recap backdrop (FZBKGRD1-4).
 
 One Ark Seedream image: a dark police case-file desk with evidence photos,
 red string and a data terminal. All statistics text is drawn in-engine by
@@ -10,7 +10,7 @@ The three chapter variants are the same plate tinted with the chapter accent
     python tools/gen_recap_bg.py            # generate + postprocess
     python tools/gen_recap_bg.py --build    # postprocess only
 
-Raw art: art/recap/raw/FZBKGRD.png. Output: game/graphics/FZBKGRD{1,2,3}.png.
+Raw art: art/recap/raw/FZBKGRD.png. Output: game/graphics/FZBKGRD{1,2,3,4}.png.
 """
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ ACCENTS = {
     1: (80, 168, 224),    # chapter 1: cyan blue
     2: (224, 168, 80),    # chapter 2: amber
     3: (196, 120, 208),   # chapter 3: magenta
+    4: (224, 72, 72),     # chapter 4/finale: red
 }
 
 PROMPT = (

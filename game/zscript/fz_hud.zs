@@ -298,6 +298,16 @@ class FZStatusBar : BaseStatusBar
 		OverlayRect(88, 2, 144, 18, 0xff080b10, 0.86);
 		OverlayRect(90, 13, 140, 5, 0xff381014, 1.0);
 		OverlayRect(90, 13, 140 * pct / 100.0, 5, 0xffe23a3a, 1.0);
+		// 三阶段刻度：70% / 35%，亮起的格子 = 当前阶段。
+		OverlayRect(90 + 140 * 70 / 100, 12, 1, 7, 0xfff0c050, 0.9);
+		OverlayRect(90 + 140 * 35 / 100, 12, 1, 7, 0xfff0c050, 0.9);
+		int phase = g.BossPhase();
+		if (phase > 0)
+		{
+			for (int i = 0; i < 3; i++)
+				OverlayRect(92 + i * 7, 19, 5, 2,
+					i < phase ? 0xffe23a3a : 0xff4a2020, 1.0);
+		}
 		Font f = "fzfont";
 		Font fr = "fzfont_red";
 		OverlayText(f, 94, 4, g.BossName());

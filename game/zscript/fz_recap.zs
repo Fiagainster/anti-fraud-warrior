@@ -292,6 +292,7 @@ class FZRecapScreen : StatusScreen
 		{
 			case 2: return 0xE0A850;   // 琥珀
 			case 3: return 0xC478D0;   // 品红
+			case 4: return 0xE04848;   // 终章红
 		}
 		return 0x50A8E0;             // 青蓝
 	}

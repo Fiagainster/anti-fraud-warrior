@@ -82,8 +82,8 @@ def titlepic() -> None:
     img = scrim(fit_crop(Image.open(ART).convert("RGB")))
     d = ImageDraw.Draw(img)
     outlined(d, (110, 64), "反诈战士", font(132), GREEN, 4)
-    d.text((116, 236), "净网行动 · 三章演示", font=font(32), fill=WHITE)
-    d.text((116, 286), "刷单深渊 · 装备黑市 · 警服幻影", font=font(26), fill=MUTED)
+    d.text((116, 236), "净网行动 · 四章完整版", font=font(32), fill=WHITE)
+    d.text((116, 286), "刷单深渊 · 装备黑市 · 警服幻影 · 终局织网人", font=font(24), fill=MUTED)
     d.line([(110, 906), (700, 906)], fill=GREEN, width=3)
     outlined(d, (110, 926), "按 ENTER 开始行动", font(38), AMBER, 3)
     d.text((W - 40, H - 44), "96110", font=font(24), fill=AMBER, anchor="rs")
@@ -108,20 +108,21 @@ def page_base() -> tuple[Image.Image, ImageDraw.ImageDraw]:
 
 def cred_page1() -> None:
     img, d = page_base()
-    d.text((110, 190), "三章行动", font=font(96), fill=GREEN)
+    d.text((110, 150), "四章行动", font=font(82), fill=GREEN)
     rows = [
         ("第一章", "刷单深渊", "流水线一样的刷单群，越刷越深"),
         ("第二章", "装备黑市", "油滑的市集与中介，句句是套"),
         ("第三章", "警服幻影", "冒充公检法的「权威」，最像真的那个"),
+        ("终章", "终局：织网人", "三案汇流，直捣核心数据塔"),
     ]
-    y = 380
+    y = 320
     for num, name, desc in rows:
-        d.text((116, y), num, font=font(30), fill=AMBER)
-        d.text((260, y - 14), name, font=font(52), fill=WHITE)
-        d.text((260, y + 62), desc, font=font(28), fill=MUTED)
-        d.line([(116, y + 130), (W - 116, y + 130)], fill=(20, 46, 34), width=2)
-        y += 180
-    d.text((116, 960), "每章三道抉择 · 选错掉警惕值 · 集齐证据才能开门", font=font(28), fill=GREEN)
+        d.text((116, y), num, font=font(28), fill=AMBER)
+        d.text((260, y - 12), name, font=font(46), fill=WHITE)
+        d.text((260, y + 52), desc, font=font(26), fill=MUTED)
+        d.line([(116, y + 112), (W - 116, y + 112)], fill=(20, 46, 34), width=2)
+        y += 150
+    d.text((116, 960), "每章三道抉择 · 选错掉警惕值 · 答对拿卡才能开门", font=font(28), fill=GREEN)
     out = GFX / "FZCRED1.png"
     img.save(out)
     print(f"{out}  {out.stat().st_size / 1024:.0f} KB")
@@ -152,7 +153,7 @@ def endpic() -> None:
     img = scrim(fit_crop(Image.open(ENDING_ART).convert("RGB")))
     d = ImageDraw.Draw(img)
     outlined(d, (110, 90), "净网行动 · 完", font(108), GREEN, 4)
-    d.text((116, 250), "刷单深渊 · 装备黑市 · 警服幻影", font=font(28), fill=MUTED)
+    d.text((116, 250), "刷单深渊 · 装备黑市 · 警服幻影 · 终局织网人", font=font(24), fill=MUTED)
     d.line([(110, 906), (700, 906)], fill=GREEN, width=3)
     outlined(d, (110, 926), "按任意键返回标题", font(38), AMBER, 3)
     d.text((W - 40, H - 44), "96110", font=font(24), fill=AMBER, anchor="rs")

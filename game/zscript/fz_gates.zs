@@ -371,6 +371,10 @@ class FZChoiceMenu : Menu
 		}
 
 		y = hintY - optBlock;
+		double sx = double(screen.GetWidth()) / MenuW();
+		double sy = double(screen.GetHeight()) / double(vh);
+		double numX = 44;
+		double optX = numX + 34;
 		for (int i = 0; i < 3; i++)
 		{
 			bool sel = (mSelection == i);
@@ -379,14 +383,19 @@ class FZChoiceMenu : Menu
 			Font f;
 			if (sel) f = "fzfont_green";
 			else f = "fzfont_gray";
-			int nw = mFont.StringWidth(num);
-			int cw = nw + mFont.StringWidth(opt);
-			double ox = cx - cw / 2.0 - 20;
-			DrawVText(f, Font.CR_UNTRANSLATED, ox, y, num, 1.0, vh);
-			DrawVText(f, Font.CR_UNTRANSLATED, ox + nw, y, opt, 1.0, vh);
+			if (sel)
+			{
+				// 固定编号列 + 选中底色：三行选项共享左边界，眼睛不用来回找起点。
+				screen.Dim(0xff0a1a20, 0.72, 12 * sx, (y - 3) * sy,
+					376 * sx, (fh + 6) * sy);
+				screen.Dim(0xff00c8a0, 0.9, 12 * sx, (y - 3) * sy,
+					2 * sx, (fh + 6) * sy);
+			}
+			DrawVText(f, Font.CR_UNTRANSLATED, numX, y, num, 1.0, vh);
+			DrawVText(f, Font.CR_UNTRANSLATED, optX, y, opt, 1.0, vh);
 			if (sel && (Menu.MenuTime() % 8) < 6)
 			{
-				DrawVText(mFont, Font.CR_UNTRANSLATED, ox - 16, y, ">", 1.0, vh);
+				DrawVText(mFont, Font.CR_UNTRANSLATED, numX - 14, y, ">", 1.0, vh);
 			}
 			y += fh + 5;
 		}
@@ -470,6 +479,7 @@ class FZPlayEvents : EventHandler
 	int StBossMax;
 	String StBossName;
 	bool StBossLive;
+	int StBossPhase;
 	// 成就弹窗队列：每 3 秒放一个，避免章节结案时一次弹三四个互相覆盖。
 	int AchQ[16];
 	int AchN;
@@ -544,6 +554,7 @@ class FZPlayEvents : EventHandler
 	clearscope int BossMax() { return StBossMax; }
 	clearscope String BossName() { return StBossName; }
 	clearscope bool BossLive() { return StBossLive; }
+	clearscope int BossPhase() { return StBossPhase; }
 
 	// choice 是语义编号：0 = 正确项
 	void NoteAnswer(int gid, int choice)
@@ -1041,6 +1052,12 @@ class FZPlayEvents : EventHandler
 			StBossHP = max(0, b.health);
 			int mx = b.SpawnHealth();
 			StBossMax = max(1, max(mx, StBossHP));
+			StBossPhase = 0;
+			if (b.GetClassName() == 'FZWeaver')
+			{
+				FZWeaver w = FZWeaver(b);
+				if (w != null) StBossPhase = w.mPhase;
+			}
 			if (level.mapname == "FZ01") StBossName = "闪电哥";
 			else if (level.mapname == "FZ02") StBossName = "暗影商人";
 			else if (level.mapname == "FZ03") StBossName = "影子会长";
