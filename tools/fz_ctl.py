@@ -752,6 +752,11 @@ SCENARIOS = {
                             ("key", "left", 0.6), ("wait", 0.4),
                             ("shot", "33_face4"),
                         ])),
+    # 复现/回归：第三章隐藏题 34；玩家报告答完会卡死，单独留一个场景。
+    "hidden34": (None, dict(bot=1, stop=1, timeout=25, monsters=False,
+                            want_routes=1, deadline=45, mapname="FZ03",
+                            post=["+summon", "FZGate34"],
+                            extra=["+set", "fz_autoanswer", "1"])),
     # 复现/回归：FZ04 隐藏题 44。召唤在起点前方，机器人走到 wp1 时触发。
     "hidden44": (None, dict(bot=1, stop=1, timeout=25, monsters=False,
                             want_routes=1, deadline=45, mapname="FZ04",
@@ -798,7 +803,7 @@ SCENARIOS = {
 # Scenarios that arm the in-engine route bot, and are therefore expected to
 # print "FZBOT: route armed". boot/esc drive the stock menus instead.
 BOT_SCENARIOS = ("tour", "gate", "menu", "door", "exit", "chapter", "lock",
-                 "retry", "boss", "bossphase", "bosslock", "hidden44", "full")
+                 "retry", "boss", "bossphase", "bosslock", "hidden34", "hidden44", "full")
 
 CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bossphase", "bosslock", "full")
 
