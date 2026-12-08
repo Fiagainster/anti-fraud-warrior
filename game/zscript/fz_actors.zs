@@ -349,10 +349,22 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	int mFinaleShieldState;
 	int mFormPhase;
 	bool mHalfDone;
+	int mChapter;
+	int mTeleCool;
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		if (level.mapname == "FZ01") mChapter = 1;
+		else if (level.mapname == "FZ02") mChapter = 2;
+		else if (level.mapname == "FZ03") mChapter = 3;
+		else mChapter = 4;
+	}
 
 	override void Tick()
 	{
 		Super.Tick();
+		if (mTeleCool > 0) mTeleCool--;
 		// Same silhouette, three escalating forms for the three case bosses.
 		// The finale (FZ04) is driven by FZWeaver's own phase controller, so
 		// this class must not touch the invulnerability/speed there.
@@ -362,7 +374,9 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 			{
 				mHalfDone = true;
 				A_Quake(2.0, 0.8, 0, 0);
-				FZMonsterUtil.SpawnAdds(self, "FZShill", 2, 96);
+				if (mChapter == 2) FZMonsterUtil.SpawnAdds(self, "FZRunner", 2, 96);
+				else if (mChapter == 3) FZMonsterUtil.SpawnAdds(self, "FZFakeCop", 2, 96);
+				else FZMonsterUtil.SpawnAdds(self, "FZShill", 2, 96);
 			}
 			int phase = health * 3 <= SpawnHealth() ? 2
 				: (health * 3 <= SpawnHealth() * 2 ? 1 : 0);
@@ -374,6 +388,48 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 				A_SpawnParticle(phase == 2 ? 0xFF4020 : 0xFFB040, SPF_FULLBRIGHT, 18, 2.0);
 			}
 		}
+	}
+
+	// 三章会长各一套签名招：刷单哥扔红包、暗影传送换位、影子会长追踪令。
+	action void A_ChairmanAttack()
+	{
+		FZChairman c = FZChairman(self);
+		if (c == null) return;
+		A_FaceTarget();
+		if (c.mChapter == 1)
+		{
+			A_ThrowGrenade("FZRedPacketGrenade", 48, 10, 6, false);
+			A_BruisAttack();
+		}
+		else if (c.mChapter == 2)
+		{
+			if (c.mTeleCool <= 0) c.TeleportBoss();
+			A_SPosAttack();
+			A_SPosAttack();
+		}
+		else if (c.mChapter == 3)
+		{
+			FZMonsterUtil.LaunchSeeker(self, "FZWantedShot");
+			A_BruisAttack();
+		}
+		else
+		{
+			A_BruisAttack();
+		}
+	}
+
+	void TeleportBoss()
+	{
+		// 黑市 Boss 房的安全点；只在 FZ02 生效。
+		int pick = random(0, 2);
+		double tx = 1780;
+		double ty = 368;
+		if (pick == 1) { tx = 1980; ty = 368; }
+		else if (pick == 2) { tx = 1880; ty = 430; }
+		SetOrigin((tx, ty, pos.z), false);
+		mTeleCool = 4 * TICRATE;
+		A_Quake(2.0, 0.5, 0, 0);
+		A_SpawnParticle(0xE0A850, SPF_FULLBRIGHT, 24, 1.8);
 	}
 
 	Default
@@ -400,7 +456,7 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	Melee:
 	Missile:
 		FZCH F 8 A_FaceTarget;
-		FZCH G 8 A_BruisAttack;
+		FZCH G 8 A_ChairmanAttack;
 		Goto See;
 	Pain:
 		FZCH H 2 A_Pain;
@@ -524,7 +580,7 @@ class FZWeaver : FZChairman
 			if (n == 2) p.GiveInventory("FZPhase2", 1);
 			else p.GiveInventory("FZPhase3", 1);
 		}
-		SetOrigin((1872, 624, pos.z), false);
+		SetOrigin((1984, 640, pos.z), false);
 		SpawnAdds(n);
 	}
 
@@ -812,6 +868,7 @@ class FZLinker : ChaingunGuy
 	Missile:
 		FZLN F 5 A_FaceTarget;
 		TNT1 A 0 A_Jump(96, "Fan");
+		TNT1 A 0 A_Jump(64, "Ads");
 		FZLN G 3 A_CPosAttack;
 		FZLN F 4 A_FaceTarget;
 		FZLN G 3 A_CPosAttack;
@@ -819,6 +876,10 @@ class FZLinker : ChaingunGuy
 	Fan:
 		FZLN G 0 A_CustomBulletAttack(12.0, 0, 5, 3, "BulletPuff");
 		FZLN G 10;
+		Goto See;
+	Ads:
+		FZLN G 0 A_PainAttack("FZAdDrone", 0, 0, 2);
+		FZLN G 8;
 		Goto See;
 	Pain:
 		FZLN H 3 A_Pain;
@@ -840,6 +901,51 @@ class FZLinker : ChaingunGuy
 	}
 }
 
+// ------------------------------------------------------ 广告无人机 (引流客) --
+// A tiny LostSoul-type summoned by the linker. It inherits the skull's
+// A_SkullAttack, so it needs no new AI; the carder sprite scaled down reads
+// as a floating ad/card. Capped by A_PainAttack(..., limit=2).
+class FZAdDrone : LostSoul
+{
+	Default
+	{
+		Health 20;
+		Speed 10;
+		Damage 5;
+		Scale 0.55;
+		RenderStyle "Add";
+		Alpha 0.85;
+		SeeSound "";
+		PainSound "";
+		DeathSound "";
+	}
+
+	States
+	{
+	Spawn:
+		FZCD A 10 A_Look;
+		Loop;
+	See:
+		FZCD B 3 A_Chase;
+		FZCD C 3 A_Chase;
+		FZCD D 3 A_Chase;
+		FZCD E 3 A_Chase;
+		Loop;
+	Missile:
+		FZCD C 8 A_FaceTarget;
+		FZCD D 4 A_SkullAttack;
+		FZCD CD 4;
+		Goto Missile+2;
+	Death:
+		FZCD I 6;
+		FZCD J 6 A_Scream;
+		FZCD K 6 A_NoBlocking;
+		FZCD L 6;
+		FZCD M -1;
+		Stop;
+	}
+}
+
 class FZCarder : FZBroker
 {
 	Default
@@ -850,6 +956,27 @@ class FZCarder : FZBroker
 		RenderStyle "Translucent";
 		Obituary "%o 被卡农收走了最后一张卡。";
 	}
+	// “收卡”只收弹药，不碰钥匙：偷走蓝/黄/红卡会直接卡关，不能做。
+	action void A_CarderStrike()
+	{
+		if (target == null || !CheckMeleeRange())
+		{
+			A_SargAttack();
+			return;
+		}
+		A_SargAttack();
+		if (target != null && target.player != null)
+		{
+			target.TakeInventory("FZClip", 12);
+			target.TakeInventory("Clip", 12);
+			target.TakeInventory("FZShell", 4);
+			target.TakeInventory("Shell", 4);
+			target.TakeInventory("FZCell", 8);
+			target.TakeInventory("Cell", 8);
+			A_StartSound("fz/gate_close", CHAN_AUTO);
+		}
+	}
+
 	States
 	{
 	Spawn:
@@ -876,7 +1003,7 @@ class FZCarder : FZBroker
 		Goto See;
 	Melee:
 		FZCD F 8 A_FaceTarget;
-		FZCD G 8 A_SargAttack;
+		FZCD G 8 A_CarderStrike;
 		Goto See;
 	Pain:
 		FZCD H 2 A_PainVoice;
@@ -950,10 +1077,12 @@ class FZLedger : FZScalper
 class FZUnsealer : FZFakeCop
 {
 	int mHealCool;
+	int mReviveCool;
 
 	override void Tick()
 	{
 		Super.Tick();
+		if (mReviveCool > 0) mReviveCool--;
 		if (mHealCool > 0)
 		{
 			mHealCool--;
@@ -989,6 +1118,34 @@ class FZUnsealer : FZFakeCop
 			A_StartSound("fz/health", CHAN_AUTO);
 			A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 20, 1.4);
 		}
+		else if (mReviveCool <= 0)
+		{
+			if (TryReviveOne()) mReviveCool = 6 * TICRATE;
+		}
+	}
+
+	private bool TryReviveOne()
+	{
+		let it = ThinkerIterator.Create("Actor");
+		while (true)
+		{
+			let t = it.Next();
+			if (t == null) break;
+			Actor a = Actor(t);
+			if (a == null || a == self || !a.bIsMonster || a.health > 0) continue;
+			if (self.Distance3D(a) > 256) continue;
+			name cls = a.GetClassName();
+			// 复活 Boss 会直接坏档；分身/无人机可以拉起来，但也不值得。
+			if (cls == 'FZChairman' || cls == 'FZWeaver' || cls == 'FZClone'
+				|| cls == 'FZAdDrone')
+				continue;
+			a.Revive();
+			if (target != null) a.target = target;
+			A_StartSound("fz/health", CHAN_AUTO);
+			A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 24, 1.6);
+			return true;
+		}
+		return false;
 	}
 
 	Default

@@ -10,7 +10,7 @@ class FZBotRoutes
 		if (map == "FZ01") return 27;
 		if (map == "FZ02") return 26;
 		if (map == "FZ03") return 26;
-		if (map == "FZ04") return 37;
+		if (map == "FZ04") return 36;
 		return 0;
 	}
 
@@ -154,17 +154,16 @@ class FZBotRoutes
 				case 23: return 1620;
 				case 24: return 1664;
 				case 25: return 1700;
-				case 26: return 1720;
-				case 27: return 1880;
-				case 28: return 1880;
-				case 29: return 2020;
-				case 30: return 2020;
-				case 31: return 2020;
-				case 32: return 1870;
-				case 33: return 1870;
-				case 34: return 2020;
-				case 35: return 2100;
-				case 36: return 2160;
+				case 26: return 1770;
+				case 27: return 1984;
+				case 28: return 2200;
+				case 29: return 2200;
+				case 30: return 1985;
+				case 31: return 1984;
+				case 32: return 2100;
+				case 33: return 2250;
+				case 34: return 2400;
+				case 35: return 2464;
 			}
 		}
 		return 0;
@@ -299,17 +298,16 @@ class FZBotRoutes
 				case 23: return 672;
 				case 24: return 672;
 				case 25: return 620;
-				case 26: return 470;
-				case 27: return 700;
-				case 28: return 560;
-				case 29: return 500;
-				case 30: return 470;
-				case 31: return 700;
-				case 32: return 800;
-				case 33: return 700;
-				case 34: return 690;
-				case 35: return 690;
-				case 36: return 700;
+				case 26: return 460;
+				case 27: return 560;
+				case 28: return 460;
+				case 29: return 700;
+				case 30: return 820;
+				case 31: return 640;
+				case 32: return 690;
+				case 33: return 690;
+				case 34: return 650;
+				case 35: return 650;
 			}
 		}
 		return 0;

@@ -840,8 +840,11 @@ def run(scenario: str, mapname: str | None = None) -> int:
     opts.pop("kill_boss", None)           # legacy flag, replaced by the seam
     expect_locked = opts.pop("expect_locked", False)
     stop_on = opts.pop("stop_on", "")
-    if scenario in CHAPTER_SCENARIOS and not mapname:
+    scenario_map = opts.get("mapname")
+    if scenario in CHAPTER_SCENARIOS and not mapname and not scenario_map:
         mapname = "FZ01"
+    if not mapname and scenario_map:
+        mapname = scenario_map
     if mapname:
         opts["mapname"] = mapname
     proc, fh = launch(**opts)

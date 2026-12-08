@@ -1378,6 +1378,34 @@ def test_r3_assets() -> None:
         check("生成脚本 %s" % tool, (ROOT / "tools" / tool).exists())
 
 
+def test_combat_extras(chapters, zs):
+    """2026-12-08: 召唤无人机 / 卡农收弹药 / 解封匠复活 / 会长签名招 / 640 竞技场。"""
+    print("\n== 新战斗能力 ==")
+    check("引流客召唤广告无人机", "class FZAdDrone" in zs
+          and 'A_PainAttack("FZAdDrone"' in zs)
+    body = func_body(zs, "A_CarderStrike")
+    check("卡农收弹药（不碰钥匙卡）",
+          "CheckMeleeRange" in body and "TakeInventory" in body
+          and "RedCard" not in body, "A_CarderStrike missing or steals keys")
+    check("解封匠复活尸体（排除 Boss）",
+          "TryReviveOne" in zs and ".Revive()" in zs
+          and "FZWeaver" in func_body(zs, "TryReviveOne"))
+    check("会长三章签名招",
+          "A_ChairmanAttack" in zs and "mChapter" in zs
+          and "TeleportBoss" in zs)
+    ch = next(c for c in chapters if c["name"] == "FZ04")
+    m, w = chapter_map(ch)
+    check("FZ04 终章竞技场扩到 640+",
+          max(v[0] for v in w["verts"]) >= 2400,
+          "max x=%s" % max(v[0] for v in w["verts"]))
+    marks = m.marks
+    for a, b in (("shield1", "shield2"), ("shield1", "shield3"),
+                 ("shield2", "shield3")):
+        pa, pb = marks[a], marks[b]
+        d = ((pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2) ** 0.5
+        check("FZ04 %s/%s 相距 >=192" % (a, b), d >= 192, "d=%.1f" % d)
+
+
 def main() -> int:
     chapters = gen_maps.CHAPTERS
     doomed, chain = mapinfo()
@@ -1406,6 +1434,7 @@ def main() -> int:
     test_r1_ui(zs)
     test_r2_ui(zs)
     test_r3_assets()
+    test_combat_extras(chapters, zs)
 
     print()
     if FAILS:

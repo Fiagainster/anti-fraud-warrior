@@ -1438,6 +1438,13 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     boss = sec(224, 150, w="FZ1HAZ", fl="FZ1GRATE")
     hidden = sec(112, 140)
     nook = sec(128, 220, w=cwall)
+    # FZ04 gets a 640x640 core arena; the three shared chapters keep the
+    # compact 416x480 boss room. The extra space is for three shield pylons,
+    # cover pillars and a boss that actually moves between phases.
+    boss_rect = (1664, 256, 2304, 896) if finale else (1664, 384, 2080, 864)
+    nook_rect = (2304, 576, 2464, 704) if finale else (2080, 576, 2240, 704)
+    boss_exit_x = 2464 if finale else 2240
+    boss_x, boss_y = (1984, 640) if finale else (1880, 700)
     rooms = [
         dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
         dict(sec=hall, rect=(256, 0, 1152, 512), wall=wall,
@@ -1448,17 +1455,17 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
              extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
         dict(sec=z3, rect=(1216, 512, 1632, 864), wall=wall,
              extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
-        dict(sec=boss, rect=(1664, 384, 2080, 864), wall=wall,
+        dict(sec=boss, rect=boss_rect, wall=wall,
              extra_opens={"w": [(640, 704)]}),
         dict(sec=hidden, rect=(384, -320, 704, -32), wall=cwall,
              extra_opens={"n": [(480, 544)]}),
-        dict(sec=nook, rect=(2080, 576, 2240, 704), wall=cwall,
+        dict(sec=nook, rect=nook_rect, wall=cwall,
              extra_opens={"e": [(576, 704)]}),
     ]
     conns = [
         (brief, hall, "v", 256, 96, 160, 0),
         (hall, z1, "h", 512, 480, 544, 0),
-        (boss, nook, "v", 2080, 576, 704, 52),
+        (boss, nook, "v", nook_rect[0], 576, 704, 52),
     ]
     build_rooms(m, rooms, conns)
 
@@ -1467,7 +1474,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.door(1632, 640, 1664, 704, 1, z3, boss)
     m.door_h(480, -32, 544, 0, 0, hall, hidden)
     sd = m.side(nook, "SW1EXIT")
-    m.line(2240, 704, 2240, 576, front=sd, blocking=True, special=11)
+    m.line(boss_exit_x, 704, boss_exit_x, 576, front=sd, blocking=True, special=11)
 
     # the fraud floor: low conveyor islands down the middle, with a raised
     # "refund platform" at the west end
@@ -1524,7 +1531,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(500, -240, STIMPACK)
     m.thing(500, -120, STIMPACK)
     m.thing(620, -240, ED_APP)
-    m.thing(1880, 700, ED_WEAVER if finale else BARON, angle=180)
+    m.thing(boss_x, boss_y, ED_WEAVER if finale else BARON, angle=180)
     m.thing(1700, 672, 3965)  # finale knowledge card
     for i, t in enumerate(boss_adds):
         m.thing(1720 + i * 150, 430, t, angle=180)
@@ -1542,26 +1549,26 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     if finale:
         # 三道护盾塔分散到西/东/南三个角，不再是“站中间连点三次”。
         # 45/46/47 各自只在对应阶段通电；塔之间留出跑位和卡视线的空间。
-        tower_spots = ((1720, 470), (2020, 470), (1870, 800))
+        tower_spots = ((1770, 460), (2200, 460), (1985, 820))
         for i, (tx, ty) in enumerate(tower_spots):
             m.thing(tx, ty, GATE_EDNUM[45 + i])
         # 两根半高掩体，给追踪弹/冲撞提供绕柱空间；不挡三座塔与 Boss 的连线。
-        for px, py in ((1780, 610), (1960, 610)):
+        for px, py in ((1860, 560), (2100, 560)):
             m.solid_block(px - 16, py - 16, px + 16, py + 16, boss, cwall)
 
     m.marks = {
         "start": (128, 128),
         "gate_a": (560, 640), "gate_b": (900, 640),
         "gate_c": (1360, 640), "gate_hidden": (544, -176),
-        "boss": (1880, 700), "exit": (2160, 700),
+        "boss": (boss_x, boss_y), "exit": (2160, 700) if not finale else (2400, 650),
         "evidence": crates,
         "door_blue": (752, 672), "door_yellow": (1200, 672),
         "door_red": (1648, 672), "door_hidden": (512, -16),
     }
     if finale:
-        m.marks["shield1"] = (1720, 470)
-        m.marks["shield2"] = (2020, 470)
-        m.marks["shield3"] = (1870, 800)
+        m.marks["shield1"] = (1770, 460)
+        m.marks["shield2"] = (2200, 460)
+        m.marks["shield3"] = (1985, 820)
     m.route = [
         (128, 128), (230, 128), (330, 128), (400, 160), (480, 300),
         (480, 480), (560, 640), (640, 780), (640, 700), (700, 672),
@@ -1570,9 +1577,8 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         (1450, 700), (1550, 680), (1600, 672), (1620, 672),
         (1700, 672) if not finale else (1664, 672),
         (1880, 700) if not finale else (1700, 620),
-    ] + ([(1720, 470), (1880, 700), (1880, 560), (2020, 500), (2020, 470),
-          (2020, 700), (1870, 800), (1870, 700), (2020, 690), (2100, 690),
-          (2160, 700)]
+    ] + ([(1770, 460), (1984, 560), (2200, 460), (2200, 700), (1985, 820),
+          (1984, 640), (2100, 690), (2250, 690), (2400, 650), (2464, 650)]
          if finale else [(2160, 700)])
     return m
 
