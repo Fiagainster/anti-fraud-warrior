@@ -1427,7 +1427,7 @@ def test_chapter_progress(zs):
     check("四章 episode 都已注册",
           all(("episode FZ0%d" % i) in mapinfo for i in range(1, 5)))
     gal = strip_comments(read(ZSCRIPT / "fz_gallery.zs"))
-    check("图鉴写明解封匠复活技能", "绿色粒子" in gal and "优先集火" in gal)
+    check("图鉴写明解封匠复活技能", "视线内尸体" in gal and "优先集火" in gal)
 
 
 def main() -> int:

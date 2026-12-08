@@ -126,7 +126,7 @@ class FZGalleryData
 				case 6: return "扇形链接弹+召无人机；先清无人机。";
 				case 7: return "半透明伏击，近战收弹药；别贴脸。";
 				case 8: return "追踪流水弹；保持移动、用掩体。";
-				case 9: return "回血、复活尸体；绿色粒子=复活，优先集火。";
+				case 9: return "回血、复活视线内尸体；看不到就不会触发，优先集火。";
 				case 10: return "三阶段；二阶段分散、三阶段召唤；先答三塔。";
 			}
 		}

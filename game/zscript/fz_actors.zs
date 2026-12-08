@@ -1101,7 +1101,9 @@ class FZUnsealer : FZFakeCop
 			Actor a = Actor(t);
 			if (a == null || a == self || !a.bIsMonster || a.health <= 0) continue;
 			if (a.health >= a.SpawnHealth()) continue;
-			if (self.Distance3D(a) > 256) continue;
+			// 只能治疗/复活自己看得见的怪。旧逻辑只算 256 距离，
+			// 隔墙也会触发，玩家会看到“没见到解封匠，尸体却站起来”。
+			if (self.Distance3D(a) > 256 || !CheckSight(a)) continue;
 			name cls = a.GetClassName();
 			// Never heal the chapter/finale boss: a support monster that
 			// undoes boss damage would make the finale unwinnable.
@@ -1130,7 +1132,7 @@ class FZUnsealer : FZFakeCop
 			if (t == null) break;
 			Actor a = Actor(t);
 			if (a == null || a == self || !a.bIsMonster || a.health > 0) continue;
-			if (self.Distance3D(a) > 256) continue;
+			if (self.Distance3D(a) > 256 || !CheckSight(a)) continue;
 			name cls = a.GetClassName();
 			// 复活 Boss 会直接坏档；分身/无人机可以拉起来，但也不值得。
 			if (cls == 'FZChairman' || cls == 'FZWeaver' || cls == 'FZClone'
