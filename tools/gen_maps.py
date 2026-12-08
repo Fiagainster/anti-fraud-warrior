@@ -1661,6 +1661,12 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         m.thing(x, y, ED_EVIDENCE)
     m.thing(160, -280, ED_APP)
     m.thing(1200, 192, 3965)
+    # 终章补给：终章没有普通补给点，选关/弹尽时会变成资源墙。
+    # 放在起点/蓝区/红区/脊背，三塔与 Boss 弹道之外，玩家顺路就能拿。
+    m.thing(330, 320, STIMPACK)      # 起点→脊背
+    m.thing(700, 720, SHELLS)        # 蓝区
+    m.thing(1200, 320, 2007)         # 脊背，靠近红门
+    m.thing(1560, 300, 2012)         # 红区，Boss 房入口前
     m.thing(120, 120, PLAYER1_START, angle=0)
     m.thing(2240, 320, ED_WEAVER, angle=180)
     m.thing(2100, 320, ED_BRIEF)

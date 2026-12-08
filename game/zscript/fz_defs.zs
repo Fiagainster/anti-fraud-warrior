@@ -193,6 +193,15 @@ class FZGateTerminal : Inventory abstract
 	bool done;
 	bool mSaidApproach;
 	bool mSaidInactive;
+	// Once answered, the terminal stays disarmed until the player actually
+	// leaves its radius. Without this, standing still for the 4 s cooldown
+	// re-opened the menu on the next tick (FZGateCool is only consumed by
+	// the next touch), which could chain-damage a player reading the radio.
+	bool mArmed;
+	// Finale shield towers: -1 = not a tower / not initialised, 0 = dim,
+	// 1 = lit for the current boss phase. Cached so we only touch render
+	// state when it actually changes.
+	int mTowerState;
 	// Per-terminal cooldown in tics. The player-level FZGateCool token is a
 	// one-shot (the next touch eats it), which is useless while the player
 	// stands inside the terminal: the very next tic opens the menu again.
@@ -204,6 +213,30 @@ class FZGateTerminal : Inventory abstract
 	{
 		Super.Tick();
 		if (mCool > 0) mCool--;
+		if (!mArmed && mCool == 0)
+		{
+			Actor p = players[0].mo;
+			// Re-arm only after the player has stepped clear (56 units is a
+			// little outside the 16-unit terminal radius + 48-unit height).
+			if (p == null || Distance3D(p) > 56.0) mArmed = true;
+		}
+		UpdateTowerLight();
+	}
+
+	// 45/46/47 are the three boss-room shield towers. They should read as
+	// dead until the matching boss phase gives the player FZPhase1/2/3.
+	// The old code had no visual state at all, so the player had to walk to
+	// all three and press E to find the live one.
+	private void UpdateTowerLight()
+	{
+		name phase = FZGateData.PhaseNeed(GateId());
+		if (phase == '') return;
+		Actor p = players[0].mo;
+		int want = (p != null && p.CountInv(phase) > 0) ? 1 : 0;
+		if (want == mTowerState) return;
+		mTowerState = want;
+		if (want == 1) A_SetRenderStyle(1.0, STYLE_Add);
+		else A_SetRenderStyle(0.28, STYLE_Translucent);
 	}
 
 	void StartCool(int ticks)
@@ -240,11 +273,13 @@ class FZGateTerminal : Inventory abstract
 	{
 		Super.PostBeginPlay();
 		ChangeTid(3942); // shared gate tid: lets play code find terminals
+		mArmed = true;
+		mTowerState = -1;
 	}
 
 	override bool TryPickup(in out Actor toucher)
 	{
-		if (done || mCool > 0) return false;
+		if (done || mCool > 0 || !mArmed) return false;
 		if (toucher == null || toucher.player == null) return false;
 		// Already answered this gate? Its stage token is already carried.
 		// Gate ids end in 1/2 (11/12, 21/22, 31/32), i.e. "first/second

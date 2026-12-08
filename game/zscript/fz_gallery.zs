@@ -563,7 +563,7 @@ class FZGalleryMenu : Menu
 			VT(mGold, dx + 76, 100, FZGalleryData.Name(mTab, mSel), 1.0);
 			let dl = mFont.BreakLines(FZGalleryData.Desc(mTab, mSel), 124);
 			double yy = 122;
-			for (int i = 0; i < min(dl.Count(), 2); i++)
+			for (int i = 0; i < min(dl.Count(), 3); i++)
 			{
 				VT(mFont, dx + 76, yy, dl.StringAt(i), 1.0);
 				yy += 15;

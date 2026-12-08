@@ -98,6 +98,18 @@ class FZStatusBar : BaseStatusBar
 			if (c == 2) return "拒绝线下送现金";
 			if (!closed) return "擒获影子会长";
 		}
+		else if (level.mapname == "FZ04")
+		{
+			if (c == 0) return "潜入核心数据塔";
+			if (c == 1) return "追查推流任务";
+			if (c == 2) return "识破出借银行卡";
+			if (!closed)
+			{
+				// 三座塔只在本阶段通电；HUD 只给目标，具体哪座靠塔的
+				// 亮度/无线电判断。
+				return "破解护盾，击败织网人";
+			}
+		}
 		return "前往出口结案";
 	}
 
@@ -236,29 +248,29 @@ class FZStatusBar : BaseStatusBar
 		int n = min(lines.Count(), 3);
 		int lineH = int(16.0 * sc);
 
-		// 面板固定 90..148：两行时宽松，三行时也放得下。
-		OverlayRect(10, 90, 300, 58, 0xff060a11, 0.55);
-		OverlayRect(10, 90, 300, 1, 0xff00c8a0, 0.8);
-		OverlayRect(10, 147, 300, 1, 0xff005a50, 0.8);
-		OverlayRect(10, 90, 1, 58, 0xff0096be, 0.8);
-		OverlayRect(14, 96, 36, 36, 0xff0a1420, 0.7);
-		OverlayRect(14, 96, 36, 1, 0xff0096be, 0.7);
-		OverlayRect(14, 131, 36, 1, 0xff0096be, 0.7);
-		OverlayRect(14, 96, 1, 36, 0xff0096be, 0.7);
-		OverlayRect(49, 96, 1, 36, 0xff0096be, 0.7);
-		if (!OverlayImage("FZPORT", 15, 97, 34, 34))
+		// 面板下移 4px，给准星和上半屏多一点空间；仍保持 3 行可读。
+		OverlayRect(10, 94, 300, 58, 0xff060a11, 0.55);
+		OverlayRect(10, 94, 300, 1, 0xff00c8a0, 0.8);
+		OverlayRect(10, 151, 300, 1, 0xff005a50, 0.8);
+		OverlayRect(10, 94, 1, 58, 0xff0096be, 0.8);
+		OverlayRect(14, 100, 36, 36, 0xff0a1420, 0.7);
+		OverlayRect(14, 100, 36, 1, 0xff0096be, 0.7);
+		OverlayRect(14, 135, 36, 1, 0xff0096be, 0.7);
+		OverlayRect(14, 100, 1, 36, 0xff0096be, 0.7);
+		OverlayRect(49, 100, 1, 36, 0xff0096be, 0.7);
+		if (!OverlayImage("FZPORT", 15, 101, 34, 34))
 		{
-			OverlayRect(22, 102, 10, 10, 0xffc69e7c, 1.0);
-			OverlayRect(22, 100, 10, 3, 0xff222024, 1.0);
-			OverlayRect(18, 114, 20, 7, 0xff162638, 1.0);
+			OverlayRect(22, 106, 10, 10, 0xffc69e7c, 1.0);
+			OverlayRect(22, 104, 10, 3, 0xff222024, 1.0);
+			OverlayRect(18, 118, 20, 7, 0xff162638, 1.0);
 		}
 
-		OverlayText(gold, 54, 92, "周队");
-		OverlayText(gray, 286, 92, "[R]");
+		OverlayText(gold, 54, 96, "周队");
+		OverlayText(gray, 286, 96, "[R]");
 		if ((level.time / 9) % 2 == 0)
-			OverlayRect(297, 93, 4, 4, 0xff33ffcc, 0.9);
+			OverlayRect(297, 97, 4, 4, 0xff33ffcc, 0.9);
 
-		double y = 109;
+		double y = 113;
 		for (int i = 0; i < n; i++)
 		{
 			OverlayText(white, 54, y, lines.StringAt(i), sc);

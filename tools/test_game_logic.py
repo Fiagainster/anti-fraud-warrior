@@ -572,8 +572,11 @@ def test_evidence_chain(zs):
     choice = func_body(zs, "GateChoice")
     check("答错不退休终端（done 仅在答对时置位）",
           re.search(r"if\s*\(\s*choice\s*==\s*GateCorrect\(gid\)\s*\)\s*"
-                    r"g\.done\s*=\s*true", choice) is not None,
-          "GateChoice() 里 done 的置位条件不是答对")
+                    r"g\.done\s*=\s*true", choice) is not None
+          or ("FinishGateTouch(gid, choice == GateCorrect(gid))" in choice
+              and re.search(r"if\s*\(\s*correct\s*\)\s*g\.done\s*=\s*true", zs)
+              is not None),
+          "GateChoice()/FinishGateTouch() 里 done 的置位条件不是答对")
     check("终端冷却走开即失效（mCool 到期后可重触发）",
           "mCool > 0" in zs and "StartCool" in zs,
           "缺少每终端冷却：站着不动会被反复喂菜单")
@@ -594,6 +597,10 @@ def test_evidence_chain(zs):
     check("出口开关要求先打赢 Boss（WorldLinePreActivated 拦激活）",
           "ShouldActivate" in gate and "FZStage3" in gate,
           "出口没有把关：走到最里面按一下就能通关")
+    check("审判门也要 3 件证据（在门上检查，不在第三题）",
+          "FZ_LINE_DOOR_LOCKED_RAISE" in gate and "FZ_LINE_LOCK_RED_CARD" in gate
+          and "FZEvidence" in gate and "RedCard" in gate,
+          "审判门没有证据链检查，或又回到了第三题双条件")
     # 比对的必须是引擎内部枚举，不是 UDMF 里写的 11。
     # 地图 namespace 是 ZDoomTranslated，装载时 xlat/base.txt 的
     # `11 = USE, Exit_Normal (0)` 会把 Line.special 改写成 Exit_Normal

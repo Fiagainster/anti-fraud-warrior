@@ -100,6 +100,11 @@ class FZRecapScreen : StatusScreen
 		return mEv == null ? 0 : mEv.WrongOf(gid);
 	}
 
+	private int WrongChoiceOf(int gid)
+	{
+		return mEv == null ? 0 : mEv.WrongChoiceOf(gid);
+	}
+
 	private bool SolvedOf(int gid)
 	{
 		return mEv != null && mEv.SolvedOf(gid);
@@ -107,10 +112,13 @@ class FZRecapScreen : StatusScreen
 
 	private static String GateName(int gid)
 	{
-		if (gid % 10 == 2) return "抉择二";
-		if (gid % 10 == 3) return "抉择三";
-		if (gid % 10 == 4) return "隐藏题";
-		return "抉择一";
+		if (gid >= 45) return "护盾题";
+		String base;
+		if (gid % 10 == 2) base = "抉择二";
+		else if (gid % 10 == 3) base = "抉择三";
+		else if (gid % 10 == 4) base = "隐藏题";
+		else base = "抉择一";
+		return String.Format("%s·%s", FZGateData.Kind(gid), base);
 	}
 
 	private void Build()
@@ -127,6 +135,15 @@ class FZRecapScreen : StatusScreen
 			+ (SolvedOf(g2) && FirstTryOf(g2) != 1 ? 1 : 0)
 			+ (SolvedOf(g3) && FirstTryOf(g3) != 1 ? 1 : 0);
 		int wrong = WrongOf(g1) + WrongOf(g2) + WrongOf(g3) + WrongOf(g4);
+		int shieldFirst = 0;
+		int shieldWrong = 0;
+		if (mCh == 4)
+		{
+			shieldFirst = (FirstTryOf(45) == 1 ? 1 : 0)
+				+ (FirstTryOf(46) == 1 ? 1 : 0)
+				+ (FirstTryOf(47) == 1 ? 1 : 0);
+			shieldWrong = WrongOf(45) + WrongOf(46) + WrongOf(47);
+		}
 		int ev = min(mEv == null ? 0 : mEv.EvAtExit(), 3);
 		bool boss = mEv != null && mEv.BossDown();
 		int deaths = mEv == null ? 0 : mEv.Deaths();
@@ -183,30 +200,50 @@ class FZRecapScreen : StatusScreen
 		Push(mGray, 212, 124, 1, "阵亡次数");
 		if (deaths > 0) Push(mRed, 312, 124, 1, String.Format("%d 次", deaths));
 		else Push(mWhite, 312, 124, 1, String.Format("%d 次", deaths));
+		// 终章护盾题单独一行：先只展示，不改 100 分公式（避免分数膨胀）。
+		if (mCh == 4)
+		{
+			Push(mGray, 24, 140, 1, "护盾首答");
+			Push(mWhite, 124, 140, 1, String.Format("%d/3", shieldFirst));
+			Push(mGray, 212, 140, 1, "护盾答错");
+			if (shieldWrong > 0) Push(mRed, 312, 140, 1, String.Format("%d 次", shieldWrong));
+			else Push(mWhite, 312, 140, 1, "0 次");
+		}
 		// 复盘：第一次没答对的题，写出“你选了什么 → 应选什么”。
-		// 第一道错题再补一行原理，给玩家一个可以带走的一句话；
-		// 其余题目的原理在行动档案的骗术页里可查。
-		int ry = 138;
+		// 终章要留出护盾题统计行，复盘从 156 开始（最多放两条）。
+		int ry = (mCh == 4 ? 156 : 138);
 		bool firstReview = true;
 		if (FirstTryOf(g1) != 1)
 		{
 			ry = PushReview(g1, ry);
-			if (firstReview && ry + 9 < 200) { Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g1))); ry += 9; }
+			if (firstReview && ry + 9 < 200)
+			{
+				Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g1)));
+				ry += 9;
+				Push(mGray, 24, ry, 0.54, String.Format("你错在：%s", FZGateData.Why(g1, WrongChoiceOf(g1))));
+				ry += 9;
+			}
 			firstReview = false;
 		}
-		if (FirstTryOf(g2) != 1)
+		if (FirstTryOf(g2) != 1 && ry + 18 < 200)
 		{
 			ry = PushReview(g2, ry);
 			if (firstReview && ry + 9 < 200) { Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g2))); ry += 9; }
 			firstReview = false;
 		}
-		if (FirstTryOf(g3) != 1)
+		if (FirstTryOf(g3) != 1 && ry + 18 < 200)
 		{
 			ry = PushReview(g3, ry);
 			if (firstReview && ry + 9 < 200) { Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g3))); ry += 9; }
 			firstReview = false;
 		}
-		if (FirstTryOf(g4) == 2 && ry + 18 < 200) PushReview(g4, ry);
+		if (FirstTryOf(g4) == 2 && ry + 18 < 200) ry = PushReview(g4, ry);
+		if (mCh == 4)
+		{
+			if (FirstTryOf(45) != 1 && ry + 18 < 200) ry = PushReview(45, ry);
+			if (FirstTryOf(46) != 1 && ry + 18 < 200) ry = PushReview(46, ry);
+			if (FirstTryOf(47) != 1 && ry + 18 < 200) ry = PushReview(47, ry);
+		}
 	}
 
 	private void Push(Font f, int x, int y, double s, String t)

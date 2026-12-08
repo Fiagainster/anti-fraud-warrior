@@ -574,8 +574,16 @@ class FZWeaver : FZChairman
 		Actor p = players[0].mo;
 		if (p != null)
 		{
-			if (n == 2) p.GiveInventory("FZPhase2", 1);
-			else p.GiveInventory("FZPhase3", 1);
+			if (n == 2)
+			{
+				p.TakeInventory("FZPhase1", 1);
+				p.GiveInventory("FZPhase2", 1);
+			}
+			else
+			{
+				p.TakeInventory("FZPhase2", 1);
+				p.GiveInventory("FZPhase3", 1);
+			}
 		}
 		SetOrigin((2240, 320, pos.z), false);
 		SpawnAdds(n);

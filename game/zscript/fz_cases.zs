@@ -154,7 +154,8 @@ class FZCaseMenu : Menu
 		int n = FZCaseData.Count();
 		screen.Dim(0, 0.9, 0, 0, screen.GetWidth(), screen.GetHeight());
 		VT(mGold, 24, 4, "案例档案", 2.0);
-		VT(mGray, 24, 30, "真实案例 · 上线前需按警方公开通报复核", 0.85);
+		VT(mGray, 24, 30, "真实案例 · 来源见条目标注", 0.85);
+		VT(mGray, 24, 43, "↑↓ 选择 · ESC 返回", 0.8);
 
 		// left list
 		int first = max(0, mSel - 6);
@@ -188,8 +189,6 @@ class FZCaseMenu : Menu
 			VT(mGray, dx, yy, src.StringAt(i), 0.8);
 			yy += 13;
 		}
-
-		VT(mGray, 24, 210, "↑↓ 选择 · ESC 返回", 0.8);
 	}
 
 	override bool MenuEvent(int mkey, bool fromcontroller)

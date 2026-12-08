@@ -17,7 +17,7 @@ python tools\fetch_vendor.py import --uzdoom <UZDoom目录> --freedoom <freedoom
 python tools\build.py           # 打包 game/ -> build/fanzha-demo.pk3
 run.bat                         # 游玩（窗口 1280x720）
 python tools\fz_ctl.py check    # 脚本编译预检（改代码后必跑）
-python tools\fz_ctl.py tour     # 第一章自动化回归（预期 9/9）
+python tools\fz_ctl.py tour     # 第一章自动化回归
 ```
 
 ## 角色手册

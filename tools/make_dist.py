@@ -70,7 +70,7 @@ start "" "uzdoom.exe" -config "fz-settings.cfg" -logfile "fz-play.log" -iwad "fr
  +bind MWheelUp weapprev +bind MWheelDown weapnext ^
  +bind Q weapprev +bind Z weapnext ^
  +bind F1 "openmenu FZHelpMenu" +bind H "openmenu FZHelpMenu" ^
- +bind F10 "openmenu FZQuitMenu" +bind K "openmenu FZQuitMenu"
+ +bind F10 menu_main +bind K "openmenu FZQuitMenu"
 if errorlevel 1 goto nocreate
 popd
 exit /b 0
@@ -147,10 +147,13 @@ README = """反诈战士 · 四章完整演示 v1.0
 W A S D        移动
 鼠标            转向
 鼠标左键        开火
-E              使用（开门 / 出口开关）
+E              使用（开门 / 出口开关；拾取自动）
 空格           使用（备用）
+R              重播周队上一条
+H / F1         操作与目标帮助（暂停）
 ESC            打开主菜单（注意：需要按住约 2 秒）
                UZDoom 的按键重复机制会吞掉短按，长按即可稳定弹出
+F10            主菜单短按备用键
 ↑ ↓ / 回车      菜单选择与确认
 
 玩法
@@ -158,12 +161,13 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
 进入本章广场/大厅，三道必经的「数据终端」各在一个区域。走近会自动
 弹出抉择菜单（↑↓ 选择，回车确认）。
 - 选对：防骗盾 +10，并按顺序拿到蓝卡 / 黄卡 / 红卡（HUD 写「抉择 x/3」）
-- 选错：前两章警惕值 -25、后两章 -30，并会引来妖魔伏击
-蓝卡开东侧黄区，黄卡开南侧红区，红卡开审判门（Boss 房）。三个区域各有 1 件
-证据，用于章末评分；证据只来自箱子。广场西侧蓝门后是隐藏区，
+- 选错：前两章警惕值 -15、后两章 -20，并会引来最多 2 只妖魔伏击
+蓝卡开东侧黄区，黄卡开南侧红区，红卡 + 3 件证据开审判门（Boss 房）。三个区域各有 1 件
+证据，用于章末评分与开门；证据只来自箱子。广场西侧蓝门后是隐藏区，
 多一道隐藏题和补给，可选。击败 Boss 拾取主谋证据，走进出口小间即结案。
-四章各有主题布局：刷单流水线 / 八角夜市 / L 形假警局 / 核心数据塔；传送带台、下沉沟、
-露天天空顶、三阶看台等高低差都有。每章结束是自制的「案件卷宗」
+四章各有主题布局：刷单流水线 / 八角夜市 / L 形假警局 / 核心数据塔；前三章有传送带台、
+下沉沟、露天天空顶、三阶看台等高差，第四章是核心塔平地大厅 + 切角 Boss 房。
+每章结束是自制的「案件卷宗」
 （评分 / 评级 / 答错复盘），回车进下一章。新游戏第一次进第一章有 4 页开场说明，
 主菜单「设置」含灵敏度、视野、晃屏、音量与一键防晕眩。
 周队会在底部半透明字幕里引导（按 R 重播）；主菜单「行动档案」可翻图鉴、
@@ -181,7 +185,7 @@ ESC            打开主菜单（注意：需要按住约 2 秒）
   （数据终端 / 证据箱 / 主谋证据）已全部换成自研像素图，
   不再出现 Freedoom 的护甲 / 背包 / 蓝钥匙
 - 墙地贴图部分自研、部分沿用 Freedoom 同名素材
-- 音效为程序化合成；五首配乐为本次自制（标题 + 三章 + Boss）
+- 音效为程序化合成；五首配乐为本次自制（标题 + 前三章 + 终章 Boss）
 - 敌人语音为 18 条中文真人录音；数量多的怪按概率与冷却开口，不是每只都喊
 - 弹药 / 护甲 / 血包 / 拾取武器已换成自绘像素图；每章隐藏区新增
   「国家反诈中心 APP」（警惕值 +50），图鉴同步收录
@@ -197,6 +201,22 @@ Fusion Pixel 字体    SIL Open Font License 1.1
 配乐：项目自制，音源与 AI 参与说明见 LICENSES/music-credits.txt
 详见 LICENSES/ 目录。
 """
+
+PACKAGE_INDEX = """# 交付包文档索引
+
+本包只带玩家/验收需要的三份文档；完整开发文档见仓库 `docs/`。
+
+| 文档 | 用途 |
+|---|---|
+| [剧情.md](剧情.md) | 四章剧情、骗术与关卡机制（已按 v1.0 代码同步） |
+| [验收清单.md](验收清单.md) | 手动验收步骤与预期画面 |
+| [配音文档.md](配音文档.md) | 周队 98 条 + 新怪 15 条的录音执行清单 |
+
+游戏内操作：WASD 移动、鼠标转向、左键开火、E 使用、R 重播周队台词、
+H 打开帮助、ESC 长按约 2 秒开主菜单（F10 短按备用）。
+完整说明见包根目录 `README.txt`。
+"""
+
 
 MUSIC_CREDITS = """反诈战士 · 配乐来源说明
 
@@ -257,10 +277,12 @@ def main() -> int:
     checklist = ROOT / "docs/晨间验收清单.md"
     if checklist.exists():
         shutil.copy2(checklist, PKG / "docs/验收清单.md")
-    for name in ("索引.md", "配音文档.md"):
+    for name in ("配音文档.md",):
         src = ROOT / "docs" / name
         if src.exists():
             shutil.copy2(src, PKG / "docs" / name)
+    (PKG / "docs/索引.md").write_text(PACKAGE_INDEX,
+                                       encoding="utf-8-sig", newline="\r\n")
 
     lic = PKG / "LICENSES"
     for src, dst in [

@@ -92,6 +92,104 @@ class FZGateData
 		return "";
 	}
 
+	// 题型：行动 / 识别 / 处置。用来区分“该怎么做”“哪句话露馅”
+	// “已经被骗第一步做什么”，避免 19 道题都退化成“选最像拒绝的那项”。
+	static String Kind(int gid)
+	{
+		switch (gid)
+		{
+			case 12: case 14: case 22: case 24: case 33: return "识别";
+			case 13: case 34: case 45: case 46: return "处置";
+		}
+		return "行动";
+	}
+
+	// 每个选项一句“为什么对/错”。semantic 与 FZGateDef 的 optA/optB/optC
+	// 一致（0=正确项，1/2=错误项）；卷宗/图鉴可复用，不必另写文案。
+	static String Why(int gid, int semantic)
+	{
+		switch (gid)
+		{
+			case 11:
+				if (semantic == 1) return "垫付 299 就是主动把本金交给对方。";
+				if (semantic == 2) return "只做小额单也会被继续引导垫付，没有安全的小单。";
+				return "拒绝垫付并举报，骗子拿不到你的本金。";
+			case 12:
+				if (semantic == 1) return "报出订单号/姓名不等于对方是客服；信息可能早已泄露。";
+				if (semantic == 2) return "正规退款原路返回，不需要下载会议 APP 或共享屏幕。";
+				return "下载会议 APP + 共享屏幕，是冒充客服最典型的取码信号。";
+			case 13:
+				if (semantic == 1) return "再交 3000 只会继续被加码，本金也提不出来。";
+				if (semantic == 2) return "先交 1000 也是继续给骗子钱，止付要立刻做。";
+				return "停手、留证据、拨 96110，才有止付和追回的可能。";
+			case 14:
+				if (semantic == 1) return "跟投只会扩大损失，截图本身就是鱼饵。";
+				if (semantic == 2) return "观察几天也改变不了它是诈骗群，退出举报才是止损。";
+				return "群内晒单多是托，收益截图可以伪造。";
+			case 21:
+				if (semantic == 1) return "私下转账后对方可以直接拉黑，没有平台可追。";
+				if (semantic == 2) return "定金同样没有担保，转出去就可能拿不回。";
+				return "平台担保交易才有追索和售后。";
+			case 22:
+				if (semantic == 1) return "配色、logo 都可以仿，像官方不等于官方。";
+				if (semantic == 2) return "“仅限今天”是制造紧迫感的话术，不是可信证据。";
+				return "陌生短链接 + 索要账号密码“验证资格”，就是钓鱼的核心信号。";
+			case 23:
+				if (semantic == 1) return "客服无权起诉父母，照做只会把家长信息也交出去。";
+				if (semantic == 2) return "只填姓名也会被继续索要身份证、银行卡。";
+				return "退出、告诉家长并举报，客服的恐吓就失效了。";
+			case 24:
+				if (semantic == 1) return "做几天也是替诈骗团伙走流水，可能构成帮信罪。";
+				if (semantic == 2) return "小额流水同样会被追责，不能用金额大小自我安慰。";
+				return "出借收款码/银行卡走流水就是跑分，可能构成帮信罪。";
+			case 31:
+				if (semantic == 1) return "公检法没有安全账户，转账就是被骗。";
+				if (semantic == 2) return "转一分也是转，安全账户不存在。";
+				return "挂断并拨 96110 核实，是唯一安全的动作。";
+			case 32:
+				if (semantic == 1) return "共享屏幕会泄露短信验证码，下载 APP 本身也可能被控。";
+				if (semantic == 2) return "下载但不共享仍可能被诱导授权，别下载。";
+				return "真警察不会电话办案，更不会让你下载 APP、共享屏幕、瞒家人。";
+			case 33:
+				if (semantic == 1) return "通缉令可以伪造，转账就是被骗。";
+				if (semantic == 2) return "转一小部分也是转，对方会继续加码。";
+				return "能报出身份证号不等于他是警察；挂断拨 96110。";
+			case 34:
+				if (semantic == 1) return "现金一旦送走很难追回，司机走了就晚了。";
+				if (semantic == 2) return "先送一半也追不回，必须立刻取消订单。";
+				return "立刻取消订单、保留证据、拨 110/96110。";
+			case 41:
+				if (semantic == 1) return "充 3000 会被继续要求“做任务”，返利拿不回来。";
+				if (semantic == 2) return "300 试水也会被加码，推流任务就是刷单返利。";
+				return "退出刷单群，别用自己的钱去垫。";
+			case 42:
+				if (semantic == 1) return "只借一张卡也是出借银行卡，可能构成帮信罪。";
+				if (semantic == 2) return "做一天也是走流水，法律风险不会因为时间短而消失。";
+				return "拒绝出借银行卡/收款码，别做帮信工具。";
+			case 43:
+				if (semantic == 1) return "转账就是被骗，视频里的警服和通缉令都可以伪造。";
+				if (semantic == 2) return "转一半也是转，安全账户不存在。";
+				return "挂断，拨 96110 核实。";
+			case 44:
+				if (semantic == 1) return "加微信问清楚也会被话术套住，境外高薪客服多半是窝点招工。";
+				if (semantic == 2) return "办护照去看看可能就回不来，别拿人身安全赌。";
+				return "拒绝境外高薪客服，别去。";
+			case 45:
+				if (semantic == 1) return "再投一笔只会越陷越深，提现是假的。";
+				if (semantic == 2) return "投一半也是投，骗子会继续要“保证金”。";
+				return "停止转账，保留证据，报警。";
+			case 46:
+				if (semantic == 1) return "共享屏幕会泄露验证码，钱可能被全部转走。";
+				if (semantic == 2) return "一分钟也够把验证码和余额看光。";
+				return "挂断，拉黑举报；不要下载会议 APP。";
+			case 47:
+				if (semantic == 1) return "转账就是被骗，逮捕令可以伪造。";
+				if (semantic == 2) return "转一小部分也是转，安全账户不存在。";
+				return "挂断，拨 96110。";
+		}
+		return "";
+	}
+
 	static FZGateDef Get(int id)
 	{
 		let d = new("FZGateDef");
@@ -107,10 +205,10 @@ class FZGateData
 				break;
 			case 12:
 				d.title = "刷单深渊 · 抉择二";
-				d.scenario = "“客服”来电称系统卡单，\n要求下载某会议 APP，\n并打开屏幕共享，\n“由专员指导你完成返款”。";
-				d.optA = "挂断电话，拉黑举报";
-				d.optB = "下载 APP，共享屏幕";
-				d.optC = "先下载 APP，等专员指导";
+				d.scenario = "“客服”来电称系统卡单，\n要求下载会议 APP 并共享屏幕\n“指导你完成返款”。\n哪一处最像诈骗信号？";
+				d.optA = "要求下载会议 APP 并共享屏幕";
+				d.optB = "客服能报出你的订单号和姓名";
+				d.optC = "退款要走平台原路返回";
 				d.correct = 0;
 				break;
 			case 21:
@@ -458,6 +556,14 @@ class FZChoiceMenu : Menu
 
 class FZPlayEvents : EventHandler
 {
+	// Internal line specials after ZDoomTranslated xlat:
+	//   33 (D1 red door) -> Door_LockedRaise (13)
+	//   lock arg = RCard(1) | CardIsSkull(128)
+	// Keep these as named constants so the evidence check does not compare
+	// the UDMF number 33 (which never appears in Line.special at runtime).
+	const FZ_LINE_DOOR_LOCKED_RAISE = 13;
+	const FZ_LINE_LOCK_RED_CARD = 129;
+
 	// ---- 章末卷宗计数 -------------------------------------------------
 	// UZDoom 5.0.3 的 ZScript 只允许静态函数，class 里的 static 变量会
 	// 在编译期直接报 "static not allowed"（第一版卷宗页就是栽在这里）。
@@ -698,6 +804,28 @@ class FZPlayEvents : EventHandler
 	// Safe for savegames: the engine skips WorldLoaded for non-static
 	// handlers when restoring a save (src/events.cpp), so a mid-chapter load
 	// keeps the inventory the save was made with.
+	// Same-map restart (death): keep the cards and the mandatory-question
+	// progress, but drop chapter-exit proof, evidence and finale phase
+	// tokens. Evidence is cleared so the crates (which respawn on a map
+	// reload) can be picked up again; keeping FZEvidence at 3 would leave
+	// three uncollectable crates on the floor.
+	private static void ClearTransientState(Actor mo)
+	{
+		mo.TakeInventory("FZEvidence", 3);
+		mo.TakeInventory("FZStage3", 1);
+		mo.TakeInventory("FZShield1", 1);
+		mo.TakeInventory("FZShield2", 1);
+		mo.TakeInventory("FZShield3", 1);
+		mo.TakeInventory("FZPhase1", 1);
+		mo.TakeInventory("FZPhase2", 1);
+		mo.TakeInventory("FZPhase3", 1);
+		mo.TakeInventory("FZGateLock", 1);
+		mo.TakeInventory("FZGateCool", 1);
+		mo.TakeInventory("FZVoiceSightCool", 1);
+		mo.TakeInventory("FZVoicePainCool", 1);
+		mo.TakeInventory("FZVoiceDeathCool", 1);
+	}
+
 	private static void ClearChapterState(Actor mo)
 	{
 		mo.TakeInventory("FZEvidence", 3);
@@ -744,12 +872,15 @@ class FZPlayEvents : EventHandler
 			if (pc == 1) pend.SetInt(0);
 		}
 		// 章末卷宗的计数：换图清零，同图重开（阵亡）保留答题记录
+		// 同图重开还要保留已答对的令牌/卡，避免死亡后把三道题重答一遍。
+		bool sameMap = StLastMap.CompareNoCase(level.mapname) == 0;
 		StatsReset(level.mapname);
 		for (int i = 0; i < MAXPLAYERS; i++)
 		{
 			if (!playeringame[i] || players[i].mo == null) continue;
 			let mo = players[i].mo;
-			ClearChapterState(mo);
+			if (sameMap) ClearTransientState(mo);
+			else ClearChapterState(mo);
 			CVar dbg = CVar.FindCVar("fz_bot");
 			if (dbg != null && dbg.GetInt() == 1)
 				Console.Printf("FZDBG: chapter reset %s ev=%d red=%d st1=%d st2=%d st3=%d",
@@ -815,7 +946,13 @@ class FZPlayEvents : EventHandler
 			Console.Printf("FZDBG: gate %d choice %d ev=%d", gid, choice,
 				pl.CountInv("FZEvidence"));
 
-		if (choice < 0) return; // walked away, may retry (cool clears on next touch)
+		if (choice < 0)
+		{
+			// ESC / walked away: disarm and cool this terminal too, otherwise
+			// standing in it re-opens the menu on the next touch.
+			FinishGateTouch(gid, false);
+			return;
+		}
 
 		NoteAnswer(gid, choice); // 卷宗结算：记首答结果
 
@@ -859,17 +996,23 @@ class FZPlayEvents : EventHandler
 		}
 
 		// Per-terminal bookkeeping, both branches: a correct answer retires
-		// the terminal (done), and every answer puts it on cooldown so a
-		// player standing inside it is not force-fed the menu again a tic
-		// later (that used to chain-damage players to death and restart the
-		// chapter). Walk out and back in to retry after mCool ticks.
-		// Terminals share tid 3942; tid 0 is an empty iterator - never use it.
+		// the terminal (done), and every answer disarms it so a player
+		// standing inside it is not force-fed the menu again. The terminal
+		// re-arms only after the player steps out of its radius (mArmed).
+		FinishGateTouch(gid, choice == GateCorrect(gid));
+	}
+
+	// Disarm/cool the terminal(s) with this gate id. Called for correct,
+	// wrong and ESC so all three paths leave the player a safe cooldown.
+	private void FinishGateTouch(int gid, bool correct)
+	{
 		let it = level.CreateActorIterator(3942);
 		for (let a = it.Next(); a != null; a = it.Next())
 		{
 			let g = FZGateTerminal(a);
 			if (g == null || g.GateId() != gid) continue;
-			if (choice == GateCorrect(gid)) g.done = true;
+			if (correct) g.done = true;
+			g.mArmed = false;
 			g.StartCool(FZGateTerminal.CoolTics());
 		}
 	}
@@ -973,6 +1116,19 @@ class FZPlayEvents : EventHandler
 		if (mo == null || mo.player == null) return;
 		let ln = e.ActivatedLine;
 		if (ln == null) return;
+		// 审判门（红门）也要证据链：红卡只证明“三题都答对”，三件证据
+		// 证明“真的去查了”。在门上检查，不放在第三题，玩家可以按任意
+		// 顺序答题/取证，不会因为先答题后取证被卡死。
+		if (ln.special == FZ_LINE_DOOR_LOCKED_RAISE
+			&& ln.args[3] == FZ_LINE_LOCK_RED_CARD
+			&& mo.CountInv("RedCard") > 0
+			&& mo.CountInv("FZEvidence") < 3)
+		{
+			e.ShouldActivate = false;
+			FZRadioHandler.SayGlobal(1093, 1);
+			mo.A_StartSound("fz/alarm", CHAN_AUTO);
+			return;
+		}
 		if (ln.special != Exit_Normal && ln.special != Exit_Secret) return;
 		if (mo.CountInv("FZStage3") > 0)
 		{
