@@ -261,17 +261,15 @@ class FZIntroMenu : Menu
 }
 
 
-// ------------------------------------------------------------ 选关 ------ 
-// 通关第四章后，主菜单“选关”才可用；直接换图并用引擎起始装备（基础手枪）。
+// ------------------------------------------------------------ 选关 ------
+// 通关第 N 章就解锁第 N+1 章；标题页即可进入已解锁章节，不必每次从第一章重打。
 class FZChapterMenu : Menu
 {
 	int mSel;
-	bool mLocked;
 
-	static void Open(bool locked)
+	static void Open()
 	{
 		let m = new("FZChapterMenu");
-		m.mLocked = locked;
 		m.Init(Menu.GetCurrentMenu());
 		m.mSel = 0;
 		m.ActivateMenu();
@@ -307,38 +305,45 @@ class FZChapterMenu : Menu
 		return "";
 	}
 
+	private static int Progress()
+	{
+		CVar c = CVar.FindCVar("fz_progress");
+		return c == null ? 0 : c.GetInt();
+	}
+
+	private static bool Unlocked(int i)
+	{
+		if (i <= 0) return true;
+		return (Progress() & (1 << (i - 1))) != 0;
+	}
+
 	override void Drawer()
 	{
 		screen.Dim(0, 0.88, 0, 0, screen.GetWidth(), screen.GetHeight());
 		int vh = VH();
 		double y = (vh - 200) / 2.0;
 		VT("fzfont_gold", 24, y + 8, "选关", 2.0);
-		if (mLocked)
-		{
-			VT("fzfont", 24, y + 64, "通关第四章后解锁。");
-			VT("fzfont_gray", 24, y + 84, "先完成一次完整行动。");
-			VT("fzfont_gray", 24, y + 150, "[ESC] 返回");
-			return;
-		}
+		VT("fzfont_gray", 24, y + 34, "通关上一章解锁下一章；基础装备进入。");
 		for (int i = 0; i < 4; i++)
 		{
+			bool open = Unlocked(i);
 			Font f = "fzfont";
-			if (i == mSel) f = "fzfont_gold";
-			String p = "  ";
-			if (i == mSel) p = "> ";
+			if (!open) f = "fzfont_gray";
+			if (i == mSel)
+			{
+				if (open) f = "fzfont_gold";
+				else f = "fzfont_red";
+			}
+			String p = (i == mSel) ? "> " : "  ";
 			String row = String.Format("%s%s", p, ChapterName(i));
-			VT(f, 24, y + 54 + i * 24, row);
+			if (!open) row = String.Format("%s  [未解锁]", row);
+			VT(f, 24, y + 62 + i * 24, row);
 		}
-		VT("fzfont_gray", 24, y + 168, "[↑↓] 选择    [回车] 进入    [ESC] 返回");
+		VT("fzfont_gray", 24, y + 176, "[↑↓] 选择    [回车] 进入    [ESC] 返回");
 	}
 
 	override bool MenuEvent(int mkey, bool fromcontroller)
 	{
-		if (mLocked)
-		{
-			if (mkey == MKEY_Back) Close();
-			return true;
-		}
 		switch (mkey)
 		{
 			case MKEY_Up:
@@ -350,9 +355,13 @@ class FZChapterMenu : Menu
 				MenuSound("menu/cursor");
 				return true;
 			case MKEY_Enter:
-				EventHandler.SendNetworkEvent('FZStartChapter', mSel + 1, 0);
-				MenuSound("menu/choose");
-				Close();
+				if (Unlocked(mSel))
+				{
+					EventHandler.SendNetworkEvent('FZStartChapter', mSel + 1, 0);
+					MenuSound("menu/choose");
+					Close();
+				}
+				else MenuSound("menu/backup");
 				return true;
 			case MKEY_Back:
 				Close();
@@ -382,8 +391,7 @@ class FZGlobal : StaticEventHandler
 		}
 		else if (e.Name == 'fz_chapters')
 		{
-			CVar c = CVar.FindCVar("fz_cleared");
-			FZChapterMenu.Open(c == null || c.GetInt() == 0);
+			FZChapterMenu.Open();
 		}
 		else if (e.Name == 'fz_achievements')
 		{

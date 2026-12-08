@@ -242,7 +242,7 @@ class FZAch : Object play
 			}
 		}
 		if (ev.Deaths() == 0) Unlock(pl, 8);
-		if (pl != null && pl.health >= 150) Unlock(pl, 15);
+		if (pl != null && pl.health >= 200) Unlock(pl, 15);
 	}
 
 	static void OnFinaleExit(Actor pl)

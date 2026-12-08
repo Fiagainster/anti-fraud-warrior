@@ -2103,8 +2103,8 @@ CHAPTERS = [
     # R5 finale: the core server. Reuses the factory plan as the "data tower"
     # and adds three shield terminals in the boss room (45-47).
     dict(name="FZ04", layout="factory", finale=True,
-         palette=dict(wall="FZ3STONE", cwall="FZ3LOCK", floor="FZ3FLOOR",
-                      ceil="FZ3CEIL"),
+         palette=dict(wall="FZ4CORE", cwall="FZ4PANEL", floor="FZ4FLOOR",
+                      ceil="FZ4CEIL"),
          enemies1=[ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER, DEMON],
          enemies2=[ED_LINKER, ED_LEDGER, ED_UNSEALER, SHOTGUNNER, DEMON,
                    SHOTGUNNER],

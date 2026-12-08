@@ -449,7 +449,8 @@ class FZChoiceMenu : Menu
 
 	override bool MouseEvent(int type, int x, int y)
 	{
-		return Super.MouseEvent(type, x, y);
+		// 只支持键盘；把鼠标事件吞掉，避免基类在自定义菜单上做鼠标命中测试。
+		return true;
 	}
 }
 
@@ -606,11 +607,11 @@ class FZPlayEvents : EventHandler
 		switch (gid)
 		{
 			// chapter 3's fake police come down harder on a wrong answer
-			case 31: case 32: case 33: case 34: return 30;
+			case 31: case 32: case 33: case 34: return 20;
 			case 41: case 42: case 43: case 44:
-			case 45: case 46: case 47: return 30;
+			case 45: case 46: case 47: return 20;
 			case 11: case 12: case 13: case 14:
-			case 21: case 22: case 23: case 24: return 25;
+			case 21: case 22: case 23: case 24: return 15;
 		}
 		return 25;
 	}
@@ -644,22 +645,22 @@ class FZPlayEvents : EventHandler
 	{
 		switch (gid)
 		{
-			case 11: return 3;
+			case 11: return 2;
 			case 12: return 2;
 			case 41: case 42: case 43: return 2;
 			case 45: case 46: case 47: return 2;
-			case 21: return 3;
-			case 22: return 4;
-			case 31: return 3;
+			case 21: return 2;
+			case 22: return 2;
+			case 31: return 2;
 			case 32: return 2;
-			case 13: return 3;
+			case 13: return 2;
 			case 23: return 2;
-			case 33: return 3;
+			case 33: return 2;
 			case 34: return 2;
 			case 14: return 2;
-			case 24: return 3;
+			case 24: return 2;
 		}
-		return 3;
+		return 2;
 	}
 
 	private name GateStage(int gid)
@@ -760,8 +761,10 @@ class FZPlayEvents : EventHandler
 	{
 		if (pnum < 0 || pnum >= MAXPLAYERS) return;
 		if (ch < 1 || ch > 4) return;
-		CVar c = CVar.FindCVar("fz_cleared");
-		if (c == null || c.GetInt() == 0) return;
+		CVar p = CVar.FindCVar("fz_progress");
+		int prog = p == null ? 0 : p.GetInt();
+		// 第一章永远开放；第 N 章要求第 N-1 章已通关。
+		if (ch > 1 && (prog & (1 << (ch - 2))) == 0) return;
 		Level.ChangeLevel(String.Format("FZ0%d", ch), 0,
 			CHANGELEVEL_RESETINVENTORY | CHANGELEVEL_RESETHEALTH, -1);
 	}
@@ -769,7 +772,9 @@ class FZPlayEvents : EventHandler
 	private FZWeaver FindWeaver()
 	{
 		let it = ThinkerIterator.Create("FZWeaver");
-		return FZWeaver(it.Next());
+		let t = it.Next();
+		if (t == null) return null;
+		return FZWeaver(t);
 	}
 
 	private void GateChoice(int pnum, int gid, int choice)
@@ -815,7 +820,7 @@ class FZPlayEvents : EventHandler
 					pl.CountInv("BlueCard"), pl.CountInv("YellowCard"),
 					pl.CountInv("RedCard"));
 			FZEvidenceChain.Recheck(pl);
-			if (gid >= 45)
+			if (gid >= 45 && gid <= 47)
 			{
 				let w = FindWeaver();
 				if (w != null) w.OnShieldCorrect(gid);
@@ -828,7 +833,7 @@ class FZPlayEvents : EventHandler
 			pl.A_StartSound("fz/alarm", CHAN_AUTO);
 			pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');
 			Ambush(pl, gid);
-			if (gid >= 45)
+			if (gid >= 45 && gid <= 47)
 			{
 				let w = FindWeaver();
 				if (w != null) w.OnShieldWrong(gid);
@@ -985,6 +990,16 @@ class FZPlayEvents : EventHandler
 	// 出口放行一次就把本章的成就结算掉；重复触发由 FZAch 的位掩码去重。
 	private void FinishChapter(Actor mo)
 	{
+		CVar prog = CVar.FindCVar("fz_progress");
+		if (prog != null)
+		{
+			int bit = -1;
+			if (level.mapname == "FZ01") bit = 0;
+			else if (level.mapname == "FZ02") bit = 1;
+			else if (level.mapname == "FZ03") bit = 2;
+			else if (level.mapname == "FZ04") bit = 3;
+			if (bit >= 0) prog.SetInt(prog.GetInt() | (1 << bit));
+		}
 		if (level.mapname == "FZ04")
 		{
 			CVar c = CVar.FindCVar("fz_cleared");

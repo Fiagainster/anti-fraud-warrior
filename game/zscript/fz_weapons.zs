@@ -240,16 +240,19 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 {
 	Default
 	{
-		Health 150;
-		Player.MaxHealth 150;
+		// 2026-12-08 difficulty pass: the new monster abilities made even the
+		// lowest skill punishing. Buff the baseline instead of only watering
+		// down individual attacks; the hardest skills still get the same gear.
+		Health 200;
+		Player.MaxHealth 200;
 		// Explicit starting weapons: with MAPINFO playerclasses pointing at
 		// FZPlayer, do not rely on the parent class' start-item inheritance
 		// for the actual playable pawn.
 		Player.StartItem "Pistol";
 		Player.StartItem "Fist";
-		Player.StartItem "Clip", 50;
-		Player.StartItem "Shell", 16;
-		Player.StartItem "ArmorBonus", 50;
+		Player.StartItem "Clip", 100;
+		Player.StartItem "Shell", 24;
+		Player.StartItem "ArmorBonus", 100;
 		// Re-state the slots with the replacement class names: after a pickup
 		// the inherited DoomPlayer slot table pointed at the original names,
 		// so weapnext/weapprev stopped finding the new weapons.

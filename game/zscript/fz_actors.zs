@@ -73,8 +73,6 @@ class FZShill : ZombieMan replaces ZombieMan
 		FZFR G 2 A_PosAttack;
 		FZFR F 2 A_FaceTarget;
 		FZFR G 2 A_PosAttack;
-		FZFR F 2 A_FaceTarget;
-		FZFR G 2 A_PosAttack;
 		FZFR G 12;
 		Goto See;
 	Pain:
@@ -131,8 +129,6 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 	Missile:
 		FZLN F 6 A_FaceTarget;
 		TNT1 A 0 A_JumpIfCloser(192, "Close");
-		FZLN G 3 A_CPosAttack;
-		FZLN F 3 A_FaceTarget;
 		FZLN G 3 A_CPosAttack;
 		FZLN F 3 A_FaceTarget;
 		FZLN G 3 A_CPosAttack;
@@ -269,7 +265,7 @@ class FZBroker : Demon replaces Demon
 		FZBK G 1 A_SkullAttack;
 		FZBK G 20;
 		FZBK G 0 A_SetSpeed(8);
-		FZBK G 0 { mChargeCool = 2 * TICRATE; }
+		FZBK G 0 { mChargeCool = 3 * TICRATE; }
 		Goto See;
 	Melee:
 		FZBK F 8 A_FaceTarget;
@@ -318,7 +314,7 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 	Melee:
 	Missile:
 		FZCP F 5 A_FaceTarget;
-		TNT1 A 0 A_Jump(96, "Seek");
+		TNT1 A 0 A_Jump(64, "Seek");
 		FZCP G 5 A_HeadAttack;
 		Goto See;
 	Seek:
@@ -374,9 +370,9 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 			{
 				mHalfDone = true;
 				A_Quake(2.0, 0.8, 0, 0);
-				if (mChapter == 2) FZMonsterUtil.SpawnAdds(self, "FZRunner", 2, 96);
-				else if (mChapter == 3) FZMonsterUtil.SpawnAdds(self, "FZFakeCop", 2, 96);
-				else FZMonsterUtil.SpawnAdds(self, "FZShill", 2, 96);
+				if (mChapter == 2) FZMonsterUtil.SpawnAdds(self, "FZRunner", 1, 96);
+				else if (mChapter == 3) FZMonsterUtil.SpawnAdds(self, "FZFakeCop", 1, 96);
+				else FZMonsterUtil.SpawnAdds(self, "FZShill", 1, 96);
 			}
 			int phase = health * 3 <= SpawnHealth() ? 2
 				: (health * 3 <= SpawnHealth() * 2 ? 1 : 0);
@@ -434,6 +430,7 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 
 	Default
 	{
+		Health 800;
 		Scale 1.7;
 		Obituary "%o 在影子会长的判决书上签了字。";
 		// Boss 三个槽位全挂：全场只有一只，不会叠音，也值一句完整的话
@@ -588,12 +585,12 @@ class FZWeaver : FZChairman
 	{
 		if (n == 2)
 		{
-			FZMonsterUtil.SpawnAdds(self, "FZLinker", 2, 96);
+			FZMonsterUtil.SpawnAdds(self, "FZLinker", 1, 96);
 		}
 		else if (n == 3)
 		{
 			FZMonsterUtil.SpawnAdds(self, "FZCarder", 1, 96);
-			FZMonsterUtil.SpawnAdds(self, "FZClone", 2, 120);
+			FZMonsterUtil.SpawnAdds(self, "FZClone", 1, 120);
 		}
 	}
 
@@ -643,7 +640,7 @@ class FZWeaver : FZChairman
 	void OnShieldWrong(int gid)
 	{
 		if (health <= 0) return;
-		health = min(SpawnHealth(), health + SpawnHealth() * 5 / 100);
+		health = min(SpawnHealth(), health + SpawnHealth() * 3 / 100);
 		mSummonCool = 0;
 		A_Quake(2.0, 0.6, 0, 0);
 		A_StartSound("fz/alarm", CHAN_AUTO);
@@ -673,7 +670,7 @@ class FZWeaver : FZChairman
 
 	Default
 	{
-		Health 3200;
+		Health 2400;
 		Radius 30;
 		Height 112;
 		Mass 900;
@@ -724,7 +721,7 @@ class FZClone : FZChairman
 {
 	Default
 	{
-		Health 520;
+		Health 400;
 		Scale 0.9;
 		Speed 6;
 		Obituary "%o 被织网人的分身拖进了数据流。";
@@ -770,7 +767,7 @@ class FZRedPacketGrenade : Actor
 		Loop;
 	Death:
 		BAL1 A 0 A_StartSound("weapons/explode", CHAN_AUTO);
-		BAL1 A 0 A_Explode(20, 64, 0);
+		BAL1 A 0 A_Explode(12, 64, 0);
 		BAL1 A 2 Bright;
 		Stop;
 	}
@@ -782,7 +779,7 @@ class FZWantedShot : Actor
 	{
 		Radius 6;
 		Height 8;
-		Damage 10;
+		Damage 7;
 		Speed 9;
 		Projectile;
 		+SEEKERMISSILE
@@ -808,7 +805,7 @@ class FZLedgerShot : Actor
 	{
 		Radius 6;
 		Height 8;
-		Damage 12;
+		Damage 8;
 		Speed 8;
 		Projectile;
 		+SEEKERMISSILE
@@ -867,14 +864,14 @@ class FZLinker : ChaingunGuy
 		Loop;
 	Missile:
 		FZLN F 5 A_FaceTarget;
-		TNT1 A 0 A_Jump(96, "Fan");
-		TNT1 A 0 A_Jump(64, "Ads");
+		TNT1 A 0 A_Jump(64, "Fan");
+		TNT1 A 0 A_Jump(32, "Ads");
 		FZLN G 3 A_CPosAttack;
 		FZLN F 4 A_FaceTarget;
 		FZLN G 3 A_CPosAttack;
 		Goto See;
 	Fan:
-		FZLN G 0 A_CustomBulletAttack(12.0, 0, 5, 3, "BulletPuff");
+		FZLN G 0 A_CustomBulletAttack(12.0, 0, 3, 3, "BulletPuff");
 		FZLN G 10;
 		Goto See;
 	Ads:
@@ -909,9 +906,9 @@ class FZAdDrone : LostSoul
 {
 	Default
 	{
-		Health 20;
+		Health 15;
 		Speed 10;
-		Damage 5;
+		Damage 3;
 		Scale 0.55;
 		RenderStyle "Add";
 		Alpha 0.85;
@@ -999,7 +996,7 @@ class FZCarder : FZBroker
 		FZCD G 20;
 		FZCD G 0 A_SetSpeed(10);
 		FZCD G 0 A_SetRenderStyle(0.55, STYLE_Translucent);
-		FZCD G 0 { mChargeCool = 2 * TICRATE; }
+		FZCD G 0 { mChargeCool = 3 * TICRATE; }
 		Goto See;
 	Melee:
 		FZCD F 8 A_FaceTarget;
@@ -1044,7 +1041,7 @@ class FZLedger : FZScalper
 	Missile:
 		FZLG F 5 A_FaceTarget;
 		TNT1 A 0 A_JumpIfCloser(96, "Claw");
-		TNT1 A 0 A_Jump(128, "Seek");
+		TNT1 A 0 A_Jump(96, "Seek");
 		FZLG G 6 A_TroopAttack;
 		Goto See;
 	Seek:
@@ -1088,7 +1085,7 @@ class FZUnsealer : FZFakeCop
 			mHealCool--;
 			return;
 		}
-		mHealCool = 3 * TICRATE;
+		mHealCool = 4 * TICRATE;
 		HealNearby();
 	}
 
@@ -1114,13 +1111,13 @@ class FZUnsealer : FZFakeCop
 		}
 		if (best != null)
 		{
-			best.health = min(best.SpawnHealth(), best.health + 25);
+			best.health = min(best.SpawnHealth(), best.health + 15);
 			A_StartSound("fz/health", CHAN_AUTO);
 			A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 20, 1.4);
 		}
 		else if (mReviveCool <= 0)
 		{
-			if (TryReviveOne()) mReviveCool = 6 * TICRATE;
+			if (TryReviveOne()) mReviveCool = 10 * TICRATE;
 		}
 	}
 
@@ -1140,6 +1137,7 @@ class FZUnsealer : FZFakeCop
 				|| cls == 'FZAdDrone')
 				continue;
 			a.Revive();
+			a.SetStateLabel("See");
 			if (target != null) a.target = target;
 			A_StartSound("fz/health", CHAN_AUTO);
 			A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 24, 1.6);

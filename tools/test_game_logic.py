@@ -1406,6 +1406,23 @@ def test_combat_extras(chapters, zs):
         check("FZ04 %s/%s 相距 >=192" % (a, b), d >= 192, "d=%.1f" % d)
 
 
+def test_chapter_progress(zs):
+    """选关按每章进度解锁，而不是只在通关第四章后开放。"""
+    print("\n== 章节解锁与选关 ==")
+    ui = strip_comments(read(ZSCRIPT / "fz_ui.zs"))
+    gates = strip_comments(read(ZSCRIPT / "fz_gates.zs"))
+    cvar = strip_comments(read(GAME / "cvarinfo" / "CVARINFO"))
+    check("新增 fz_progress CVar", "fz_progress" in cvar)
+    check("选关读取 fz_progress", "fz_progress" in ui and "Unlocked" in ui)
+    check("选关不再依赖 fz_cleared", "fz_cleared" not in ui)
+    body = func_body(gates, "StartChapter")
+    check("StartChapter 检查上一章进度",
+          "fz_progress" in body and "1 << (ch - 2)" in body)
+    body = func_body(gates, "FinishChapter")
+    check("FinishChapter 写入 fz_progress",
+          "fz_progress" in body and "1 << bit" in body)
+
+
 def main() -> int:
     chapters = gen_maps.CHAPTERS
     doomed, chain = mapinfo()
@@ -1435,6 +1452,7 @@ def main() -> int:
     test_r2_ui(zs)
     test_r3_assets()
     test_combat_extras(chapters, zs)
+    test_chapter_progress(zs)
 
     print()
     if FAILS:
