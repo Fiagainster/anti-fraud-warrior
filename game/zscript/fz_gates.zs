@@ -28,6 +28,39 @@ class FZGateDef : Object
 
 class FZGateData
 {
+	// Explicit progress-token table. Do NOT go back to `gid % 10`: 45/46/47
+	// all land on 5/6/7, and the old default branch made them borrow the
+	// hidden-question token FZHidden. A player who answered gate 44 then saw
+	// all three boss-room terminals close themselves, the boss stayed
+	// invulnerable forever and the finale could not be finished.
+	static name Need(int gid)
+	{
+		switch (gid)
+		{
+			case 11: case 21: case 31: case 41: return 'FZStage1';
+			case 12: case 22: case 32: case 42: return 'FZStage2';
+			case 13: case 23: case 33: case 43: return 'FZStageC';
+			case 14: case 24: case 34: case 44: return 'FZHidden';
+			case 45: return 'FZShield1';
+			case 46: return 'FZShield2';
+			case 47: return 'FZShield3';
+		}
+		return '';
+	}
+
+	// Which boss phase must be active for this terminal to respond. Only the
+	// three boss-room shield terminals are phase-gated; every other gate is
+	// always live (its progress token is enough).
+	static name PhaseNeed(int gid)
+	{
+		switch (gid)
+		{
+			case 45: return 'FZPhase1';
+			case 46: return 'FZPhase2';
+			case 47: return 'FZPhase3';
+		}
+		return '';
+	}
 	// All fzfont-drawn text lives here; keep lines short enough to wrap well.
 	static FZGateDef Get(int id)
 	{
@@ -624,6 +657,9 @@ class FZPlayEvents : EventHandler
 		mo.TakeInventory("FZShield1", 1);
 		mo.TakeInventory("FZShield2", 1);
 		mo.TakeInventory("FZShield3", 1);
+		mo.TakeInventory("FZPhase1", 1);
+		mo.TakeInventory("FZPhase2", 1);
+		mo.TakeInventory("FZPhase3", 1);
 		mo.TakeInventory("FZGateLock", 1);
 		mo.TakeInventory("FZGateCool", 1);
 		// 语音限频的冷却：不清的话进第二章头几秒一句话都不会有
@@ -676,9 +712,14 @@ class FZPlayEvents : EventHandler
 			CHANGELEVEL_RESETINVENTORY | CHANGELEVEL_RESETHEALTH, -1);
 	}
 
-	private void GateChoice(int pnum, int gid, int choice)
+	private FZWeaver FindWeaver()
 	{
-		if (pnum < 0 || pnum >= MAXPLAYERS) return;
+		let it = ThinkerIterator.Create("FZWeaver");
+		return FZWeaver(it.Next());
+	}
+
+	private void GateChoice(int pnum, int gid, int choice)
+	{		if (pnum < 0 || pnum >= MAXPLAYERS) return;
 		let pl = players[pnum].mo;
 		if (pl == null) return;
 
@@ -715,6 +756,11 @@ class FZPlayEvents : EventHandler
 					pl.CountInv("BlueCard"), pl.CountInv("YellowCard"),
 					pl.CountInv("RedCard"));
 			FZEvidenceChain.Recheck(pl);
+			if (gid >= 45)
+			{
+				let w = FindWeaver();
+				if (w != null) w.OnShieldCorrect(gid);
+			}
 		}
 		else
 		{
@@ -723,6 +769,11 @@ class FZPlayEvents : EventHandler
 			pl.A_StartSound("fz/alarm", CHAN_AUTO);
 			pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');
 			Ambush(pl, gid);
+			if (gid >= 45)
+			{
+				let w = FindWeaver();
+				if (w != null) w.OnShieldWrong(gid);
+			}
 		}
 
 		// Per-terminal bookkeeping, both branches: a correct answer retires
@@ -826,6 +877,7 @@ class FZPlayEvents : EventHandler
 		{
 			let b = BaronOfHell(t);
 			if (b == null) continue;
+			if (b.GetClassName() == 'FZClone') continue; // finale clones are not the case boss
 			total++;
 			if (b.health > 0) alive++;
 		}
@@ -930,6 +982,7 @@ class FZPlayEvents : EventHandler
 		{
 			let b = BaronOfHell(t);
 			if (b == null || b.health <= 0) continue;
+			if (b.GetClassName() == 'FZClone') continue;
 			// Do not show the bar through a closed trial door: the player
 			// must actually be able to see the boss. This also keeps it off
 			// while the boss is still behind the door in the next room.

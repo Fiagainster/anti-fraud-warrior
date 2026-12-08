@@ -69,8 +69,13 @@ class FZShill : ZombieMan replaces ZombieMan
 		FZFR E 4 A_Chase;
 		Loop;
 	Missile:
-		FZFR F 6 A_FaceTarget;
-		FZFR G 6 A_PosAttack;
+		FZFR F 3 A_FaceTarget;
+		FZFR G 2 A_PosAttack;
+		FZFR F 2 A_FaceTarget;
+		FZFR G 2 A_PosAttack;
+		FZFR F 2 A_FaceTarget;
+		FZFR G 2 A_PosAttack;
+		FZFR G 12;
 		Goto See;
 	Pain:
 		FZFR H 3 A_Pain;
@@ -124,10 +129,18 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 		FZLN E 3 A_Chase;
 		Loop;
 	Missile:
-		FZLN F 8 A_FaceTarget;
-		FZLN G 8 A_SPosAttack;
-		FZLN F 8 A_FaceTarget;
-		FZLN G 8 A_SPosAttack;
+		FZLN F 6 A_FaceTarget;
+		TNT1 A 0 A_JumpIfCloser(192, "Close");
+		FZLN G 3 A_CPosAttack;
+		FZLN F 3 A_FaceTarget;
+		FZLN G 3 A_CPosAttack;
+		FZLN F 3 A_FaceTarget;
+		FZLN G 3 A_CPosAttack;
+		Goto See;
+	Close:
+		FZLN G 6 A_SPosAttack;
+		FZLN F 6 A_FaceTarget;
+		FZLN G 6 A_SPosAttack;
 		Goto See;
 	Pain:
 		FZLN H 3 A_Pain;
@@ -178,8 +191,14 @@ class FZScalper : DoomImp replaces DoomImp
 		Loop;
 	Melee:
 	Missile:
-		FZSC F 8 A_FaceTarget;
-		FZSC G 8 A_TroopAttack;
+		FZSC F 5 A_FaceTarget;
+		TNT1 A 0 A_JumpIfCloser(128, "Claw");
+		FZSC G 4 A_ThrowGrenade("FZRedPacketGrenade", 32, 8, 6, false);
+		FZSC F 4 A_FaceTarget;
+		FZSC G 6 A_TroopAttack;
+		Goto See;
+	Claw:
+		FZSC G 6 A_TroopAttack;
 		Goto See;
 	Pain:
 		FZSC H 3 A_Pain;
@@ -206,6 +225,14 @@ class FZScalper : DoomImp replaces DoomImp
 // 原 Demon：只会近身冲撞，所以只给 Melee。
 class FZBroker : Demon replaces Demon
 {
+	int mChargeCool;
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (mChargeCool > 0) mChargeCool--;
+	}
+
 	Default
 	{
 		Obituary "%o 被中间人抽走了最后一笔。";
@@ -226,11 +253,24 @@ class FZBroker : Demon replaces Demon
 		FZBK A 10 A_Look;
 		Loop;
 	See:
+		TNT1 A 0 A_JumpIf(mChargeCool > 0, "SeeLoop");
+		TNT1 A 0 A_JumpIfCloser(320, "Windup");
+	SeeLoop:
 		FZBK B 3 A_Chase;
 		FZBK C 3 A_Chase;
 		FZBK D 3 A_Chase;
 		FZBK E 3 A_Chase;
 		Loop;
+	Windup:
+		FZBK F 8 A_FaceTarget;
+		FZBK F 8 A_FaceTarget;
+		FZBK F 2 A_StartSound("fz/alarm", CHAN_VOICE);
+		FZBK G 1 A_SetSpeed(14);
+		FZBK G 1 A_SkullAttack;
+		FZBK G 20;
+		FZBK G 0 A_SetSpeed(8);
+		FZBK G 0 { mChargeCool = 2 * TICRATE; }
+		Goto See;
 	Melee:
 		FZBK F 8 A_FaceTarget;
 		FZBK G 8 A_SargAttack;
@@ -262,6 +302,7 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 
 	action void A_PainVoice() { FZVoiceCoolBase.Pain(self, "fz/voice/cop_pain", 150); }
 	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/cop_death"); }
+	action void A_FireSeeker() { FZMonsterUtil.LaunchSeeker(self, "FZWantedShot"); }
 
 	States
 	{
@@ -277,7 +318,12 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 	Melee:
 	Missile:
 		FZCP F 5 A_FaceTarget;
+		TNT1 A 0 A_Jump(96, "Seek");
 		FZCP G 5 A_HeadAttack;
+		Goto See;
+	Seek:
+		FZCP G 0 A_FireSeeker;
+		FZCP G 10;
 		Goto See;
 	Pain:
 		FZCP H 3 A_PainVoice;
@@ -302,13 +348,22 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	// original boss behaviour because the map name is not FZ04.
 	int mFinaleShieldState;
 	int mFormPhase;
+	bool mHalfDone;
 
 	override void Tick()
 	{
 		Super.Tick();
 		// Same silhouette, three escalating forms for the three case bosses.
+		// The finale (FZ04) is driven by FZWeaver's own phase controller, so
+		// this class must not touch the invulnerability/speed there.
 		if (level.mapname != "FZ04")
 		{
+			if (!mHalfDone && health * 2 <= SpawnHealth())
+			{
+				mHalfDone = true;
+				A_Quake(2.0, 0.8, 0, 0);
+				FZMonsterUtil.SpawnAdds(self, "FZShill", 2, 96);
+			}
 			int phase = health * 3 <= SpawnHealth() ? 2
 				: (health * 3 <= SpawnHealth() * 2 ? 1 : 0);
 			if (phase != mFormPhase)
@@ -318,20 +373,6 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 				A_SetRenderStyle(1.0, phase == 0 ? STYLE_Normal : STYLE_Add);
 				A_SpawnParticle(phase == 2 ? 0xFF4020 : 0xFFB040, SPF_FULLBRIGHT, 18, 2.0);
 			}
-		}
-		if (level.mapname == "FZ04")
-		{
-			// True knowledge shield: all three boss-room terminals (45/46/47)
-			// must be answered before the 织网人 can be hurt. Set the flag
-			// AFTER Super.Tick(): some actor state changes run inside the
-			// base tick and can otherwise re-enable damage.
-			Actor p = players[0].mo;
-			bool shielded = p == null
-				|| p.CountInv("FZShield1") == 0
-				|| p.CountInv("FZShield2") == 0
-				|| p.CountInv("FZShield3") == 0;
-			bInvulnerable = shielded;
-			Speed = 0;
 		}
 	}
 
@@ -378,24 +419,189 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 // ------------------------------------------------------- 织网人（终章） --
 // A separate class, not another recolor of FZChairman: the finale boss gets
 // its own 96x120 sprite, cast, voice and three phases.
+// ------------------------------------------------------------- helpers ---
+//
+// Shared monster helpers. Kept as a play-scope class because ZScript has no
+// top-level functions; action states call these static methods.
+class FZMonsterUtil : Object play
+{
+	// Spawn a homing projectile. SpawnMissile aims and gives it velocity; the
+	// projectile's Spawn state calls A_SeekerMissile once tracer is set.
+	static void LaunchSeeker(Actor self, class<Actor> kind)
+	{
+		if (self == null || self.target == null) return;
+		Actor m = self.SpawnMissile(self.target, kind);
+		if (m != null) m.tracer = self.target;
+	}
+
+	// Spawn ground adds in a small arc behind the caller. Used by the finale
+	// and by chapter bosses at 50% HP.
+	static void SpawnAdds(Actor self, class<Actor> kind, int count, double dist)
+	{
+		if (self == null) return;
+		for (int i = 0; i < count; i++)
+		{
+			double a = self.angle + 180.0 + (i - (count - 1) * 0.5) * 36.0;
+			Actor m = Actor.Spawn(kind,
+				self.pos + (cos(a) * dist, sin(a) * dist, 0), NO_REPLACE);
+			if (m != null && self.target != null) m.target = self.target;
+		}
+	}
+}
+
+// ------------------------------------------------------- 织网人（终章） --
+// A separate class, not another recolor of FZChairman: the finale boss gets
+// its own sprite, voice, three phases and a real phase controller.
+//
+// Phase 1 (100-70%) 引流：红包雷 + 光球，召唤引流客，西塔通电；
+// Phase 2 (70-35%)  控局：扇形验证码 + 追踪码，召唤卡农，东塔通电；
+// Phase 3 (35-0%)   困兽：冲撞 + 砸地 + 召唤会长分身，北塔通电。
+// 每阶段缺对应 FZShieldN 时无敌；答对破盾并硬直 3 秒，答错回 5% 血并召唤。
 class FZWeaver : FZChairman
 {
-	int mWeaverPhase;
+	int mPhase;
+	int mStun;
+	int mSummonCool;
+	bool mShielded;
+	bool mInit;
 
 	override void Tick()
 	{
 		Super.Tick();
-		int pct = health * 100 / max(1, SpawnHealth());
-		int phase = pct <= 33 ? 3 : (pct <= 66 ? 2 : (pct <= 85 ? 1 : 0));
-		if (phase > mWeaverPhase)
+		if (level.mapname != "FZ04") return;
+		if (health <= 0) return;
+		if (!mInit) InitFinale();
+		UpdatePhase();
+		UpdateShield();
+		if (mStun > 0) mStun--;
+		if (mSummonCool > 0) mSummonCool--;
+	}
+
+	private void InitFinale()
+	{
+		mInit = true;
+		mPhase = 1;
+		mShielded = true;
+		mStun = 0;
+		mSummonCool = 0;
+		bInvulnerable = true;
+		Speed = 0;
+		A_SetScale(1.0);
+		A_SetRenderStyle(1.0, STYLE_Normal);
+		Actor p = players[0].mo;
+		if (p != null)
 		{
-			mWeaverPhase = phase;
-			A_SetScale(1.0 + 0.05 * phase);
-			A_SetRenderStyle(phase >= 2 ? 0.92 : 1.0, phase >= 2 ? STYLE_Add : STYLE_Normal);
-			A_SpawnParticle(phase >= 2 ? 0xFF3020 : 0xFFC040, SPF_FULLBRIGHT, 28, 2.4);
-			if (phase == 1) A_StartSound("fz/voice/weaver_p1", CHAN_VOICE);
-			if (phase == 2) A_StartSound("fz/voice/weaver_p2", CHAN_VOICE);
-			if (phase == 3) A_StartSound("fz/voice/weaver_p3", CHAN_VOICE);
+			p.GiveInventory("FZPhase1", 1);
+			p.TakeInventory("FZPhase2", 1);
+			p.TakeInventory("FZPhase3", 1);
+		}
+		A_StartSound("fz/voice/weaver_p1", CHAN_VOICE);
+		A_Quake(3.0, 1.0, 0, 0);
+		A_SpawnParticle(0xFFC040, SPF_FULLBRIGHT, 30, 2.0);
+	}
+
+	private void UpdatePhase()
+	{
+		if (mPhase == 1 && health * 100 <= SpawnHealth() * 70) BeginPhase(2);
+		else if (mPhase == 2 && health * 100 <= SpawnHealth() * 35) BeginPhase(3);
+	}
+
+	private void BeginPhase(int n)
+	{
+		mPhase = n;
+		mShielded = true;
+		bInvulnerable = true;
+		Speed = 0;
+		mStun = 0;
+		A_SetScale(n == 2 ? 1.06 : 1.12);
+		A_SetRenderStyle(1.0, n == 3 ? STYLE_Add : STYLE_Normal);
+		A_Quake(4.0, 1.0, 0, 0);
+		if (n == 2) A_StartSound("fz/voice/weaver_p2", CHAN_VOICE);
+		else A_StartSound("fz/voice/weaver_p3", CHAN_VOICE);
+		Actor p = players[0].mo;
+		if (p != null)
+		{
+			if (n == 2) p.GiveInventory("FZPhase2", 1);
+			else p.GiveInventory("FZPhase3", 1);
+		}
+		SetOrigin((1872, 624, pos.z), false);
+		SpawnAdds(n);
+	}
+
+	private void SpawnAdds(int n)
+	{
+		if (n == 2)
+		{
+			FZMonsterUtil.SpawnAdds(self, "FZLinker", 2, 96);
+		}
+		else if (n == 3)
+		{
+			FZMonsterUtil.SpawnAdds(self, "FZCarder", 1, 96);
+			FZMonsterUtil.SpawnAdds(self, "FZClone", 2, 120);
+		}
+	}
+
+	private void UpdateShield()
+	{
+		Actor p = players[0].mo;
+		bool shielded = true;
+		if (p != null)
+		{
+			if (mPhase == 1) shielded = p.CountInv("FZShield1") == 0;
+			else if (mPhase == 2) shielded = p.CountInv("FZShield2") == 0;
+			else shielded = p.CountInv("FZShield3") == 0;
+		}
+		if (mShielded && !shielded)
+		{
+			mStun = 3 * TICRATE;
+			A_Quake(2.0, 0.6, 0, 0);
+			A_StartSound("fz/gate_open", CHAN_AUTO);
+			A_SpawnParticle(0x50A8E0, SPF_FULLBRIGHT, 24, 2.0);
+		}
+		mShielded = shielded;
+		bInvulnerable = shielded;
+		if (shielded) Speed = 0;
+		else if (mStun <= 0) Speed = 1;
+	}
+
+	// GateChoice calls these two; they keep all phase bookkeeping here.
+	void OnShieldCorrect(int gid)
+	{
+		mStun = 3 * TICRATE;
+		mShielded = false;
+		bInvulnerable = false;
+		Speed = 0;
+		A_Quake(2.0, 0.5, 0, 0);
+	}
+
+	void OnShieldWrong(int gid)
+	{
+		if (health <= 0) return;
+		health = min(SpawnHealth(), health + SpawnHealth() * 5 / 100);
+		mSummonCool = 0;
+		A_Quake(2.0, 0.6, 0, 0);
+		A_StartSound("fz/alarm", CHAN_AUTO);
+		FZMonsterUtil.SpawnAdds(self, "FZLinker", 1, 96);
+	}
+
+	action void A_PhaseAttack()
+	{
+		FZWeaver w = FZWeaver(self);
+		if (w == null) return;
+		A_FaceTarget();
+		if (w.mPhase == 1)
+		{
+			A_ThrowGrenade("FZRedPacketGrenade", 48, 10, 6, false);
+			A_BruisAttack();
+		}
+		else if (w.mPhase == 2)
+		{
+			A_CustomBulletAttack(14.0, 0, 6, 6, "BulletPuff");
+			FZMonsterUtil.LaunchSeeker(self, "FZWantedShot");
+		}
+		else
+		{
+			A_SkullAttack();
 		}
 	}
 
@@ -428,8 +634,9 @@ class FZWeaver : FZChairman
 		Loop;
 	Melee:
 	Missile:
-		FZWV G 8 A_FaceTarget;
-		FZWV H 8 A_BruisAttack;
+		FZWV G 6 A_FaceTarget;
+		FZWV H 0 A_PhaseAttack;
+		FZWV H 10;
 		Goto See;
 	Pain:
 		FZWV H 3 A_Pain;
@@ -440,6 +647,117 @@ class FZWeaver : FZChairman
 		FZWV K 8;
 		FZWV L 8 A_NoBlocking;
 		FZWV M -1 A_BossDeath;
+		Stop;
+	}
+}
+
+// A low-HP clone summoned in phase 3. It must NOT be a plain FZChairman:
+// WorldThingDied matches FZChairman and would drop a second master proof,
+// and CountBosses would keep the exit locked until every clone died.
+class FZClone : FZChairman
+{
+	Default
+	{
+		Health 520;
+		Scale 0.9;
+		Speed 6;
+		Obituary "%o 被织网人的分身拖进了数据流。";
+		SeeSound "";
+		PainSound "";
+		DeathSound "";
+	}
+
+	States
+	{
+	Death:
+		FZCH I 8 A_Scream;
+		FZCH J 8 A_Fall;
+		FZCH K 8;
+		FZCH L 8 A_NoBlocking;
+		FZCH M -1;
+		Stop;
+	}
+}
+
+// ------------------------------------------------------- projectiles ---
+//
+// Reuse the recolored IWAD projectile sprites (BAL1 / BAL2 / BAL7) so the
+// new attack behaviors need zero new hand-drawn art.
+class FZRedPacketGrenade : Actor
+{
+	Default
+	{
+		Radius 8;
+		Height 8;
+		Mass 5;
+		Damage 0;
+		Speed 10;
+		Projectile;
+		RenderStyle "Add";
+		Scale 1.3;
+	}
+
+	States
+	{
+	Spawn:
+		BAL1 A 1 Bright;
+		Loop;
+	Death:
+		BAL1 A 0 A_StartSound("weapons/explode", CHAN_AUTO);
+		BAL1 A 0 A_Explode(20, 64, 0);
+		BAL1 A 2 Bright;
+		Stop;
+	}
+}
+
+class FZWantedShot : Actor
+{
+	Default
+	{
+		Radius 6;
+		Height 8;
+		Damage 10;
+		Speed 9;
+		Projectile;
+		+SEEKERMISSILE
+		+NOGRAVITY
+		RenderStyle "Add";
+		Scale 0.9;
+	}
+
+	States
+	{
+	Spawn:
+		BAL2 A 1 Bright A_SeekerMissile(20, 12);
+		Loop;
+	Death:
+		BAL2 A 0 A_Explode(8, 32, 0);
+		Stop;
+	}
+}
+
+class FZLedgerShot : Actor
+{
+	Default
+	{
+		Radius 6;
+		Height 8;
+		Damage 12;
+		Speed 8;
+		Projectile;
+		+SEEKERMISSILE
+		+NOGRAVITY
+		RenderStyle "Add";
+		Scale 1.0;
+	}
+
+	States
+	{
+	Spawn:
+		BAL7 A 1 Bright A_SeekerMissile(15, 12);
+		Loop;
+	Death:
+		BAL7 A 0 A_Explode(10, 36, 0);
 		Stop;
 	}
 }
@@ -483,9 +801,14 @@ class FZLinker : ChaingunGuy
 		Loop;
 	Missile:
 		FZLN F 5 A_FaceTarget;
+		TNT1 A 0 A_Jump(96, "Fan");
 		FZLN G 3 A_CPosAttack;
 		FZLN F 4 A_FaceTarget;
 		FZLN G 3 A_CPosAttack;
+		Goto See;
+	Fan:
+		FZLN G 0 A_CustomBulletAttack(12.0, 0, 5, 3, "BulletPuff");
+		FZLN G 10;
 		Goto See;
 	Pain:
 		FZLN H 3 A_Pain;
@@ -523,11 +846,24 @@ class FZCarder : FZBroker
 		FZCD A 10 A_Look;
 		Loop;
 	See:
+		TNT1 A 0 A_JumpIf(mChargeCool > 0, "SeeLoop");
+		TNT1 A 0 A_JumpIfCloser(256, "Ambush");
+	SeeLoop:
 		FZCD B 3 A_Chase;
 		FZCD C 3 A_Chase;
 		FZCD D 3 A_Chase;
 		FZCD E 3 A_Chase;
 		Loop;
+	Ambush:
+		FZCD G 0 A_SetRenderStyle(0.15, STYLE_Translucent);
+		FZCD G 0 A_SetSpeed(16);
+		FZCD F 8 A_FaceTarget;
+		FZCD G 1 A_SkullAttack;
+		FZCD G 20;
+		FZCD G 0 A_SetSpeed(10);
+		FZCD G 0 A_SetRenderStyle(0.55, STYLE_Translucent);
+		FZCD G 0 { mChargeCool = 2 * TICRATE; }
+		Goto See;
 	Melee:
 		FZCD F 8 A_FaceTarget;
 		FZCD G 8 A_SargAttack;
@@ -553,6 +889,8 @@ class FZLedger : FZScalper
 		Scale 0.95;
 		Obituary "%o 的流水被账房记到了最后一页。";
 	}
+	action void A_FireSeeker() { FZMonsterUtil.LaunchSeeker(self, "FZLedgerShot"); }
+
 	States
 	{
 	Spawn:
@@ -567,8 +905,17 @@ class FZLedger : FZScalper
 		Loop;
 	Melee:
 	Missile:
-		FZLG F 8 A_FaceTarget;
-		FZLG G 8 A_TroopAttack;
+		FZLG F 5 A_FaceTarget;
+		TNT1 A 0 A_JumpIfCloser(96, "Claw");
+		TNT1 A 0 A_Jump(128, "Seek");
+		FZLG G 6 A_TroopAttack;
+		Goto See;
+	Seek:
+		FZLG G 0 A_FireSeeker;
+		FZLG G 10;
+		Goto See;
+	Claw:
+		FZLG G 6 A_TroopAttack;
 		Goto See;
 	Pain:
 		FZLG H 3 A_Pain;
@@ -592,6 +939,48 @@ class FZLedger : FZScalper
 
 class FZUnsealer : FZFakeCop
 {
+	int mHealCool;
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (mHealCool > 0)
+		{
+			mHealCool--;
+			return;
+		}
+		mHealCool = 3 * TICRATE;
+		HealNearby();
+	}
+
+	private void HealNearby()
+	{
+		Actor best = null;
+		int bestMiss = 0;
+		let it = ThinkerIterator.Create("Actor");
+		while (true)
+		{
+			let t = it.Next();
+			if (t == null) break;
+			Actor a = Actor(t);
+			if (a == null || a == self || !a.bIsMonster || a.health <= 0) continue;
+			if (a.health >= a.SpawnHealth()) continue;
+			if (self.Distance3D(a) > 256) continue;
+			name cls = a.GetClassName();
+			// Never heal the chapter/finale boss: a support monster that
+			// undoes boss damage would make the finale unwinnable.
+			if (cls == 'FZChairman' || cls == 'FZWeaver' || cls == 'FZClone') continue;
+			int missing = a.SpawnHealth() - a.health;
+			if (missing > bestMiss) { bestMiss = missing; best = a; }
+		}
+		if (best != null)
+		{
+			best.health = min(best.SpawnHealth(), best.health + 25);
+			A_StartSound("fz/health", CHAN_AUTO);
+			A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 20, 1.4);
+		}
+	}
+
 	Default
 	{
 		Health 180;

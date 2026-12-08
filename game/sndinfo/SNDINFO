@@ -142,6 +142,7 @@ $sound fz/radio/1523 sounds/radio/FZRADIO_1523.wav
 $sound fz/radio/1701 sounds/radio/FZRADIO_1701.wav
 $sound fz/radio/1702 sounds/radio/FZRADIO_1702.wav
 $sound fz/radio/1703 sounds/radio/FZRADIO_1703.wav
+$sound fz/radio/1710 sounds/radio/FZRADIO_1710.wav
 $sound fz/radio/1601 sounds/radio/FZRADIO_1601.wav
 $sound fz/radio/1602 sounds/radio/FZRADIO_1602.wav
 $sound fz/radio/1611 sounds/radio/FZRADIO_1611.wav
@@ -239,6 +240,7 @@ $limit fz/radio/1523 1
 $limit fz/radio/1701 1
 $limit fz/radio/1702 1
 $limit fz/radio/1703 1
+$limit fz/radio/1710 1
 $limit fz/radio/1601 1
 $limit fz/radio/1602 1
 $limit fz/radio/1611 1

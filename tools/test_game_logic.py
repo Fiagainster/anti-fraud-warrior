@@ -691,9 +691,16 @@ def test_route(chapters):
         name = ch["name"]
         route = m.route
         want_route = 27 if ch.get("finale") else 26
-        check("%s: 路线 %d 个路点（22 审判门 / 23 Boss 房 / 24 Boss 中心）"
-              % (name, want_route), len(route) == want_route,
-              "got %d" % len(route))
+        check("%s: 路线至少 %d 个路点" % (name, want_route),
+              len(route) >= want_route, "got %d" % len(route))
+        for key in ("shield1", "shield2", "shield3"):
+            mark = m.marks.get(key)
+            if mark is None:
+                continue
+            near = min(((x - mark[0]) ** 2 + (y - mark[1]) ** 2) ** 0.5
+                       for x, y in route)
+            check("%s: 路线经过 %s（<=32）" % (name, key), near <= 32,
+                  "nearest %.1f" % near)
 
         boxes = [(min(w["verts"][v][0] for v in vals),
                   min(w["verts"][v][1] for v in vals),

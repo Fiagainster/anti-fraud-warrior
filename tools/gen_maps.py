@@ -1540,10 +1540,14 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         m.thing(x, y, t, angle=180)
 
     if finale:
-        # 织网人的三道护盾题都在 Boss 房，三个终端挨得很近：路线 wp23 站在
-        # 它们中间连点三次，答完三题才轮到 wp24 的 Boss 本体。
-        for i, tx in enumerate((1780, 1800, 1820)):
-            m.thing(tx, 560, GATE_EDNUM[45 + i])
+        # 三道护盾塔分散到西/东/南三个角，不再是“站中间连点三次”。
+        # 45/46/47 各自只在对应阶段通电；塔之间留出跑位和卡视线的空间。
+        tower_spots = ((1720, 470), (2020, 470), (1870, 800))
+        for i, (tx, ty) in enumerate(tower_spots):
+            m.thing(tx, ty, GATE_EDNUM[45 + i])
+        # 两根半高掩体，给追踪弹/冲撞提供绕柱空间；不挡三座塔与 Boss 的连线。
+        for px, py in ((1780, 610), (1960, 610)):
+            m.solid_block(px - 16, py - 16, px + 16, py + 16, boss, cwall)
 
     m.marks = {
         "start": (128, 128),
@@ -1554,15 +1558,22 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         "door_blue": (752, 672), "door_yellow": (1200, 672),
         "door_red": (1648, 672), "door_hidden": (512, -16),
     }
+    if finale:
+        m.marks["shield1"] = (1720, 470)
+        m.marks["shield2"] = (2020, 470)
+        m.marks["shield3"] = (1870, 800)
     m.route = [
         (128, 128), (230, 128), (330, 128), (400, 160), (480, 300),
         (480, 480), (560, 640), (640, 780), (640, 700), (700, 672),
         (720, 672), (790, 672), (900, 640), (980, 780), (980, 700),
         (1160, 672), (1235, 672), (1360, 640), (1450, 780),
         (1450, 700), (1550, 680), (1600, 672), (1620, 672),
-        (1800, 560) if finale else (1700, 672),
-        (1880, 700),
-    ] + ([(1701, 604), (2160, 700)] if finale else [(2160, 700)])
+        (1700, 672) if not finale else (1664, 672),
+        (1880, 700) if not finale else (1700, 620),
+    ] + ([(1720, 470), (1880, 700), (1880, 560), (2020, 500), (2020, 470),
+          (2020, 700), (1870, 800), (1870, 700), (2020, 690), (2100, 690),
+          (2160, 700)]
+         if finale else [(2160, 700)])
     return m
 
 

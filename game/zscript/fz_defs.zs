@@ -36,6 +36,12 @@ class FZShield1 : Inventory { Default { Inventory.MaxAmount 1; } }
 class FZShield2 : Inventory { Default { Inventory.MaxAmount 1; } }
 class FZShield3 : Inventory { Default { Inventory.MaxAmount 1; } }
 
+// 终章阶段令牌：由 FZWeaver 在阶段切换时发给玩家；45/46/47 三座护盾塔
+// 只认自己那一阶段的令牌，避免三座塔同时可答、也避免借用 FZHidden。
+class FZPhase1 : Inventory { Default { Inventory.MaxAmount 1; } }
+class FZPhase2 : Inventory { Default { Inventory.MaxAmount 1; } }
+class FZPhase3 : Inventory { Default { Inventory.MaxAmount 1; } }
+
 // 看过开场说明。新游戏进第一章时 HUD 发现没有它就弹 FZIntroMenu；看完由
 // FZPlayEvents 发放。不随章节清零，读档也不受影响。
 class FZIntroSeen : Inventory
@@ -186,6 +192,7 @@ class FZGateTerminal : Inventory abstract
 {
 	bool done;
 	bool mSaidApproach;
+	bool mSaidInactive;
 	// Per-terminal cooldown in tics. The player-level FZGateCool token is a
 	// one-shot (the next touch eats it), which is useless while the player
 	// stands inside the terminal: the very next tic opens the menu again.
@@ -244,13 +251,22 @@ class FZGateTerminal : Inventory abstract
 		// gate of this chapter", and FZPlayEvents.WorldLoaded clears the
 		// tokens on every map load - so this check is per chapter and can
 		// never be satisfied by the previous chapter's progress.
-		name need;
-		switch (GateId() % 10)
+		name need = FZGateData.Need(GateId());
+		name phase = FZGateData.PhaseNeed(GateId());
+		if (need == '')
 		{
-			case 1: need = 'FZStage1'; break;
-			case 2: need = 'FZStage2'; break;
-			case 3: need = 'FZStageC'; break;
-			default: need = 'FZHidden'; break;
+			done = true;
+			return false;
+		}
+		if (phase != '' && toucher.CountInv(phase) == 0)
+		{
+			// 这一阶段的护盾塔还没通电：保持可见、不弹菜单，等 Boss 换阶段。
+			if (!mSaidInactive)
+			{
+				mSaidInactive = true;
+				FZRadioHandler.SayGlobal(1710, 1);
+			}
+			return false;
 		}
 		if (toucher.CountInv(need) > 0) { done = true; return false; }
 		if (toucher.CountInv("FZGateLock") > 0) return false;
