@@ -123,6 +123,9 @@ class FZRecapScreen : StatusScreen
 			+ (FirstTryOf(g2) == 1 ? 1 : 0)
 			+ (FirstTryOf(g3) == 1 ? 1 : 0);
 		int hidden = FirstTryOf(g4) == 1 ? 1 : 0;
+		int retried = (SolvedOf(g1) && FirstTryOf(g1) != 1 ? 1 : 0)
+			+ (SolvedOf(g2) && FirstTryOf(g2) != 1 ? 1 : 0)
+			+ (SolvedOf(g3) && FirstTryOf(g3) != 1 ? 1 : 0);
 		int wrong = WrongOf(g1) + WrongOf(g2) + WrongOf(g3) + WrongOf(g4);
 		int ev = min(mEv == null ? 0 : mEv.EvAtExit(), 3);
 		bool boss = mEv != null && mEv.BossDown();
@@ -133,6 +136,7 @@ class FZRecapScreen : StatusScreen
 
 		// 知识分（0..100），口径见 docs/改造计划-v1.0.md §3.5：
 		//   抉择首答正确 每题 20（三题共 60）
+		//   错过后答对   每题 10（三题共 30）
 		//   证据回收     每件 5，最多 3 件（全收 15）
 		//   净化率       击杀 / 本章总数 × 15
 		//   隐藏题       答对 +10，总分封顶 100
@@ -140,8 +144,10 @@ class FZRecapScreen : StatusScreen
 		int killScore = 0;
 		if (killTotal > 0)
 			killScore = clamp((15 * kills) / killTotal, 0, 15);
-		int score = 20 * first + 5 * ev + killScore + (hidden ? 10 : 0)
-			- 3 * wrong - 5 * deaths;
+		// “错过后答对”给一半分：学习路径（错了—看解释—再答对）也要被奖励，
+		// 否则只有“事先就会”的人能拿分。
+		int score = 20 * first + 10 * retried + 5 * ev + killScore
+			+ (hidden ? 10 : 0) - 3 * wrong - 5 * deaths;
 		mScore = clamp(score, 0, 100);
 		if (mScore >= 90) mRating = "反诈大师";
 		else if (mScore >= 75) mRating = "反诈精英";
@@ -159,31 +165,48 @@ class FZRecapScreen : StatusScreen
 		Push(mGray, 212, 46, 1, "评级");
 		Push(mAccent, 212, 58, 2, mRating);
 		// 左列
-		Push(mGray, 24, 100, 1, "抉择首答");
-		Push(mWhite, 124, 100, 1, String.Format("%d/3", first));
-		Push(mGray, 24, 117, 1, "证据回收");
-		Push(mWhite, 124, 117, 1, String.Format("%d/3", ev));
-		Push(mGray, 24, 134, 1, "幕后主谋");
-		if (boss) Push(mGreen, 124, 134, 1, "已伏法");
-		else Push(mRed, 124, 134, 1, "在逃");
+		Push(mGray, 24, 92, 1, "抉择首答");
+		Push(mWhite, 124, 92, 1, String.Format("%d/3", first));
+		Push(mGray, 24, 108, 1, "证据回收");
+		Push(mWhite, 124, 108, 1, String.Format("%d/3", ev));
+		Push(mGray, 24, 124, 1, "幕后主谋");
+		if (boss) Push(mGreen, 124, 124, 1, "已伏法");
+		else Push(mRed, 124, 124, 1, "在逃");
 		// 右列
 		String killText = "—";
 		if (killTotal > 0) killText = String.Format("%d/%d", kills, killTotal);
-		Push(mGray, 212, 100, 1, "清剿骗徒");
-		Push(mWhite, 312, 100, 1, killText);
-		Push(mGray, 212, 117, 1, "答错次数");
-		if (wrong > 0) Push(mRed, 312, 117, 1, String.Format("%d 次", wrong));
-		else Push(mWhite, 312, 117, 1, String.Format("%d 次", wrong));
-		Push(mGray, 212, 134, 1, "阵亡次数");
-		if (deaths > 0) Push(mRed, 312, 134, 1, String.Format("%d 次", deaths));
-		else Push(mWhite, 312, 134, 1, String.Format("%d 次", deaths));
-		// 复盘：第一次没答对的题，把正确答案写在卷宗上。四行紧凑排，
-		// 隐藏题只在玩家实际碰过（答错）时列出，避免提前剧透。
-		int ry = 146;
-		if (FirstTryOf(g1) != 1) { PushReview(g1, ry); ry += 14; }
-		if (FirstTryOf(g2) != 1) { PushReview(g2, ry); ry += 14; }
-		if (FirstTryOf(g3) != 1) { PushReview(g3, ry); ry += 14; }
-		if (FirstTryOf(g4) == 2) PushReview(g4, ry);
+		Push(mGray, 212, 92, 1, "清剿骗徒");
+		Push(mWhite, 312, 92, 1, killText);
+		Push(mGray, 212, 108, 1, "答错次数");
+		if (wrong > 0) Push(mRed, 312, 108, 1, String.Format("%d 次", wrong));
+		else Push(mWhite, 312, 108, 1, String.Format("%d 次", wrong));
+		Push(mGray, 212, 124, 1, "阵亡次数");
+		if (deaths > 0) Push(mRed, 312, 124, 1, String.Format("%d 次", deaths));
+		else Push(mWhite, 312, 124, 1, String.Format("%d 次", deaths));
+		// 复盘：第一次没答对的题，写出“你选了什么 → 应选什么”。
+		// 第一道错题再补一行原理，给玩家一个可以带走的一句话；
+		// 其余题目的原理在行动档案的骗术页里可查。
+		int ry = 138;
+		bool firstReview = true;
+		if (FirstTryOf(g1) != 1)
+		{
+			ry = PushReview(g1, ry);
+			if (firstReview && ry + 9 < 200) { Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g1))); ry += 9; }
+			firstReview = false;
+		}
+		if (FirstTryOf(g2) != 1)
+		{
+			ry = PushReview(g2, ry);
+			if (firstReview && ry + 9 < 200) { Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g2))); ry += 9; }
+			firstReview = false;
+		}
+		if (FirstTryOf(g3) != 1)
+		{
+			ry = PushReview(g3, ry);
+			if (firstReview && ry + 9 < 200) { Push(mGray, 24, ry, 0.56, String.Format("原理：%s", FZGateData.Principle(g3))); ry += 9; }
+			firstReview = false;
+		}
+		if (FirstTryOf(g4) == 2 && ry + 18 < 200) PushReview(g4, ry);
 	}
 
 	private void Push(Font f, int x, int y, double s, String t)
@@ -195,13 +218,16 @@ class FZRecapScreen : StatusScreen
 		mItemT.Push(t);
 	}
 
-	private void PushReview(int gid, int y)
+	private int PushReview(int gid, int y)
 	{
 		let d = FZGateData.Get(gid);
+		int chosen = mEv == null ? 0 : mEv.WrongChoiceOf(gid);
+		String yours = (chosen == 1 || chosen == 2) ? d.OptText(chosen) : "—";
 		String state = SolvedOf(gid) ? "错过后答对" : "未完成";
-		String head = String.Format("复盘「%s」（%s）应选：", GateName(gid), state);
-		Push(mGray, 24, y, 0.8, head);
-		Push(mGreen, 24 + mGray.StringWidth(head) * 0.8, y, 0.8, d.optA);
+		Push(mGray, 24, y, 0.6,
+			String.Format("复盘「%s」(%s) 你选：%s", GateName(gid), state, yours));
+		Push(mGreen, 24, y + 9, 0.6, String.Format("应选：%s", d.optA));
+		return y + 18;
 	}
 
 	override void updateStats()

@@ -57,22 +57,22 @@ class FZAchData
 			case 0: return "完成第一章：刷单深渊。";
 			case 1: return "完成第二章：装备黑市。";
 			case 2: return "完成第三章：警服幻影。";
-			case 3: return "三章全部结案。";
+			case 3: return "四章全部结案。";
 			case 4: return "同一章三道抉择都第一次就答对。";
-			case 5: return "三章六道抉择全部第一次就答对。";
-			case 6: return "找齐每章的隐藏题（R4 开放）。";
-			case 7: return "答对终章三道破盾题（R5 开放）。";
+			case 5: return "前三章六道抉择全部第一次就答对。";
+			case 6: return "四章隐藏题都答对。";
+			case 7: return "答对终章三道护盾题。";
 			case 8: return "一个章节里没有阵亡。";
 			case 9: return "累计净化 200 只骗徒。";
-			case 10: return "用霰弹一枪打倒三只。";
+			case 10: return "用霰弹在 1 秒内连续打倒三只。";
 			case 11: return "用拳头击倒幕后主谋。";
-			case 12: return "单章隐藏点全部找到（R4 开放）。";
+			case 12: return "四章隐藏区全部找到。";
 			case 13: return "累计答错 10 次，学费交够了。";
 			case 14: return "连续答对 9 题（R4 开放）。";
 			case 15: return "结案时警惕值满格。";
 			case 16: return "解锁图鉴里全部妖魔与装备条目。";
 			case 17: return "第一次净化骗徒。";
-			case 18: return "找到第一个隐藏点（R4 开放）。";
+			case 18: return "找到第一个隐藏区。";
 			case 19: return "在行动简报里记住 96110。";
 		}
 		return "";
@@ -129,6 +129,24 @@ class FZAch : Object play
 		if (c != null) c.SetInt(n);
 		if (n == 1) Unlock(pl, 17);
 		if (n >= 200) Unlock(pl, 9);
+
+		// 一枪三只：霰弹在 1 秒窗口内连续三次击杀。Doom 的一发霰弹
+		// 命中多只不会产生“同一 tic 三次 WorldThingDied”的可靠信号，
+		// 用 1 秒窗口比假装能精确检测更诚实。
+		if (pl == null) return;
+		PlayerPawn pp = PlayerPawn(pl);
+		if (pp == null) return;
+		Actor w = pp.player == null ? null : pp.player.ReadyWeapon;
+		if (w == null) return;
+		name wn = w.GetClassName();
+		if (wn != 'FZShotgun' && wn != 'Shotgun') return;
+		CVar t = Cv("fz_ach_shottime");
+		CVar k = Cv("fz_ach_shotkills");
+		if (t == null || k == null) return;
+		if (level.time - t.GetInt() > 35) k.SetInt(0);
+		t.SetInt(level.time);
+		k.SetInt(k.GetInt() + 1);
+		if (k.GetInt() >= 3) Unlock(pl, 10);
 	}
 
 	static void OnWrong(Actor pl)
@@ -151,12 +169,61 @@ class FZAch : Object play
 		if (n >= 9) Unlock(pl, 14);
 	}
 
+	// 每次答对都会调用；gid 用来点亮隐藏题/护盾题成就。
+	static void OnGateCorrect(Actor pl, int gid)
+	{
+		if (gid % 10 == 4)
+		{
+			int bit = gid / 10 - 1; // 14->0, 24->1, 34->2, 44->3
+			if (bit >= 0 && bit < 4)
+			{
+				CVar c = Cv("fz_ach_hiddenq");
+				if (c != null)
+				{
+					c.SetInt(c.GetInt() | (1 << bit));
+					if ((c.GetInt() & 15) == 15) Unlock(pl, 6);
+				}
+			}
+		}
+		if (gid >= 45)
+		{
+			let ev = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
+			if (ev != null && ev.SolvedOf(45) && ev.SolvedOf(46) && ev.SolvedOf(47))
+				Unlock(pl, 7);
+		}
+	}
+
+	// 隐藏区只要走到终端就算“找到”，不要求答对；给没答对的人留一次
+	// “我发现了”的正反馈。
+	static void OnHiddenFound(Actor pl, int gid)
+	{
+		if (gid % 10 != 4) return;
+		int bit = gid / 10 - 1;
+		if (bit < 0 || bit >= 4) return;
+		CVar c = Cv("fz_ach_hidden");
+		if (c == null) return;
+		c.SetInt(c.GetInt() | (1 << bit));
+		Unlock(pl, 18);
+		if ((c.GetInt() & 15) == 15) Unlock(pl, 12);
+	}
+
+	// 拳头放倒章 Boss / 终章 Boss。
+	static void OnBossKill(Actor pl)
+	{
+		if (pl == null) return;
+		PlayerPawn pp = PlayerPawn(pl);
+		if (pp == null) return;
+		Actor w = pp.player == null ? null : pp.player.ReadyWeapon;
+		if (w == null) return;
+		name wn = w.GetClassName();
+		if (wn == 'Fist') Unlock(pl, 11);
+	}
+
 	// 出口放行那一刻调用一次。
 	static void OnChapterExit(Actor pl, int ch)
 	{
 		if (ch < 1 || ch > 3) return;
 		Unlock(pl, ch - 1);
-		if ((Flags() & 7) == 7) Unlock(pl, 3);
 
 		let ev = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
 		if (ev == null) return;
@@ -175,7 +242,12 @@ class FZAch : Object play
 			}
 		}
 		if (ev.Deaths() == 0) Unlock(pl, 8);
-		if (pl != null && pl.health >= 100) Unlock(pl, 15);
+		if (pl != null && pl.health >= 150) Unlock(pl, 15);
+	}
+
+	static void OnFinaleExit(Actor pl)
+	{
+		Unlock(pl, 3);
 	}
 
 	static void OnIntroDone(Actor pl)

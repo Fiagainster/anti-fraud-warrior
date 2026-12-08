@@ -62,6 +62,36 @@ class FZGateData
 		return '';
 	}
 	// All fzfont-drawn text lives here; keep lines short enough to wrap well.
+	// One-line principle per gate, used by the chapter dossier. This is the
+	// "why" that used to live only in a 5-second radio line; the recap now
+	// keeps it on the page so a player who got it right still learns why.
+	static String Principle(int gid)
+	{
+		switch (gid)
+		{
+			case 11: return "先给甜头再让你垫付，垫出去的钱就是他的本金；刷单返利都是诈骗。";
+			case 12: return "共享屏幕等于把短信验证码递过去；挂断、拉黑、举报。";
+			case 13: return "已经被骗就停手：保留聊天/转账记录，拨 96110 报警；解冻金是二次诈骗。";
+			case 14: return "群里的收益截图多是托儿；退出群并举报。";
+			case 21: return "脱离平台私下转账就失去担保；只走官方交易。";
+			case 22: return "钓鱼信号：陌生短链接 + 索要账号密码“验证资格”；官方活动不会私聊要密码。";
+			case 23: return "客服无权起诉父母；退出、告诉家长，必要时报警。";
+			case 24: return "出借收款码或银行卡走流水就是跑分，可能涉嫌帮信罪。";
+			case 31: return "公检法没有安全账户，也不会电话办案；挂断拨 96110。";
+			case 32: return "“涉密、不许告诉家人”是怕你被劝醒；告诉家人就是反诈第一步。";
+			case 33: return "能报出身份证号不等于他是警察；挂断拨 96110。";
+			case 34: return "现金/黄金一旦寄出很难追回；立刻取消订单并报警，不要先送一半。";
+			case 41: return "充钱做推流任务就是刷单返利；别充，退出。";
+			case 42: return "出借银行卡走流水可能构成帮信罪；别做。";
+			case 43: return "视频里的警服和通缉令都可以伪造；挂断拨 96110。";
+			case 44: return "境外高薪客服多半是诈骗窝点招工；别去。";
+			case 45: return "“再投一笔就能提现”是最后一刀；停止转账，报警。";
+			case 46: return "共享屏幕一分钟就够把全部钱转走；挂断拉黑。";
+			case 47: return "逮捕令可以伪造，安全账户不存在；挂断拨 96110。";
+		}
+		return "";
+	}
+
 	static FZGateDef Get(int id)
 	{
 		let d = new("FZGateDef");
@@ -93,10 +123,10 @@ class FZGateData
 				break;
 			case 22:
 				d.title = "装备黑市 · 抉择二";
-				d.scenario = "群里弹出链接：\n“周年庆 3 折皮肤礼包”，\n点击后要求输入游戏\n账号和密码“验证资格”。";
-				d.optA = "识破钓鱼，直接退出";
-				d.optB = "输入账号密码";
-				d.optC = "只填账号，不填密码";
+				d.scenario = "群里弹出“周年庆 3 折皮肤礼包”链接。\n点开后，页面要求输入游戏账号和密码\n“验证资格”。\n哪一处最像钓鱼？";
+				d.optA = "陌生短链接 + 要账号密码“验证资格”";
+				d.optB = "页面用了游戏官方的配色和 logo";
+				d.optC = "活动写着“仅限今天”";
 				d.correct = 0;
 				break;
 			case 31:
@@ -117,10 +147,10 @@ class FZGateData
 				break;
 			case 13:
 				d.title = "刷单深渊 · 解冻金";
-				d.scenario = "平台显示盈利 3000，\n提现时客服说账户冻结，\n先交 500 元“解冻金”，\n“解冻后连本带利一起退”，\n群里还有人晒到账截图。";
-				d.optA = "停止转账，保留证据报警";
-				d.optB = "交 500 元解冻，把本金拿回来";
-				d.optC = "先交 200 元试试能不能解冻";
+				d.scenario = "平台显示盈利 3000，提现时客服说账户冻结。\n你已经交了 500 元“解冻金”，\n对方又说“再交 3000 才能一起提现”。\n群里还在晒到账截图。";
+				d.optA = "立即停手，保留证据，拨 96110 报警";
+				d.optB = "再交 3000，把本金一起提出来";
+				d.optC = "先交 1000，表示自己有诚意";
 				d.correct = 0;
 				break;
 			case 14:
@@ -157,10 +187,10 @@ class FZGateData
 				break;
 			case 34:
 				d.title = "隐藏 · 现金快递";
-				d.scenario = "对方说你涉嫌洗钱，\n要求把现金或黄金装进箱子，\n叫网约车或快递送到“安全地点”，\n“验资后原路退回”。";
-				d.optA = "拒绝，这是诈骗，立即报警";
-				d.optB = "按对方说的做，反正会退回";
-				d.optC = "先送一小部分试试";
+				d.scenario = "你已经把 5 万元现金装进箱子，\n叫了网约车准备送到“安全地点”，\n司机还有 5 分钟到。\n对方催你“验资后原路退回”。";
+				d.optA = "立刻取消订单，拨 110/96110，保留证据";
+				d.optB = "按对方要求让司机送走";
+				d.optC = "先送一半，剩下的等验资";
 				d.correct = 0;
 				break;
 			case 41:
@@ -426,6 +456,7 @@ class FZPlayEvents : EventHandler
 	// FirstTry[gid]：0 = 还没碰过，1 = 第一次就答对，2 = 第一次答错
 	int StFirstTry[64];
 	int StWrongN[64];
+	int StWrongChoice[64];
 	// 后来有没有答对（错过后重答也算）；卷宗复盘用
 	bool StSolved[64];
 	int StDeaths;
@@ -457,6 +488,7 @@ class FZPlayEvents : EventHandler
 		{
 			StFirstTry[i] = 0;
 			StWrongN[i] = 0;
+			StWrongChoice[i] = 0;
 			StSolved[i] = false;
 		}
 		StDeaths = 0;
@@ -471,6 +503,7 @@ class FZPlayEvents : EventHandler
 		{
 			StFirstTry[i] = 0;
 			StWrongN[i] = 0;
+			StWrongChoice[i] = 0;
 			StSolved[i] = false;
 		}
 		StDeaths = 0;
@@ -497,6 +530,12 @@ class FZPlayEvents : EventHandler
 		return StSolved[gid];
 	}
 
+	clearscope int WrongChoiceOf(int gid)
+	{
+		if (gid < 0 || gid >= 64) return 0;
+		return StWrongChoice[gid];
+	}
+
 	clearscope int EvAtExit() { return StEvAtExit; }
 	clearscope bool BossDown() { return StBossDown; }
 	clearscope int Deaths() { return StDeaths; }
@@ -517,7 +556,11 @@ class FZPlayEvents : EventHandler
 		}
 		else
 		{
-			if (StFirstTry[gid] == 0) StFirstTry[gid] = 2;
+			if (StFirstTry[gid] == 0)
+			{
+				StFirstTry[gid] = 2;
+				StWrongChoice[gid] = choice;
+			}
 			StWrongN[gid]++;
 		}
 	}
@@ -728,6 +771,9 @@ class FZPlayEvents : EventHandler
 		pl.TakeInventory("FZGateLock", 1);
 		pl.GiveInventory("FZGateCool", 1);
 
+		// 隐藏区只要碰到终端就算“找到”；答对另算“隐藏题答对”。
+		FZAch.OnHiddenFound(pl, gid);
+
 		// test seam: only prints when the automation cvar exists
 		CVar dbg = CVar.FindCVar("fz_bot");
 		if (dbg != null && dbg.GetInt() == 1)
@@ -741,6 +787,7 @@ class FZPlayEvents : EventHandler
 		if (choice == GateCorrect(gid))
 		{
 			FZAch.OnCorrect(pl);
+			FZAch.OnGateCorrect(pl, gid);
 			FZGallery.UnlockQuestion(pl, gid);
 			FZRadioHandler.SayGlobal(FZRadioData.Correct(gid), 1);
 			pl.A_StartSound("fz/gate_close", CHAN_AUTO);
@@ -824,6 +871,8 @@ class FZPlayEvents : EventHandler
 		}
 		name cls = e.Thing.GetClassName();
 		if (cls != 'BaronOfHell' && cls != 'FZChairman' && cls != 'FZWeaver') return;
+		Actor killer = players[0].mo;
+		if (killer != null) FZAch.OnBossKill(killer);
 		// FZ04 uses the same FZChairman class under the 织网人 name; unlock
 		// its separate gallery entry when the finale boss dies.
 		if (level.mapname == "FZ04")
@@ -928,6 +977,7 @@ class FZPlayEvents : EventHandler
 		{
 			CVar c = CVar.FindCVar("fz_cleared");
 			if (c != null) c.SetInt(1);
+			FZAch.OnFinaleExit(mo);
 		}
 		int ch = 0;
 		if (level.mapname == "FZ01") ch = 1;
