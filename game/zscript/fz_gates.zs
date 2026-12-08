@@ -772,14 +772,6 @@ class FZPlayEvents : EventHandler
 		return FZWeaver(it.Next());
 	}
 
-	// 第三道必经题（红卡）同时要求 3 件证据。证据只由三个箱子提供，箱子
-	// 与碎片一一对应；没集齐时终端不退休，玩家可以回头捡完再来答一次。
-	private bool GateSatisfied(int gid, Actor pl)
-	{
-		if (gid % 10 != 3) return true;
-		return pl != null && pl.CountInv("FZEvidence") >= 3;
-	}
-
 	private void GateChoice(int pnum, int gid, int choice)
 	{
 		if (pnum < 0 || pnum >= MAXPLAYERS) return;
@@ -803,7 +795,6 @@ class FZPlayEvents : EventHandler
 		if (choice < 0) return; // walked away, may retry (cool clears on next touch)
 
 		NoteAnswer(gid, choice); // 卷宗结算：记首答结果
-		bool satisfied = GateSatisfied(gid, pl);
 
 		if (choice == GateCorrect(gid))
 		{
@@ -812,16 +803,12 @@ class FZPlayEvents : EventHandler
 			FZGallery.UnlockQuestion(pl, gid);
 			FZRadioHandler.SayGlobal(FZRadioData.Correct(gid), 1);
 			pl.A_StartSound("fz/gate_close", CHAN_AUTO);
-			if (satisfied) pl.GiveInventory(GateStage(gid), 1);
+			pl.GiveInventory(GateStage(gid), 1);
 			pl.GiveInventory("ArmorBonus", 10); // 防骗盾 +10
 			int kind = gid % 10;
 			if (kind == 1) pl.GiveInventory("BlueCard", 1);
 			else if (kind == 2) pl.GiveInventory("YellowCard", 1);
-			else if (kind == 3)
-			{
-				if (satisfied) pl.GiveInventory("RedCard", 1);
-				else FZRadioHandler.SayGlobal(1091, 2); // 证据没齐，先去取证
-			}
+			else if (kind == 3) pl.GiveInventory("RedCard", 1);
 			else pl.GiveInventory("ArmorBonus", 20); // hidden bonus
 			if (dbg != null && dbg.GetInt() == 1)
 				Console.Printf("FZDBG: cards blue=%d yellow=%d red=%d",
@@ -859,7 +846,7 @@ class FZPlayEvents : EventHandler
 		{
 			let g = FZGateTerminal(a);
 			if (g == null || g.GateId() != gid) continue;
-			if (choice == GateCorrect(gid) && GateSatisfied(gid, pl)) g.done = true;
+			if (choice == GateCorrect(gid)) g.done = true;
 			g.StartCool(FZGateTerminal.CoolTics());
 		}
 	}

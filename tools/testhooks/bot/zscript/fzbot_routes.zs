@@ -83,8 +83,8 @@ class FZBotRoutes
 				case 16: return 1200;
 				case 17: return 1260;
 				case 18: return 1330;
-				case 19: return 1480;
-				case 20: return 1510;
+				case 19: return 1510;
+				case 20: return 1480;
 				case 21: return 1580;
 				case 22: return 1620;
 				case 23: return 1720;
@@ -113,8 +113,8 @@ class FZBotRoutes
 				case 14: return 520;
 				case 15: return 620;
 				case 16: return 690;
-				case 17: return 850;
-				case 18: return 950;
+				case 17: return 950;
+				case 18: return 850;
 				case 19: return 950;
 				case 20: return 1000;
 				case 21: return 1020;
@@ -228,8 +228,8 @@ class FZBotRoutes
 				case 16: return 450;
 				case 17: return 350;
 				case 18: return 350;
-				case 19: return 350;
-				case 20: return 390;
+				case 19: return 390;
+				case 20: return 350;
 				case 21: return 380;
 				case 22: return 368;
 				case 23: return 368;
@@ -258,8 +258,8 @@ class FZBotRoutes
 				case 14: return 780;
 				case 15: return 672;
 				case 16: return 672;
-				case 17: return 700;
-				case 18: return 800;
+				case 17: return 800;
+				case 18: return 700;
 				case 19: return 700;
 				case 20: return 690;
 				case 21: return 672;

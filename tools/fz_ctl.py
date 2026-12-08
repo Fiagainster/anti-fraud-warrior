@@ -498,6 +498,32 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                 dbg("bot timed out - stopping")
                 return False
 
+            # FZ04 is the last map: after its exit the engine runs FZ_END,
+            # and any further Enter (which this driver sends for intermission
+            # pages) would start a brand-new FZ01 run. Stop on the finale
+            # achievement as soon as it fires; do not let the harness loop.
+            if "FZACH: unlock 3" in txt and "FZ04" in txt:
+                time.sleep(0.5)
+                try:
+                    wb.capture(hwnd, SHOTS / "finale_done.png")
+                except Exception as e:  # noqa: BLE001
+                    print(f"finale capture failed: {e}")
+                dbg("finale cleared (unlock 3) - stopping")
+                return True
+
+            # In FZ04 the route has three shield towers and a boss far past
+            # wp24, so the normal "wp24 = chapter over" rule would stop the
+            # driver after the first tower. Wait for the generated route's
+            # ROUTE DONE marker instead.
+            if "route armed on FZ04" in txt and "FZBOT: ROUTE DONE" in txt:
+                time.sleep(0.5)
+                try:
+                    wb.capture(hwnd, SHOTS / "finale_route_done.png")
+                except Exception as e:  # noqa: BLE001
+                    print(f"finale capture failed: {e}")
+                dbg("finale route done - stopping")
+                return True
+
             if grace_until and time.time() >= grace_until:
                 dbg("chapter over (wp24 + grace) - stopping")
                 return True
@@ -545,7 +571,7 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # print "route armed" while chapter 2 is still being counted,
             # which made the driver quit after two chapters (25/30).
             wp24 = txt.count("reached wp 24")
-            if wp24 >= want_chapters and wp24 > wp24_seen:
+            if "route armed on FZ04" not in txt and wp24 >= want_chapters and wp24 > wp24_seen:
                 wp24_seen = wp24
                 time.sleep(0.4)
                 try:

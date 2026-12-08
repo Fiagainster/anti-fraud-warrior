@@ -160,7 +160,7 @@ class FZGalleryData
 		{
 			switch (idx)
 			{
-				case 0: return "垫付 299 抢大单：刷单本身违法，没有安全的小单。";
+				case 0: return "垫付 299 抢大单：刷单返利都是诈骗，没有安全的小单；被骗不是你的错。";
 				case 1: return "共享屏幕「指导返款」：短信验证码会直接跳给对方。";
 				case 2: return "加微信直转：脱离平台就失去一切保障。";
 				case 3: return "钓鱼信号：陌生短链接 + 索要账号密码“验证资格”。";
