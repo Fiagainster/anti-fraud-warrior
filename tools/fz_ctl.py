@@ -726,6 +726,14 @@ SCENARIOS = {
                             ("key", "left", 0.6), ("wait", 0.4),
                             ("shot", "33_face4"),
                         ])),
+    # 终章三阶段：机器人依次走三座塔，OnShieldCorrect 的 fz_bot seam
+    # 把 Boss 血量推到 70/35/1，验证塔的阶段激活与护盾锁血。
+    "bossphase": (None, dict(bot=1, stop=-1, combat=1, timeout=170,
+                             monsters=True, want_routes=1, deadline=320,
+                             mapname="FZ04", fire=True,
+                             extra=["+set", "fz_autoanswer", "1",
+                                    "+set", "fz_bot_god", "1",
+                                    "+set", "fz_bot_ammo", "1"])),
     "boss": (None, dict(bot=1, stop=-1, combat=1, timeout=110,
                         monsters=True, want_routes=1, deadline=200,
                         fire=True, extra=["+set", "fz_autoanswer", "1",
@@ -759,9 +767,9 @@ SCENARIOS = {
 # Scenarios that arm the in-engine route bot, and are therefore expected to
 # print "FZBOT: route armed". boot/esc drive the stock menus instead.
 BOT_SCENARIOS = ("tour", "gate", "menu", "door", "exit", "chapter", "lock",
-                 "retry", "boss", "bosslock", "full")
+                 "retry", "boss", "bossphase", "bosslock", "full")
 
-CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bosslock", "full")
+CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bossphase", "bosslock", "full")
 
 
 # ----------------------------------------------------------------- main --

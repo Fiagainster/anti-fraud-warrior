@@ -41,6 +41,7 @@ intermission FZ_END
 	cast { CastClass = "FZBroker"   Background = "FZCASTBG" }
 	cast { CastClass = "FZFakeCop"  Background = "FZCASTBG" }
 	cast { CastClass = "FZChairman" Background = "FZCASTBG" }
+	cast { CastClass = "FZWeaver"   Background = "FZCASTBG" }
 	cast { CastClass = "FZLinker"   Background = "FZCASTBG" }
 	cast { CastClass = "FZCarder"   Background = "FZCASTBG" }
 	cast { CastClass = "FZLedger"   Background = "FZCASTBG" }

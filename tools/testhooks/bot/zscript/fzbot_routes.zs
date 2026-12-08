@@ -7,10 +7,10 @@ class FZBotRoutes
 {
 	static int Count(String map)
 	{
-		if (map == "FZ01") return 26;
+		if (map == "FZ01") return 27;
 		if (map == "FZ02") return 26;
 		if (map == "FZ03") return 26;
-		if (map == "FZ04") return 36;
+		if (map == "FZ04") return 37;
 		return 0;
 	}
 
@@ -48,15 +48,16 @@ class FZBotRoutes
 				case 14: return 980;
 				case 15: return 1160;
 				case 16: return 1235;
-				case 17: return 1360;
-				case 18: return 1450;
-				case 19: return 1450;
-				case 20: return 1550;
-				case 21: return 1600;
-				case 22: return 1620;
-				case 23: return 1700;
-				case 24: return 1880;
-				case 25: return 2160;
+				case 17: return 1450;
+				case 18: return 1400;
+				case 19: return 1360;
+				case 20: return 1450;
+				case 21: return 1550;
+				case 22: return 1600;
+				case 23: return 1620;
+				case 24: return 1700;
+				case 25: return 1880;
+				case 26: return 2160;
 			}
 		}
 		else if (map == "FZ02")
@@ -144,25 +145,26 @@ class FZBotRoutes
 				case 14: return 980;
 				case 15: return 1160;
 				case 16: return 1235;
-				case 17: return 1360;
-				case 18: return 1450;
-				case 19: return 1450;
-				case 20: return 1550;
-				case 21: return 1600;
-				case 22: return 1620;
-				case 23: return 1664;
-				case 24: return 1700;
-				case 25: return 1720;
-				case 26: return 1880;
+				case 17: return 1450;
+				case 18: return 1400;
+				case 19: return 1360;
+				case 20: return 1450;
+				case 21: return 1550;
+				case 22: return 1600;
+				case 23: return 1620;
+				case 24: return 1664;
+				case 25: return 1700;
+				case 26: return 1720;
 				case 27: return 1880;
-				case 28: return 2020;
+				case 28: return 1880;
 				case 29: return 2020;
 				case 30: return 2020;
-				case 31: return 1870;
+				case 31: return 2020;
 				case 32: return 1870;
-				case 33: return 2020;
-				case 34: return 2100;
-				case 35: return 2160;
+				case 33: return 1870;
+				case 34: return 2020;
+				case 35: return 2100;
+				case 36: return 2160;
 			}
 		}
 		return 0;
@@ -191,15 +193,16 @@ class FZBotRoutes
 				case 14: return 700;
 				case 15: return 672;
 				case 16: return 672;
-				case 17: return 640;
-				case 18: return 780;
-				case 19: return 700;
-				case 20: return 680;
-				case 21: return 672;
+				case 17: return 780;
+				case 18: return 720;
+				case 19: return 640;
+				case 20: return 700;
+				case 21: return 680;
 				case 22: return 672;
 				case 23: return 672;
-				case 24: return 700;
+				case 24: return 672;
 				case 25: return 700;
+				case 26: return 700;
 			}
 		}
 		else if (map == "FZ02")
@@ -287,25 +290,26 @@ class FZBotRoutes
 				case 14: return 700;
 				case 15: return 672;
 				case 16: return 672;
-				case 17: return 640;
-				case 18: return 780;
-				case 19: return 700;
-				case 20: return 680;
-				case 21: return 672;
+				case 17: return 780;
+				case 18: return 720;
+				case 19: return 640;
+				case 20: return 700;
+				case 21: return 680;
 				case 22: return 672;
 				case 23: return 672;
-				case 24: return 620;
-				case 25: return 470;
-				case 26: return 700;
-				case 27: return 560;
-				case 28: return 500;
-				case 29: return 470;
-				case 30: return 700;
-				case 31: return 800;
-				case 32: return 700;
-				case 33: return 690;
+				case 24: return 672;
+				case 25: return 620;
+				case 26: return 470;
+				case 27: return 700;
+				case 28: return 560;
+				case 29: return 500;
+				case 30: return 470;
+				case 31: return 700;
+				case 32: return 800;
+				case 33: return 700;
 				case 34: return 690;
-				case 35: return 700;
+				case 35: return 690;
+				case 36: return 700;
 			}
 		}
 		return 0;

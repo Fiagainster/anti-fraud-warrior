@@ -122,7 +122,7 @@ def cred_page1() -> None:
         d.text((260, y + 52), desc, font=font(26), fill=MUTED)
         d.line([(116, y + 112), (W - 116, y + 112)], fill=(20, 46, 34), width=2)
         y += 150
-    d.text((116, 960), "每章三道抉择 · 选错掉警惕值 · 答对拿卡才能开门", font=font(28), fill=GREEN)
+    d.text((116, 960), "每章三道抉择 · 选错掉警惕值 · 答对拿卡 + 集齐证据才能开门", font=font(28), fill=GREEN)
     out = GFX / "FZCRED1.png"
     img.save(out)
     print(f"{out}  {out.stat().st_size / 1024:.0f} KB")

@@ -566,14 +566,19 @@ def test_evidence_chain(zs):
           all(("GiveInventory(\"%s\"" % k) in choice
               for k in ("BlueCard", "YellowCard", "RedCard")),
           "GateChoice() 没有按 1/2/3 题发蓝/黄/红卡")
+    sat = func_body(zs, "GateSatisfied")
+    check("红卡还要求 3/3 证据（GateSatisfied）",
+          "GateSatisfied" in choice and 'CountInv("FZEvidence") >= 3' in sat,
+          "GateSatisfied() 没有把证据接回审判门")
 
     # 反面保障：答错不能把终端锁死，否则"答对才算"就成了死路。done 只允许
     # 在答对时置位，答错只能进冷却（走开再回来可重答）。
     choice = func_body(zs, "GateChoice")
-    check("答错不退休终端（done 仅在答对时置位）",
-          re.search(r"if\s*\(\s*choice\s*==\s*GateCorrect\(gid\)\s*\)\s*"
+    check("答错不退休终端（done 仅在答对且证据满足时置位）",
+          re.search(r"if\s*\(\s*choice\s*==\s*GateCorrect\(gid\)\s*"
+                    r"&&\s*GateSatisfied\(gid,\s*pl\)\s*\)\s*"
                     r"g\.done\s*=\s*true", choice) is not None,
-          "GateChoice() 里 done 的置位条件不是答对")
+          "GateChoice() 里 done 的置位条件不对")
     check("终端冷却走开即失效（mCool 到期后可重触发）",
           "mCool > 0" in zs and "StartCool" in zs,
           "缺少每终端冷却：站着不动会被反复喂菜单")
@@ -1154,6 +1159,11 @@ def test_r2_ui(zs: str) -> None:
     check("成就总数 20", re.search(r"static int Count\(\) \{ return 20; \}", ach) is not None)
     check("成就弹窗是滑入/滑出", "age < 12" in hud and "bestLife < 12" in hud)
     check("成就队列在 FZPlayEvents", "QueueAch" in zs and "TickAchQueue" in zs)
+    check("隐藏题/护盾题/终章成就接线",
+          "OnGateCorrect" in ach and "OnHiddenFound" in ach
+          and "OnFinaleExit" in ach, "成就触发器缺失")
+    check("成就 CVar 覆盖隐藏题与霰弹连杀",
+          "fz_ach_hiddenq" in cvar and "fz_ach_shotkills" in cvar, "CVar 缺失")
 
     # 档案 / 图鉴
     check("主菜单有行动档案", 'PatchItem "M_EPISOD", "a", "FZArchiveMenu"' in menudef)
@@ -1204,6 +1214,10 @@ def test_r2_ui(zs: str) -> None:
           "CurrentAmmo" in hud and "弹 %d" in hud)
     check("FZ04 知识护盾锁血已接回",
           "FZShield1" in zs and "bInvulnerable = shielded" in zs)
+    check("终章 Boss 三阶段控制器已接回",
+          "mPhase" in zs and "FZPhase3" in gates and "OnShieldWrong" in zs)
+    check("终章卷宗背景 FZBKGRD4 存在",
+          (GAME / "graphics" / "FZBKGRD4.png").exists())
     check("FZ01/FZ03 独立材质文件存在",
           all((GAME / "textures" / n).exists() or
               (GAME / "flats" / n).exists()

@@ -561,7 +561,7 @@ class FZWeaver : FZChairman
 		mShielded = shielded;
 		bInvulnerable = shielded;
 		if (shielded) Speed = 0;
-		else if (mStun <= 0) Speed = 1;
+		else if (mStun <= 0) Speed = (mPhase == 3 ? 8 : 1);
 	}
 
 	// GateChoice calls these two; they keep all phase bookkeeping here.
@@ -572,6 +572,16 @@ class FZWeaver : FZChairman
 		bInvulnerable = false;
 		Speed = 0;
 		A_Quake(2.0, 0.5, 0, 0);
+
+		// Automation seam: let the bot walk the three towers in order without
+		// needing to grind 3200 HP between them. Only active under fz_bot=1.
+		CVar dbg = CVar.FindCVar("fz_bot");
+		if (dbg != null && dbg.GetInt() == 1)
+		{
+			if (gid == 45) health = SpawnHealth() * 70 / 100;
+			else if (gid == 46) health = SpawnHealth() * 35 / 100;
+			else if (gid == 47) health = 1;
+		}
 	}
 
 	void OnShieldWrong(int gid)
