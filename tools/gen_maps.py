@@ -770,7 +770,7 @@ def build_chapter(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     if layout not in LAYOUTS:
         raise SystemExit("unknown layout %r, expected one of %s"
                          % (layout, ", ".join(sorted(LAYOUTS))))
-    if layout in ("keychain", "factory", "bazaar", "precinct3"):
+    if layout in ("keychain", "core", "factory", "bazaar", "precinct3"):
         m = LAYOUTS[layout](palette, enemies1, enemies2, boss_adds,
                             gate_a, gate_b, gate_c, gate_hidden,
                             finale=finale) if layout == "factory" else \
@@ -1583,6 +1583,131 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     return m
 
 
+def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
+                gate_c, gate_hidden):
+    """Finale - "core data tower": a cross-shaped core hall with three wings
+    and a 640x640 octagonal boss chamber. Deliberately not a recolour of the
+    factory: the spine is a raised data bridge, the wings hang off it, and the
+    boss room is a four-corner-cut arena with three shield pylons."""
+    m = MapBuilder()
+    wall, cwall = palette["wall"], palette["cwall"]
+    floor, ceil = palette["floor"], palette["ceil"]
+
+    def sec(ceil_h, light, w=wall, fl=floor):
+        return m.sector(0, ceil_h, fl, ceil, light)
+
+    start = sec(128, 200)
+    spine = sec(224, 190, fl="FZ4FLOOR")
+    blue = sec(160, 210, w="FZ4PANEL")
+    yellow = sec(160, 180, w="FZ4PANEL")
+    red = sec(160, 175, w="FZ4PANEL")
+    boss = sec(224, 150, w="FZ4CORE", fl="FZ4FLOOR")
+    nook = sec(128, 220, w=cwall)
+    hidden = sec(112, 140, w="FZ4PANEL")
+
+    rooms = [
+        dict(sec=start, rect=(0, 0, 256, 256), wall=wall,
+             extra_opens={"s": [(64, 192)]}),
+        dict(sec=spine, rect=(256, 0, 1408, 384), wall=wall,
+             extra_opens={
+                 "s": [(640, 1024)],
+                 "e": [(64, 320)],
+             }),
+        dict(sec=blue, rect=(640, 384, 1024, 768), wall="FZ4PANEL"),
+        dict(sec=yellow, rect=(640, -384, 1024, -32), wall="FZ4PANEL",
+             extra_opens={"n": [(640, 1024)]}),
+        dict(sec=red, rect=(1472, 0, 1856, 384), wall="FZ4PANEL",
+             extra_opens={"w": [(64, 320)], "e": [(64, 320)]}),
+        dict(sec=boss, rect=(1920, 0, 2560, 640), wall="FZ4CORE",
+             chamfer=48, extra_opens={"w": [(64, 320)]}),
+        dict(sec=nook, rect=(2560, 200, 2720, 440), wall=cwall,
+             extra_opens={"e": [(200, 440)]}),
+        dict(sec=hidden, rect=(0, -384, 256, -32), wall="FZ4PANEL",
+             extra_opens={"n": [(64, 192)]}),
+    ]
+    conns = [
+        (start, spine, "v", 256, 64, 192, 0),
+        (spine, blue, "h", 384, 640, 1024, 0),
+        (boss, nook, "v", 2560, 200, 440, 52),
+    ]
+    build_rooms(m, rooms, conns)
+    m.door_h(64, -32, 192, 0, 0, start, hidden)     # hidden wing, blue key
+    m.door_h(640, -32, 1024, 0, 0, spine, yellow)   # yellow wing behind blue door
+    m.door(1408, 64, 1472, 320, 2, spine, red)      # red wing behind yellow door
+    m.door(1856, 64, 1920, 320, 1, red, boss)       # boss behind red door
+    sd = m.side(nook, "SW1EXIT")
+    m.line(2720, 440, 2720, 200, front=sd, blocking=True, special=11)
+
+    # The core spine is left open so the two doors and the blue wing read as
+    # one continuous space. Decorative server/neon props give it scale without
+    # adding nested sectors (nested platforms made the audit treat the spine
+    # and the bridge as overlapping).
+    for px, py, t in (
+        (420, 220, 3960), (620, 220, 3961), (1120, 220, 3960),
+        (1320, 100, 3961), (420, 100, 3961),
+        (740, 660, 3960), (760, -280, 3961),
+        (1560, 300, 3960), (1700, 90, 3961),
+        (2160, 500, 3960), (2340, 180, 3961),
+    ):
+        m.thing(px, py, t)
+
+    # terminals / evidence / APP
+    m.thing(832, 576, GATE_EDNUM[gate_a], angle=180)
+    m.thing(832, -208, GATE_EDNUM[gate_b], angle=180)
+    m.thing(1664, 192, GATE_EDNUM[gate_c], angle=180)
+    m.thing(128, -208, GATE_EDNUM[gate_hidden], angle=180)
+    crates = [(900, 690), (900, -300), (1760, 300)]
+    for x, y in crates:
+        m.thing(x, y, ED_EVIDENCE)
+    m.thing(160, -280, ED_APP)
+    m.thing(1200, 192, 3965)
+    m.thing(120, 120, PLAYER1_START, angle=0)
+    m.thing(2240, 320, ED_WEAVER, angle=180)
+    m.thing(2100, 320, ED_BRIEF)
+
+    slots1 = [(500, 200), (700, 300), (1100, 200), (832, 620),
+              (800, -250), (1600, 220), (1200, 100)]
+    for i, t in enumerate(enemies1):
+        x, y = slots1[i % len(slots1)]
+        m.thing(x, y, t, angle=180)
+    slots2 = [(1120, 300), (1260, 300), (980, -300), (1500, 300),
+              (1700, 100), (520, 100), (832, 480)]
+    for i, t in enumerate(enemies2):
+        x, y = slots2[i % len(slots2)]
+        m.thing(x, y, t, angle=180)
+    for i, t in enumerate(boss_adds):
+        m.thing(2040 + i * 180, 150, t, angle=180)
+
+    tower_spots = ((2040, 140), (2440, 140), (2240, 500))
+    for i, (tx, ty) in enumerate(tower_spots):
+        m.thing(tx, ty, GATE_EDNUM[45 + i])
+
+    m.marks = {
+        "start": (120, 120),
+        "gate_a": (832, 576), "gate_b": (832, -208),
+        "gate_c": (1664, 192), "gate_hidden": (128, -208),
+        "boss": (2240, 320), "exit": (2660, 320),
+        "shield1": (2040, 140), "shield2": (2440, 140), "shield3": (2240, 500),
+        "evidence": crates,
+        "door_blue": (832, -16), "door_yellow": (1440, 192),
+        "door_red": (1888, 192), "door_hidden": (128, -16),
+    }
+    m.route = [
+        (120, 120), (220, 128), (256, 128), (360, 128), (520, 128),
+        (700, 128), (832, 200), (832, 400), (832, 560), (900, 690),
+        (832, 560), (832, 300), (832, 128), (1000, 128),
+        (832, 0), (832, -120), (832, -210), (900, -300),
+        (832, -120), (832, 0), (832, 128), (1200, 128), (1320, 128),
+        (1440, 192), (1540, 192), (1664, 192), (1760, 300),
+        (1664, 192), (1800, 192), (1888, 192), (2000, 192),
+        (2040, 140), (2160, 220), (2240, 320), (2320, 230),
+        (2440, 300), (2440, 140), (2440, 300), (2240, 500),
+        (2240, 320), (2560, 320),
+        (2660, 320), (2710, 320),
+    ]
+    return m
+
+
 def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                   gate_c, gate_hidden):
     """Chapter 2 - "night market": an octagonal hall with three booths
@@ -2074,7 +2199,8 @@ def layout_keychain(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
 
 
 LAYOUTS.update({"keychain": layout_keychain, "factory": layout_factory,
-                "bazaar": layout_bazaar, "precinct3": layout_precinct3})
+                "core": layout_core, "bazaar": layout_bazaar,
+                "precinct3": layout_precinct3})
 
 
 CHAPTERS = [
@@ -2102,7 +2228,7 @@ CHAPTERS = [
          gate_a=31, gate_b=32, gate_c=33, gate_hidden=34),
     # R5 finale: the core server. Reuses the factory plan as the "data tower"
     # and adds three shield terminals in the boss room (45-47).
-    dict(name="FZ04", layout="factory", finale=True,
+    dict(name="FZ04", layout="core", finale=False,
          palette=dict(wall="FZ4CORE", cwall="FZ4PANEL", floor="FZ4FLOOR",
                       ceil="FZ4CEIL"),
          enemies1=[ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER, DEMON],

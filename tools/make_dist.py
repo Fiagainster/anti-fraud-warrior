@@ -113,6 +113,13 @@ popd
 exit /b 1
 """
 
+# 临时测试版启动器：把每章进度位都置 1，标题页的「选关」直接全开。
+FREE_BAT = RUN_BAT.replace(
+    "+set vid_fullscreen 0 +set vid_defwidth 1280 +set vid_defheight 720",
+    "+set vid_fullscreen 0 +set fz_progress 15 +set fz_cleared 1 "
+    "+set vid_defwidth 1280 +set vid_defheight 720",
+)
+
 README = """反诈战士 · 四章完整演示 v1.0
 =================================
 
@@ -123,6 +130,7 @@ README = """反诈战士 · 四章完整演示 v1.0
 1. 先把整个 zip 完整解压到一个普通文件夹（例如 D:/fanzha-demo），
    不要在压缩包预览窗口里直接双击 run.bat。
 2. 双击 run.bat（窗口 1280x720）。标题画面按回车 → 开始。
+   临时测试：双击 run-free.bat 可解锁全部章节，方便直接选关。
 
 打不开？
 --------
@@ -239,6 +247,7 @@ def main() -> int:
     shutil.copy2(ROOT / "config/uzdoom.cfg", PKG / "uzdoom.cfg")
 
     (PKG / "run.bat").write_text(RUN_BAT, encoding="ascii", newline="\r\n")
+    (PKG / "run-free.bat").write_text(FREE_BAT, encoding="ascii", newline="\r\n")
     (PKG / "README.txt").write_text(README, encoding="utf-8-sig",
                                     newline="\r\n")
 

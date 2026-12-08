@@ -577,7 +577,7 @@ class FZWeaver : FZChairman
 			if (n == 2) p.GiveInventory("FZPhase2", 1);
 			else p.GiveInventory("FZPhase3", 1);
 		}
-		SetOrigin((1984, 640, pos.z), false);
+		SetOrigin((2240, 320, pos.z), false);
 		SpawnAdds(n);
 	}
 

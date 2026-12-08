@@ -10,7 +10,7 @@ class FZBotRoutes
 		if (map == "FZ01") return 27;
 		if (map == "FZ02") return 26;
 		if (map == "FZ03") return 26;
-		if (map == "FZ04") return 36;
+		if (map == "FZ04") return 43;
 		return 0;
 	}
 
@@ -21,7 +21,7 @@ class FZBotRoutes
 		if (map == "FZ01") return 6;
 		if (map == "FZ02") return 4;
 		if (map == "FZ03") return 5;
-		if (map == "FZ04") return 6;
+		if (map == "FZ04") return 8;
 		return 0;
 	}
 
@@ -128,42 +128,49 @@ class FZBotRoutes
 		{
 			switch (i)
 			{
-				case 0: return 128;
-				case 1: return 230;
-				case 2: return 330;
-				case 3: return 400;
-				case 4: return 480;
-				case 5: return 480;
-				case 6: return 560;
-				case 7: return 640;
-				case 8: return 640;
-				case 9: return 700;
-				case 10: return 720;
-				case 11: return 790;
-				case 12: return 900;
-				case 13: return 980;
-				case 14: return 980;
-				case 15: return 1160;
-				case 16: return 1235;
-				case 17: return 1450;
-				case 18: return 1400;
-				case 19: return 1360;
-				case 20: return 1450;
-				case 21: return 1550;
-				case 22: return 1600;
-				case 23: return 1620;
-				case 24: return 1664;
-				case 25: return 1700;
-				case 26: return 1770;
-				case 27: return 1984;
-				case 28: return 2200;
-				case 29: return 2200;
-				case 30: return 1985;
-				case 31: return 1984;
-				case 32: return 2100;
-				case 33: return 2250;
-				case 34: return 2400;
-				case 35: return 2464;
+				case 0: return 120;
+				case 1: return 220;
+				case 2: return 256;
+				case 3: return 360;
+				case 4: return 520;
+				case 5: return 700;
+				case 6: return 832;
+				case 7: return 832;
+				case 8: return 832;
+				case 9: return 900;
+				case 10: return 832;
+				case 11: return 832;
+				case 12: return 832;
+				case 13: return 1000;
+				case 14: return 832;
+				case 15: return 832;
+				case 16: return 832;
+				case 17: return 900;
+				case 18: return 832;
+				case 19: return 832;
+				case 20: return 832;
+				case 21: return 1200;
+				case 22: return 1320;
+				case 23: return 1440;
+				case 24: return 1540;
+				case 25: return 1664;
+				case 26: return 1760;
+				case 27: return 1664;
+				case 28: return 1800;
+				case 29: return 1888;
+				case 30: return 2000;
+				case 31: return 2040;
+				case 32: return 2160;
+				case 33: return 2240;
+				case 34: return 2320;
+				case 35: return 2440;
+				case 36: return 2440;
+				case 37: return 2440;
+				case 38: return 2240;
+				case 39: return 2240;
+				case 40: return 2560;
+				case 41: return 2660;
+				case 42: return 2710;
 			}
 		}
 		return 0;
@@ -272,42 +279,49 @@ class FZBotRoutes
 		{
 			switch (i)
 			{
-				case 0: return 128;
+				case 0: return 120;
 				case 1: return 128;
 				case 2: return 128;
-				case 3: return 160;
-				case 4: return 300;
-				case 5: return 480;
-				case 6: return 640;
-				case 7: return 780;
-				case 8: return 700;
-				case 9: return 672;
-				case 10: return 672;
-				case 11: return 672;
-				case 12: return 640;
-				case 13: return 780;
-				case 14: return 700;
-				case 15: return 672;
-				case 16: return 672;
-				case 17: return 780;
-				case 18: return 720;
-				case 19: return 640;
-				case 20: return 700;
-				case 21: return 680;
-				case 22: return 672;
-				case 23: return 672;
-				case 24: return 672;
-				case 25: return 620;
-				case 26: return 460;
-				case 27: return 560;
-				case 28: return 460;
-				case 29: return 700;
-				case 30: return 820;
-				case 31: return 640;
-				case 32: return 690;
-				case 33: return 690;
-				case 34: return 650;
-				case 35: return 650;
+				case 3: return 128;
+				case 4: return 128;
+				case 5: return 128;
+				case 6: return 200;
+				case 7: return 400;
+				case 8: return 560;
+				case 9: return 690;
+				case 10: return 560;
+				case 11: return 300;
+				case 12: return 128;
+				case 13: return 128;
+				case 14: return 0;
+				case 15: return -120;
+				case 16: return -210;
+				case 17: return -300;
+				case 18: return -120;
+				case 19: return 0;
+				case 20: return 128;
+				case 21: return 128;
+				case 22: return 128;
+				case 23: return 192;
+				case 24: return 192;
+				case 25: return 192;
+				case 26: return 300;
+				case 27: return 192;
+				case 28: return 192;
+				case 29: return 192;
+				case 30: return 192;
+				case 31: return 140;
+				case 32: return 220;
+				case 33: return 320;
+				case 34: return 230;
+				case 35: return 300;
+				case 36: return 140;
+				case 37: return 300;
+				case 38: return 500;
+				case 39: return 320;
+				case 40: return 320;
+				case 41: return 320;
+				case 42: return 320;
 			}
 		}
 		return 0;

@@ -756,7 +756,11 @@ SCENARIOS = {
     "hidden34": (None, dict(bot=1, stop=1, timeout=25, monsters=False,
                             want_routes=1, deadline=45, mapname="FZ03",
                             post=["+summon", "FZGate34"],
-                            extra=["+set", "fz_autoanswer", "1"])),
+                            extra=["+set", "fz_autoanswer", "1",
+                                   "+set", "fz_ach_flags", "0",
+                                   "+set", "fz_ach_hidden", "0",
+                                   "+set", "fz_ach_hiddenq", "0",
+                                   "+set", "fz_ach_streak", "0"])),
     # 复现/回归：FZ04 隐藏题 44。召唤在起点前方，机器人走到 wp1 时触发。
     "hidden44": (None, dict(bot=1, stop=1, timeout=25, monsters=False,
                             want_routes=1, deadline=45, mapname="FZ04",

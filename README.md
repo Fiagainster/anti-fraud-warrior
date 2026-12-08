@@ -9,8 +9,9 @@
 ## 交付包
 
 ```
-dist/fanzha-demo-v1.0.zip        ← 发给别人玩这个（约 57 MB）
+dist/fanzha-demo-v1.0.zip        ← 正式包（约 62 MB）
 dist/fanzha-demo-v1.0/           ← 解压即玩的目录
+dist/fanzha-demo-v1.0-free.zip   ← 临时测试包：全部章节已解锁，直接选关
   run.bat                        ← 双击启动
   README.txt                     ← 玩家说明（操作/流程/许可）
 ```
