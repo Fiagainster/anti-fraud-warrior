@@ -1900,7 +1900,11 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     interro = sec(144, 180, w="FZ3LOCK", fl="FZ3FLOOR")
     archive = sec(160, 195, w="FZ3LOCK", fl="FZ3FLOOR")
     boss = sec(224, 140, w="FZ3STONE", fl="FZ3CARP")
-    hidden = sec(112, 135, w=cwall)
+    # Keep the hidden room the same height as the lobby: the old 112-unit
+    # box forced an upper-texture strip over the blue door, and that doorway
+    # was the only place the chapter-3 crash reproduced. A normal-height
+    # room removes the strip entirely.
+    hidden = sec(256, 135, w=cwall)
     nook = sec(128, 220, w=cwall)
 
     rooms = [
