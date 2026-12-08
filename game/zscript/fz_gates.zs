@@ -725,6 +725,22 @@ class FZPlayEvents : EventHandler
 
 	override void WorldLoaded(WorldEvent e)
 	{
+		// 选关菜单从标题页/游戏内都先 StartGameDirect 到 FZ01，再在这里
+		// 跳到目标章。标题页没有 Level，直接 SendNetworkEvent 是无效的。
+		CVar pend = CVar.FindCVar("fz_pending_chapter");
+		if (pend != null)
+		{
+			int pc = pend.GetInt();
+			if (pc >= 2 && pc <= 4)
+			{
+				pend.SetInt(0);
+				CVar.SaveConfig();
+				Level.ChangeLevel(String.Format("FZ0%d", pc), 0,
+					CHANGELEVEL_RESETINVENTORY | CHANGELEVEL_RESETHEALTH, -1);
+				return;
+			}
+			if (pc == 1) pend.SetInt(0);
+		}
 		// 章末卷宗的计数：换图清零，同图重开（阵亡）保留答题记录
 		StatsReset(level.mapname);
 		for (int i = 0; i < MAXPLAYERS; i++)
@@ -998,7 +1014,11 @@ class FZPlayEvents : EventHandler
 			else if (level.mapname == "FZ02") bit = 1;
 			else if (level.mapname == "FZ03") bit = 2;
 			else if (level.mapname == "FZ04") bit = 3;
-			if (bit >= 0) prog.SetInt(prog.GetInt() | (1 << bit));
+			if (bit >= 0)
+			{
+				prog.SetInt(prog.GetInt() | (1 << bit));
+				CVar.SaveConfig();
+			}
 		}
 		if (level.mapname == "FZ04")
 		{

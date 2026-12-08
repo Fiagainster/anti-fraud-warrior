@@ -669,8 +669,49 @@ def sc_esc() -> list:
     ]
 
 
+def sc_ingamemenu() -> list:
+    # 进入第一章 -> Esc 主菜单 -> 行动档案 -> 选关 -> 第二章
+    return [
+        ("wait", 3.0), ("tap", "enter"), ("wait", 1.6),
+        ("tap", "enter"), ("wait", 5.0),
+        ("tap", "esc"), ("wait", 1.0), ("shot", "ingame_menu"),
+        ("tap", "a"), ("wait", 0.8), ("shot", "ingame_archive"),
+        ("tap", "enter"), ("wait", 0.8), ("shot", "ingame_chapters"),
+        ("tap", "down"), ("tap", "enter"), ("wait", 6.0),
+        ("shot", "ingame_started"),
+    ]
+
+
+def sc_titlechapter() -> list:
+    # 标题页按 ESC 打开主菜单 -> 行动档案 -> 选关 -> 第二章
+    return [
+        ("wait", 3.0), ("tap", "esc"), ("wait", 1.2),
+        ("shot", "title_menu"),
+        ("tap", "a"), ("wait", 0.8), ("shot", "title_archive"),
+        ("tap", "enter"), ("wait", 0.8), ("shot", "title_chapters"),
+        ("tap", "down"), ("tap", "enter"), ("wait", 6.0),
+        ("shot", "title_started"),
+    ]
+
+
+def sc_menuopen() -> list:
+    # 直接打开选关菜单，验证 StartGameDirect 会开第二章（不是只换当前图）。
+    return [("wait", 3.0), ("tap", "down"), ("tap", "enter"),
+            ("wait", 6.0), ("shot", "menuopen_started")]
+
+
 SCENARIOS = {
     "boot": (sc_boot, dict(bot=0, monsters=True)),
+    "titlechapter": (sc_titlechapter, dict(bot=0, monsters=True,
+                                           extra=["+set", "fz_progress", "15"])),
+    "ingamemenu": (sc_ingamemenu, dict(bot=0, monsters=True,
+                                       extra=["+set", "fz_progress", "15"])),
+    "pending": (None, dict(bot=1, stop=0, timeout=40, monsters=False,
+                            want_routes=1, deadline=60, mapname="FZ01",
+                            extra=["+set", "fz_pending_chapter", "2"])),
+    "menuopen": (sc_menuopen, dict(bot=0, monsters=True,
+                                   extra=["+set", "fz_progress", "15",
+                                          "+openmenu", "FZChapterMenu"])),
     "tour": (None, dict(bot=1, stop=23, timeout=130, monsters=False,
                         want_routes=1, deadline=170,
                         extra=["+set", "fz_autoanswer", "1"])),
@@ -807,7 +848,7 @@ SCENARIOS = {
 # Scenarios that arm the in-engine route bot, and are therefore expected to
 # print "FZBOT: route armed". boot/esc drive the stock menus instead.
 BOT_SCENARIOS = ("tour", "gate", "menu", "door", "exit", "chapter", "lock",
-                 "retry", "boss", "bossphase", "bosslock", "hidden34", "hidden44", "full")
+                 "retry", "boss", "bossphase", "bosslock", "hidden34", "hidden44", "pending", "full")
 
 CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bossphase", "bosslock", "full")
 

@@ -1140,7 +1140,10 @@ class FZUnsealer : FZFakeCop
 			a.SetStateLabel("See");
 			if (target != null) a.target = target;
 			A_StartSound("fz/health", CHAN_AUTO);
-			A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 24, 1.6);
+			// 复活要有明确反馈：大片绿色粒子 + 周队提醒，避免“怪突然又活了”。
+			for (int k = 0; k < 3; k++)
+				A_SpawnParticle(0x50E0A0, SPF_FULLBRIGHT, 28, 2.2);
+			FZRadioHandler.SayGlobal(1720, 1);
 			return true;
 		}
 		return false;

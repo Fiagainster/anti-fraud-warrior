@@ -1421,6 +1421,13 @@ def test_chapter_progress(zs):
     body = func_body(gates, "FinishChapter")
     check("FinishChapter 写入 fz_progress",
           "fz_progress" in body and "1 << bit" in body)
+    check("FinishChapter 立即保存配置", "CVar.SaveConfig" in body)
+    check("标题页选关直接开新局", "Menu.StartGameDirect" in ui)
+    mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
+    check("四章 episode 都已注册",
+          all(("episode FZ0%d" % i) in mapinfo for i in range(1, 5)))
+    gal = strip_comments(read(ZSCRIPT / "fz_gallery.zs"))
+    check("图鉴写明解封匠复活技能", "绿色粒子" in gal and "优先集火" in gal)
 
 
 def main() -> int:

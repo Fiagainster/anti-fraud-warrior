@@ -117,17 +117,17 @@ class FZGalleryData
 		{
 			switch (idx)
 			{
-				case 0: return "群里的业务员，抱着手机群发刷单广告。";
-				case 1: return "跑分链条上的马仔，负责收卡、走流水。";
-				case 2: return "倒卖账号与皮肤的二道贩子。";
-				case 3: return "黑市中间人，只做近身冲撞式的强买强卖。";
-				case 4: return "穿制服的假警察，用恐吓替代执法。";
-				case 5: return "本章主谋，站在骗术链条的最里面。";
-				case 6: return "抱着手机狂发钓鱼链接，还会召广告无人机。";
-				case 7: return "收卡的二道贩子，半透明伏击，会收走你的弹药。";
-				case 8: return "水房操盘手，流水弹会追人，别站着不动。";
-				case 9: return "专给封禁账号「解封」的精英，会给小怪回血、复活。";
-				case 10: return "三案背后的金主，坐在核心数据塔里看钱流动。";
+				case 0: return "三段手机连射；别站开阔处对枪。";
+				case 1: return "远距三连、贴脸两连；保持中距离。";
+				case 2: return "抛红包雷、近身抓；抬手就横移。";
+				case 3: return "蓄力冲撞；侧移让开再回身打。";
+				case 4: return "追踪通缉令会拐弯；绕柱断锁定。";
+				case 5: return "三章签名招：红包雷/传送/追踪；半血召唤。";
+				case 6: return "扇形链接弹+召无人机；先清无人机。";
+				case 7: return "半透明伏击，近战收弹药；别贴脸。";
+				case 8: return "追踪流水弹；保持移动、用掩体。";
+				case 9: return "回血、复活尸体；绿色粒子=复活，优先集火。";
+				case 10: return "三阶段；二阶段分散、三阶段召唤；先答三塔。";
 			}
 		}
 		else if (tab == 2)

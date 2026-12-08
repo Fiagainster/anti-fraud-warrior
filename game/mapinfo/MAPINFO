@@ -102,7 +102,10 @@ doomednums
 }
 
 clearepisodes
-episode FZ01 { name = "反诈战士：净网行动" }
+episode FZ01 { name = "第一章：刷单深渊" }
+episode FZ02 { name = "第二章：装备黑市" }
+episode FZ03 { name = "第三章：警服幻影" }
+episode FZ04 { name = "第四章：终局织网人" }
 
 // Standard Doom flow: exit switch -> intermission (stats) -> Enter -> next
 // map. FZ03 has no Next, so the run ends with the engine's end sequence.

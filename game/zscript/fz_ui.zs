@@ -357,7 +357,14 @@ class FZChapterMenu : Menu
 			case MKEY_Enter:
 				if (Unlocked(mSel))
 				{
-					EventHandler.SendNetworkEvent('FZStartChapter', mSel + 1, 0);
+					// 标题页没有 Level，SendNetworkEvent 到 play 事件处理器
+					// 不会生效。StartGameDirect 会按 episode 直接开新局，
+					// 第一章标题页、游戏内选关都能用。
+					CVar sk = CVar.FindCVar("skill");
+					int skill = sk == null ? 2 : sk.GetInt();
+					CVar pend = CVar.FindCVar("fz_pending_chapter");
+					if (pend != null) pend.SetInt(mSel + 1);
+					Menu.StartGameDirect(false, false, null, 0, skill);
 					MenuSound("menu/choose");
 					Close();
 				}

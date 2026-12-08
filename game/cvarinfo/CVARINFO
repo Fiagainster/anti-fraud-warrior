@@ -19,5 +19,7 @@ server int fz_gal_flags2;   // bit0..3 人物, 4..15 骗术
 
 // 每章通关后写一位；第 1 章永远可进，其余看前一位
 server int fz_progress;
+// 选关菜单先开一局，再由 WorldLoaded 跳转到目标章（1 = 不跳）
+server int fz_pending_chapter;
 // 通关第四章后解锁结局/全案标记
 server int fz_cleared;
