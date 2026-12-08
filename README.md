@@ -25,7 +25,7 @@ dist/fanzha-demo-v1.0-free.zip   ← 临时测试包：全部章节已解锁，�
 `STARTUPTITLE`）：**标题栏显示 v1.0 才是新构建**，看不到版本号就是旧包。
 
 **人工待办**（配音、试玩、反诈口径审校、素材授权）集中在
-**[docs/人工待办.md](docs/人工待办.md)**；周队 93 条 + 新增角色（引流客/卡农/账房/解封匠/织网人）15 条配音是当前最优先的人工项，
+**[docs/人工待办.md](docs/人工待办.md)**；周队 98 条 + 新增角色（引流客/卡农/账房/解封匠/织网人）15 条配音是当前最优先的人工项，
 录音说明见 **[docs/配音文档.md](docs/配音文档.md)**。
 
 ## 团队协作（开发入口）
@@ -153,7 +153,7 @@ python tools\fz_ctl.py full          # 四章马拉松（战斗/过场/换关）
 
 组成：
 - `tools/fz_ctl.py` —— 编排：构建 → 预检 → 启动 → 驱动 → 截图 → 断言
-- `tools/test_game_logic.py` —— 静态测试：解析三张 WAD 的 THINGS/LINEDEFS/SECTORS、
+- `tools/test_game_logic.py` —— 静态测试：解析四张 WAD 的 THINGS/LINEDEFS/SECTORS、
   MAPINFO 换关链、ZScript 源码，不需要引擎就能拦住"终端编号错、门锁死、
   空气墙"这类问题（`fz_ctl static` 转调它）
 - `tools/audit_maps.py` —— 几何审计：扇区边界闭合性（不闭合 = 黑洞/能看穿）、
@@ -243,7 +243,7 @@ FZ02 的路线仍要求每个必经终端 32 单位内经过，由静态测试�
 | `vendor/` | UZDoom/Freedoom/字体；只提交 `manifest.json`，用 `fetch_vendor.py` 导入 |
 | `source/` | 参考源码：1997 DOOM、UZDoom trunk、Freedoom、字体 |
 | `dist/` | 交付包（zip + 解压目录） |
-| `docs/` | 方案、剧情设定稿、验收清单、截图 |
+| `docs/` | 方案、剧情设定稿、验收清单、截图；入口见 [docs/索引.md](docs/索引.md) |
 
 ## 已踩过的坑（重要留档）
 
@@ -337,9 +337,9 @@ FZ02 的路线仍要求每个必经终端 32 单位内经过，由静态测试�
 `SeeSound` / `PainSound` / `DeathSound`，不需要脚本逻辑。声线、台词与录音规范见
 `docs/音频设计.md` §5。
 
-## 下一步
+## 下一步 / 剩余事项
 
-按玩家感知强度排，详细口径见 **[docs/下一步.md](docs/下一步.md)**：
+按玩家感知强度排，详细口径见 **[docs/剩余事项-v1.0.md](docs/剩余事项-v1.0.md)**：
 
 1. **配音**（P2）：先录刷单业务员的 3 条试音，接入 FZ01 实机确认，再铺开 6 个角色；
    暂时找不到人可用中文 TTS 占位。

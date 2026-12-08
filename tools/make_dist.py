@@ -257,9 +257,10 @@ def main() -> int:
     checklist = ROOT / "docs/晨间验收清单.md"
     if checklist.exists():
         shutil.copy2(checklist, PKG / "docs/验收清单.md")
-    handoff = ROOT / "docs/开发日志-2026-11-20.md"
-    if handoff.exists():
-        shutil.copy2(handoff, PKG / "docs/开发日志.md")
+    for name in ("索引.md", "配音文档.md"):
+        src = ROOT / "docs" / name
+        if src.exists():
+            shutil.copy2(src, PKG / "docs" / name)
 
     lic = PKG / "LICENSES"
     for src, dst in [
