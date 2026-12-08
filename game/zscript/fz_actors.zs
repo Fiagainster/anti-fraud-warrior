@@ -1087,6 +1087,10 @@ class FZUnsealer : FZFakeCop
 	override void Tick()
 	{
 		Super.Tick();
+		// Dead support monsters still get Tick(): without this guard the
+		// corpse kept healing/reviving every 4 seconds, which players saw as
+		// "解封匠死了还在不断复活小怪". A dead actor must do nothing.
+		if (health <= 0) return;
 		if (mReviveCool > 0) mReviveCool--;
 		if (mHealCool > 0)
 		{
@@ -1099,6 +1103,7 @@ class FZUnsealer : FZFakeCop
 
 	private void HealNearby()
 	{
+		if (health <= 0) return;
 		Actor best = null;
 		int bestMiss = 0;
 		let it = ThinkerIterator.Create("Actor");
@@ -1133,6 +1138,7 @@ class FZUnsealer : FZFakeCop
 
 	private bool TryReviveOne()
 	{
+		if (health <= 0) return false;
 		let it = ThinkerIterator.Create("Actor");
 		while (true)
 		{

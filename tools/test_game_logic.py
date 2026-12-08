@@ -1397,6 +1397,12 @@ def test_combat_extras(chapters, zs):
     check("解封匠复活尸体（排除 Boss）",
           "TryReviveOne" in zs and ".Revive()" in zs
           and "FZWeaver" in func_body(zs, "TryReviveOne"))
+    unsealer = zs[zs.index("class FZUnsealer"):]
+    unsealer = unsealer[:unsealer.index("Default")]
+    check("解封匠死后不再治疗/复活",
+          "if (health <= 0) return;" in unsealer
+          and "if (health <= 0) return false;" in unsealer,
+          "尸体还在 Tick 里 HealNearby/TryReviveOne")
     check("会长三章签名招",
           "A_ChairmanAttack" in zs and "mChapter" in zs
           and "TeleportBoss" in zs)
