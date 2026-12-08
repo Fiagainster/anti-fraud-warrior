@@ -1908,9 +1908,10 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     nook = sec(128, 220, w=cwall)
 
     rooms = [
-        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall,
+             extra_opens={"s": [(64, 192)]}),
         dict(sec=lobby, rect=(256, 0, 1024, 512), wall=wall,
-             extra_opens={"n": [(384, 448)], "s": [(384, 448)]}),
+             extra_opens={"n": [(384, 448)]}),
         dict(sec=case, rect=(1024, 128, 1408, 512), wall="FZ3GLASS"),
         dict(sec=interro, rect=(256, 544, 640, 896), wall=cwall,
              extra_opens={"e": [(640, 704)], "s": [(384, 448)]}),
@@ -1918,8 +1919,11 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
              extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
         dict(sec=boss, rect=(1088, 544, 1504, 896), wall=wall,
              extra_opens={"w": [(640, 704)]}),
-        dict(sec=hidden, rect=(256, -320, 576, -32), wall=cwall,
-             extra_opens={"n": [(384, 448)]}),
+        # Keep the hidden room on the same pattern as the finale (a simple
+        # south alcove off the start room). The old room hung off the lobby's
+        # south wall and only crashed when re-entered after a death/restart.
+        dict(sec=hidden, rect=(0, -384, 256, -32), wall=cwall,
+             extra_opens={"n": [(64, 192)]}),
         dict(sec=nook, rect=(1504, 640, 1664, 768), wall=cwall,
              extra_opens={"e": [(640, 768)]}),
     ]
@@ -1932,7 +1936,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
 
     m.door(640, 640, 672, 704, 2, interro, archive)
     m.door(1056, 640, 1088, 704, 1, archive, boss)
-    m.door_h(384, -32, 448, 0, 0, lobby, hidden)
+    m.door_h(64, -32, 192, 0, 0, brief, hidden)
     # the blue door to the interrogation wing
     m.door_h(384, 512, 448, 544, 0, interro, lobby)
     sd = m.side(nook, "SW1EXIT")
@@ -1981,7 +1985,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(1120, 320, GATE_EDNUM[gate_a])
     m.thing(448, 700, GATE_EDNUM[gate_b])
     m.thing(850, 700, GATE_EDNUM[gate_c])
-    m.thing(416, -176, GATE_EDNUM[gate_hidden])
+    m.thing(128, -208, GATE_EDNUM[gate_hidden])
 
     crates = [(1280, 320), (400, 780), (950, 800)]
     for cx, cy in crates:
@@ -1994,8 +1998,8 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(900, 650, 2047)
     m.thing(920, 700, 3967)   # knowledge card: money mule
     m.thing(860, 620, 2048)
-    m.thing(440, -240, STIMPACK)
-    m.thing(520, -240, ED_APP)
+    m.thing(80, -240, STIMPACK)
+    m.thing(180, -280, ED_APP)
     m.thing(1280, 720, BARON, angle=180)
     for i, t in enumerate(boss_adds):
         m.thing(1140 + i * 130, 600, t, angle=180)
@@ -2013,11 +2017,11 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.marks = {
         "start": (128, 128),
         "gate_a": (1120, 320), "gate_b": (448, 700),
-        "gate_c": (850, 700), "gate_hidden": (416, -176),
+        "gate_c": (850, 700), "gate_hidden": (128, -208),
         "boss": (1280, 720), "exit": (1580, 700),
         "evidence": crates,
         "door_blue": (416, 528), "door_yellow": (656, 672),
-        "door_red": (1072, 672), "door_hidden": (416, -16),
+        "door_red": (1072, 672), "door_hidden": (128, -16),
     }
     m.route = [
         (128, 128), (230, 128), (330, 128), (400, 160), (900, 320),

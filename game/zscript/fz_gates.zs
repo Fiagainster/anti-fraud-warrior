@@ -701,6 +701,8 @@ class FZPlayEvents : EventHandler
 	private static void ClearChapterState(Actor mo)
 	{
 		mo.TakeInventory("FZEvidence", 3);
+		mo.TakeInventory("FZGateLock", 1);
+		mo.TakeInventory("FZGateCool", 1);
 		mo.TakeInventory("BlueCard", 1);
 		mo.TakeInventory("YellowCard", 1);
 		mo.TakeInventory("RedCard", 1);
