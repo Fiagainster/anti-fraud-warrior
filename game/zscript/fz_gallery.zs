@@ -456,7 +456,7 @@ class FZGallery : Object play
 		// R4 钥匙链的另外两张卡：标准引擎类，没有 FZ 包装。
 		if (pl.CountInv("BlueCard") > 0) SetFlag(21);
 		if (pl.CountInv("YellowCard") > 0) SetFlag(22);
-		if (pl.CountInv("FZApp") > 0) SetFlag(20);
+		if (pl.CountInv("FZAppToken") > 0) SetFlag(20);
 		if (pl.CountInv("FZCell") > 0 || pl.CountInv("Cell") > 0) SetFlag(23);
 		if (pl.CountInv("FZCellPack") > 0 || pl.CountInv("CellPack") > 0) SetFlag(24);
 		if (pl.CountInv("FZKnow1") > 0 || pl.CountInv("FZKnow2") > 0

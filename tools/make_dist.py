@@ -6,7 +6,7 @@ Layout of dist/fanzha-demo-v1.0:
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
   maps/FZ01-04.wad                (build/maps)
-  uzdoom.cfg                      (known-good config incl. Escape=menu_main)
+  uzdoom.cfg                      (known-good config; ESC handled by engine)
   run.bat                         (ASCII launcher)
   README.txt                      (player-facing, UTF-8 BOM)
   docs/剧情.md                     (design/story)
@@ -151,10 +151,12 @@ E              使用（开门 / 出口开关；拾取自动）
 空格           使用（备用）
 R              重播周队上一条
 H / F1         操作与目标帮助（暂停）
-ESC            打开主菜单（注意：需要按住约 2 秒）
-               UZDoom 的按键重复机制会吞掉短按，长按即可稳定弹出
-F10            主菜单短按备用键
-↑ ↓ / 回车      菜单选择与确认
+ESC            打开主菜单（短按即可；不要绑 Escape 命令）
+F10            主菜单备用键
+R              重播周队上一条
+H / F1         操作与目标帮助（暂停）
+↑ ↓ / W S / 回车  菜单选择与确认
+W / S          抉择菜单里等价于 ↑ / ↓
 
 玩法
 ----
@@ -213,7 +215,7 @@ PACKAGE_INDEX = """# 交付包文档索引
 | [配音文档.md](配音文档.md) | 周队 98 条 + 新怪 15 条的录音执行清单 |
 
 游戏内操作：WASD 移动、鼠标转向、左键开火、E 使用、R 重播周队台词、
-H 打开帮助、ESC 长按约 2 秒开主菜单（F10 短按备用）。
+H 打开帮助、ESC 短按开主菜单（F10 备用）。
 完整说明见包根目录 `README.txt`。
 """
 
@@ -262,7 +264,7 @@ def main() -> int:
     for w in ("FZ01.wad", "FZ02.wad", "FZ03.wad", "FZ04.wad"):
         shutil.copy2(ROOT / "build/maps" / w, PKG / "maps" / w)
 
-    # known-good config: has Escape=menu_main, backtick=toggleconsole,
+    # known-good config: ESC left to engine M_Responder, backtick=toggleconsole,
     # WASD/mouse binds, windowed 1280x720, zh-Hans, nearest filtering
     shutil.copy2(ROOT / "config/uzdoom.cfg", PKG / "uzdoom.cfg")
 
@@ -286,12 +288,17 @@ def main() -> int:
 
     lic = PKG / "LICENSES"
     for src, dst in [
-        (ENGINE / "licenses.zip", "uzdoom-licenses.zip"),
+        (ENGINE / "licenses.zip", "uzdoom-licenses"),
         (ROOT / "vendor/freedoom-0.13.0/COPYING.txt", "freedoom-COPYING.txt"),
         (ROOT / "vendor/freedoom-0.13.0/CREDITS.txt", "freedoom-CREDITS.txt"),
     ]:
         if src.exists():
-            shutil.copy2(src, lic / dst)
+            if src.suffix == ".zip":
+                # 解包成目录而不是整包拷贝：交付包内不允许 zip 套 zip
+                # （发布下载页时会被平台的嵌套归档审计拦下）
+                shutil.unpack_archive(src, lic / dst)
+            else:
+                shutil.copy2(src, lic / dst)
     for p in FONT_DIR.glob("*OFL*"):
         shutil.copy2(p, lic / p.name)
     for name in ("OFL.txt", "LICENSE"):

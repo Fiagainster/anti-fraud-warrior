@@ -421,6 +421,10 @@ class FZMasterProof : Inventory
 //
 // 国家反诈中心 APP：R4 起每章隐藏区一个。MegaSphere 的“+50 上限”语义，
 // 但精灵/提示/图鉴都是自家的。放在隐藏区，答隐藏题才拿得到。
+//
+// 注意：拾取物本身不能 GiveInventory("FZApp") —— GiveInventory 会走
+// CallTryPickup，于是 TryPickup 递归调用自己，进隐藏区一捡 APP 就栈溢出。
+// 用一个单独的、没有 TryPickup 的 FZAppToken 做“已安装”标记。
 class FZApp : Inventory
 {
 	Default
@@ -447,10 +451,22 @@ class FZApp : Inventory
 		// normal cap instead of a silent no-op.
 		toucher.health += 50;
 		// Keep a token in the inventory so the gallery scan can see it.
-		if (toucher.CountInv("FZApp") < 1)
-			toucher.GiveInventory("FZApp", 1);
+		// Must be a different class: giving FZApp here would re-enter
+		// TryPickup and recurse until the engine crashes.
+		if (toucher.CountInv("FZAppToken") < 1)
+			toucher.GiveInventory("FZAppToken", 1);
 		GoAwayAndDie();
 		return true;
+	}
+}
+
+// 已安装 APP 的标记；无精灵、无拾取逻辑，只给图鉴/成就扫描用。
+class FZAppToken : Inventory
+{
+	Default
+	{
+		Inventory.MaxAmount 1;
+		+INVENTORY.UNDROPPABLE
 	}
 }
 

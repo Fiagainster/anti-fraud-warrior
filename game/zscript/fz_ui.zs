@@ -410,10 +410,19 @@ class FZGlobal : StaticEventHandler
 		}
 	}
 
-	// R 重播无线电。这里只负责发网络事件；真正播放在 play 侧的
-	// FZRadioHandler.NetworkProcess。没有绑定 R 也不会和武器冲突。
+	// W/S 在抉择菜单里等价于 ↑/↓：左手不用离开 WASD。
+	// 返回 true 表示吃掉这次按键，避免同时触发前进/后退。
 	override bool InputProcess(InputEvent e)
 	{
+		if (e.type == InputEvent.Type_KeyDown && Menu.GetCurrentMenu() != null)
+		{
+			let cm = FZChoiceMenu(Menu.GetCurrentMenu());
+			if (cm != null)
+			{
+				if (e.KeyScan == 0x11) { cm.MoveSelection(-1); return true; } // W
+				if (e.KeyScan == 0x1F) { cm.MoveSelection(1); return true; }  // S
+			}
+		}
 		if (e.type == InputEvent.Type_KeyDown && e.KeyScan == 0x13)
 		{
 			if (Menu.GetCurrentMenu() == null)

@@ -410,6 +410,14 @@ class FZChoiceMenu : Menu
 		return 0;
 	}
 
+	// W/S 也走这里：FZGlobal.InputProcess 把 W/S 映射成上下移动，
+	// 这样左手不用离开 WASD 就能答题。
+	void MoveSelection(int delta)
+	{
+		mSelection = (mSelection + delta + 3) % 3;
+		MenuSound("menu/cursor");
+	}
+
 	private int VirtualHeight()
 	{
 		int sw = int(screen.GetWidth());
@@ -1051,6 +1059,9 @@ class FZPlayEvents : EventHandler
 		if (cls != 'BaronOfHell' && cls != 'FZChairman' && cls != 'FZWeaver') return;
 		Actor killer = players[0].mo;
 		if (killer != null) FZAch.OnBossKill(killer);
+		// 主谋倒下即视为本章告破，立刻保存进度。出口只是走出去结算；
+		// 如果玩家在“打完 Boss → 走出口”之间崩溃/强退，下一章也应该解锁。
+		MarkChapterCleared(level.mapname);
 		// FZ04 uses the same FZChairman class under the 织网人 name; unlock
 		// its separate gallery entry when the finale boss dies.
 		if (level.mapname == "FZ04")
@@ -1162,22 +1173,30 @@ class FZPlayEvents : EventHandler
 	}
 
 	// 出口放行一次就把本章的成就结算掉；重复触发由 FZAch 的位掩码去重。
-	private void FinishChapter(Actor mo)
+	// 保存“本章已告破”的进度位。Boss 死亡和出口结算都会调用；
+	// 重复调用只是按位或，不会重复奖励。
+	private void MarkChapterCleared(String map)
 	{
 		CVar prog = CVar.FindCVar("fz_progress");
-		if (prog != null)
+		if (prog == null) return;
+		int bit = -1;
+		if (map == "FZ01") bit = 0;
+		else if (map == "FZ02") bit = 1;
+		else if (map == "FZ03") bit = 2;
+		else if (map == "FZ04") bit = 3;
+		if (bit < 0) return;
+		int old = prog.GetInt();
+		int next = old | (1 << bit);
+		if (next != old)
 		{
-			int bit = -1;
-			if (level.mapname == "FZ01") bit = 0;
-			else if (level.mapname == "FZ02") bit = 1;
-			else if (level.mapname == "FZ03") bit = 2;
-			else if (level.mapname == "FZ04") bit = 3;
-			if (bit >= 0)
-			{
-				prog.SetInt(prog.GetInt() | (1 << bit));
-				CVar.SaveConfig();
-			}
+			prog.SetInt(next);
+			CVar.SaveConfig();
 		}
+	}
+
+	private void FinishChapter(Actor mo)
+	{
+		MarkChapterCleared(level.mapname);
 		if (level.mapname == "FZ04")
 		{
 			CVar c = CVar.FindCVar("fz_cleared");

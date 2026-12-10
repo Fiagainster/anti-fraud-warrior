@@ -1268,10 +1268,13 @@ def test_r2_ui(zs: str) -> None:
     check("国家反诈中心 APP 类/精灵/图鉴",
           re.search(r"class\s+FZApp\s*:\s*Inventory", zs) is not None
           and (GAME / "sprites" / "FZAPA0.png").exists()
-          and 'CountInv("FZApp")' in gal
+          and 'CountInv("FZAppToken")' in gal
           and "3954 = FZApp" in mapinfo)
     check("APP 图鉴解锁位是 idx14 的 bit20",
-          'CountInv("FZApp") > 0) SetFlag(20)' in gal)
+          'CountInv("FZAppToken") > 0) SetFlag(20)' in gal)
+    check("APP 拾取不回发自身（防 TryPickup 递归）",
+          'GiveInventory("FZAppToken"' in zs
+          and 'GiveInventory("FZApp"' not in zs)
 
 
 def test_r3_assets() -> None:
@@ -1432,9 +1435,12 @@ def test_chapter_progress(zs):
     check("StartChapter 检查上一章进度",
           "fz_progress" in body and "1 << (ch - 2)" in body)
     body = func_body(gates, "FinishChapter")
-    check("FinishChapter 写入 fz_progress",
+    check("FinishChapter 调用进度保存（含 Boss 死亡提前保存）",
+          "MarkChapterCleared(level.mapname)" in body)
+    body = func_body(gates, "MarkChapterCleared")
+    check("MarkChapterCleared 写入 fz_progress",
           "fz_progress" in body and "1 << bit" in body)
-    check("FinishChapter 立即保存配置", "CVar.SaveConfig" in body)
+    check("MarkChapterCleared 立即保存配置", "CVar.SaveConfig" in body)
     check("标题页选关直接开新局", "Menu.StartGameDirect" in ui)
     mapinfo = strip_comments(read(GAME / "mapinfo" / "MAPINFO"))
     check("四章 episode 都已注册",
