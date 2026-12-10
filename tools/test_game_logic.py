@@ -580,6 +580,11 @@ def test_evidence_chain(zs):
     check("终端冷却走开即失效（mCool 到期后可重触发）",
           "mCool > 0" in zs and "StartCool" in zs,
           "缺少每终端冷却：站着不动会被反复喂菜单")
+    check("抉择菜单支持 W/S（GUI 字符与原始 scancode 两条路径）",
+          "override bool OnUIEvent(UIEvent ev)" in zs
+          and "override bool OnInputEvent(InputEvent ev)" in zs
+          and "0x11" in zs and "0x1F" in zs,
+          "W/S 没有接到 FZChoiceMenu 的移动逻辑")
 
     # 证据来源必须唯一，只能来自三个证据箱。
     # 以前答对抉择也会 Grant(+1)，于是"答对两题 + 捡一个箱子"就凑满 3 件，

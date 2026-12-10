@@ -445,17 +445,6 @@ class FZGlobal : StaticEventHandler
 	// 返回 true 表示吃掉这次按键，避免同时触发前进/后退。
 	override bool InputProcess(InputEvent e)
 	{
-		// W/S 在抉择菜单里等价于 ↑/↓：左手不用离开 WASD。
-		// ESC 走配置里的 menu_main，由 FZMainMenu 吃掉开门那一下 Back。
-		if (e.type == InputEvent.Type_KeyDown && Menu.GetCurrentMenu() != null)
-		{
-			let cm = FZChoiceMenu(Menu.GetCurrentMenu());
-			if (cm != null)
-			{
-				if (e.KeyScan == 0x11) { cm.MoveSelection(-1); return true; } // W
-				if (e.KeyScan == 0x1F) { cm.MoveSelection(1); return true; }  // S
-			}
-		}
 		if (e.type == InputEvent.Type_KeyDown && e.KeyScan == 0x13)
 		{
 			if (Menu.GetCurrentMenu() == null)

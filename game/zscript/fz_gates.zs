@@ -410,12 +410,46 @@ class FZChoiceMenu : Menu
 		return 0;
 	}
 
-	// W/S 也走这里：FZGlobal.InputProcess 把 W/S 映射成上下移动，
+	// W/S 也走这里：OnUIEvent / OnInputEvent 把 W/S 映射成上下移动，
 	// 这样左手不用离开 WASD 就能答题。
 	void MoveSelection(int delta)
 	{
 		mSelection = (mSelection + delta + 3) % 3;
 		MenuSound("menu/cursor");
+	}
+
+	// W/S 不是 MKEY_Up/Down，而是以 GUI 字符事件送到 OnUIEvent。
+	// 这里直接吃掉 W/S 并移动光标；A/D/回车/ESC 仍走原逻辑。
+	override bool OnUIEvent(UIEvent ev)
+	{
+		if (ev.Type == UIEvent.Type_KeyDown || ev.Type == UIEvent.Type_KeyRepeat)
+		{
+			int c = ev.KeyChar;
+			String k = ev.KeyString;
+			if (c == 119 || c == 87 || k.CompareNoCase("w") == 0)
+			{
+				MoveSelection(-1);
+				return true;
+			}
+			if (c == 115 || c == 83 || k.CompareNoCase("s") == 0)
+			{
+				MoveSelection(1);
+				return true;
+			}
+		}
+		return Super.OnUIEvent(ev);
+	}
+
+	// Some SDL keyboard paths deliver raw EV_KeyDown instead of GUI chars.
+	// Keep the same W/S mapping here as a second entry point.
+	override bool OnInputEvent(InputEvent ev)
+	{
+		if (ev.Type == InputEvent.Type_KeyDown)
+		{
+			if (ev.KeyScan == 0x11) { MoveSelection(-1); return true; } // W
+			if (ev.KeyScan == 0x1F) { MoveSelection(1); return true; }  // S
+		}
+		return Super.OnInputEvent(ev);
 	}
 
 	private int VirtualHeight()
@@ -506,7 +540,7 @@ class FZChoiceMenu : Menu
 			y += fh + 5;
 		}
 
-		String hint = "[↑/↓] 选择   [回车] 确认   [ESC] 走开";
+		String hint = "[W/S 或 ↑/↓] 选择   [回车] 确认   [ESC] 走开";
 		int hw = mFont.StringWidth(hint);
 		DrawVText(mFont, Font.CR_UNTRANSLATED, cx - hw / 2.0, hintY, hint, 1.0, vh);
 	}

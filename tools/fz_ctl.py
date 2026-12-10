@@ -610,10 +610,13 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # Keep tapping Enter: intermission pages (case files) wait for
             # it indefinitely, and choice menus are committed in-engine, so
             # a stray Enter can never pick a wrong option.
-            if now - last_enter > 2.4:
+            # Keep tapping Enter only when the scenario expects answers.
+            # `answer=False` is the "hold the menu open for a screenshot /
+            # W-S test" mode; a blind Enter there would commit the choice.
+            if answer and now - last_enter > 2.4:
                 wb.tap("enter", 0.08)
                 last_enter = now
-            elif now - last_e > 1.2:
+            elif answer and now - last_e > 1.2:
                 wb.tap("e", 0.07)
                 last_e = now
             time.sleep(0.4)
@@ -754,6 +757,18 @@ SCENARIOS = {
                              post_steps=steps_actor())),
     "menu": (None, dict(bot=1, stop=6, timeout=60, monsters=False,
                         want_routes=1, deadline=50, answer=False)),
+    "choicews": (None, dict(bot=0, stop=0, timeout=20, monsters=False,
+                            mapname="FZ01", post=["+summon", "FZGate11"],
+                            extra=["+set", "fz_autoanswer", "0"],
+                            post_steps=[("wait", 2.0),
+                                        ("tap", "enter"), ("wait", 0.4),
+                                        ("tap", "enter"), ("wait", 0.4),
+                                        ("tap", "enter"), ("wait", 0.4),
+                                        ("tap", "enter"), ("wait", 0.4),
+                                        ("tap", "enter"), ("wait", 0.8),
+                                        ("tap", "esc"), ("wait", 1.5),
+                                        ("tap", "w"), ("wait", 0.8), ("shot", "ws_w"),
+                                        ("tap", "s"), ("wait", 0.8), ("shot", "ws_s")])),
     "door": (None, dict(bot=1, stop=24, timeout=110, monsters=False,
                         want_routes=1, deadline=140,
                         extra=["+set", "fz_autoanswer", "1"])),
