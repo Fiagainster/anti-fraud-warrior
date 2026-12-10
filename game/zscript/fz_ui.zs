@@ -379,6 +379,37 @@ class FZChapterMenu : Menu
 }
 
 // ------------------------------------------------------ 静态事件处理器 ----
+//
+// 主菜单守卫：ESC 的绑定会先执行 menu_main，随后同一次按键可能又被
+// M_Responder 当成 MKEY_Back 送到刚打开的主菜单，表现为“闪一下即关”。
+// FZMainMenu 在打开后的前 20 tic 吃掉 Back，只吃掉“开门那一下”，
+// 之后 ESC 仍能正常关闭菜单。
+class FZMainMenu : ListMenu
+{
+	int mBackGuard;
+
+	override void Init(Menu parent, ListMenuDescriptor desc)
+	{
+		Super.Init(parent, desc);
+		mBackGuard = 20;
+	}
+
+	override void Ticker()
+	{
+		Super.Ticker();
+		if (mBackGuard > 0) mBackGuard--;
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if (mkey == MKEY_Back && mBackGuard > 0)
+		{
+			mBackGuard = 0;
+			return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+}
 
 class FZGlobal : StaticEventHandler
 {
@@ -414,6 +445,8 @@ class FZGlobal : StaticEventHandler
 	// 返回 true 表示吃掉这次按键，避免同时触发前进/后退。
 	override bool InputProcess(InputEvent e)
 	{
+		// W/S 在抉择菜单里等价于 ↑/↓：左手不用离开 WASD。
+		// ESC 走配置里的 menu_main，由 FZMainMenu 吃掉开门那一下 Back。
 		if (e.type == InputEvent.Type_KeyDown && Menu.GetCurrentMenu() != null)
 		{
 			let cm = FZChoiceMenu(Menu.GetCurrentMenu());

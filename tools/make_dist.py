@@ -6,7 +6,7 @@ Layout of dist/fanzha-demo-v1.0:
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
   maps/FZ01-04.wad                (build/maps)
-  uzdoom.cfg                      (known-good config; ESC handled by engine)
+  uzdoom.cfg                      (known-good config; ESC=menu_main + guarded FZMainMenu)
   run.bat                         (ASCII launcher)
   README.txt                      (player-facing, UTF-8 BOM)
   docs/剧情.md                     (design/story)
@@ -151,7 +151,7 @@ E              使用（开门 / 出口开关；拾取自动）
 空格           使用（备用）
 R              重播周队上一条
 H / F1         操作与目标帮助（暂停）
-ESC            打开主菜单（短按即可；不要绑 Escape 命令）
+ESC            打开主菜单（短按即可；FZMainMenu 会吃掉开门那一下 Back）
 F10            主菜单备用键
 R              重播周队上一条
 H / F1         操作与目标帮助（暂停）
@@ -264,7 +264,7 @@ def main() -> int:
     for w in ("FZ01.wad", "FZ02.wad", "FZ03.wad", "FZ04.wad"):
         shutil.copy2(ROOT / "build/maps" / w, PKG / "maps" / w)
 
-    # known-good config: ESC left to engine M_Responder, backtick=toggleconsole,
+    # known-good config: Escape=menu_main + guarded FZMainMenu, backtick=toggleconsole,
     # WASD/mouse binds, windowed 1280x720, zh-Hans, nearest filtering
     shutil.copy2(ROOT / "config/uzdoom.cfg", PKG / "uzdoom.cfg")
 

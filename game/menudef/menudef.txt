@@ -10,6 +10,7 @@
 
 LISTMENU "MainMenu"
 {
+	Class "FZMainMenu"
 	IfGame(Doom, Chex)
 	{
 		LineSpacing 16
@@ -65,8 +66,8 @@ LISTMENU "FZNewGameMenu"
 // 设置菜单：玩家反馈"玩着有点晕"，所以手感相关放最前面。
 // "一键防晕眩"是一条命令：引擎的菜单命令支持分号串联，一次把视野、晃屏、
 // 震屏、闪红、菜单模糊调到温和值（菜单模糊是偶发闪屏的嫌疑之一）；"恢复默认"调回去。
-// ESC 不再绑定 menu_main：交给引擎 M_Responder 处理原始 ESC，避免
-// “打开后同一次按键又被菜单当成 Back 关掉”的闪烁。F10 只作备用。
+// ESC 仍绑定 menu_main；FZMainMenu 会吃掉打开后前 20 tic 的 Back，
+// 避免同一次按键把刚开的菜单又关掉。F10 只作备用。
 // 引擎原版设置页保留在最后一行，分辨率 / 按键 / 音频设备去那里改。
 
 OptionMenu "FZHelpMenu"
@@ -77,8 +78,6 @@ OptionMenu "FZHelpMenu"
 	StaticText "R 重播周队上一条；H 帮助（暂停）"
 	StaticText "终端：W/S 或 ↑↓ 选择，回车确认，ESC 离开"
 	StaticText "滚轮 / Q / Z 切武器；ESC 短按开主菜单（F10 备用）"
-	StaticText "F10 也可打开主菜单（短按备用）"
-	StaticText "终端：↑↓选，回车确认，ESC 离开"
 	StaticText " "
 	StaticText "目标：答对本章三道抉择，拿蓝/黄/红卡"
 	StaticText "蓝卡开蓝门，黄卡开黄门，红卡开审判门"

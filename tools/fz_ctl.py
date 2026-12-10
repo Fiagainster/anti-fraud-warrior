@@ -104,15 +104,14 @@ def _insert_in_section(txt: str, header: str, lines: list[str]) -> str:
 
 def build_test_cfg() -> str:
     """Start from the REAL player config (full default binds, visuals,
-    language), then override only what the automation needs. A minimal
-    hand-written config silently drops every default binding - including
-    Escape, which made the main menu unreachable."""
+    language), then override only what the automation needs. Do NOT inject
+    Escape=menu_main: the engine's M_Responder handles raw ESC, and a second
+    binding makes a short ESC open then instantly close the menu."""
     base = ROOT / "config/uzdoom.cfg"
     if not base.exists():
         base = ROOT / "build/uzdoom.cfg"  # legacy location
     txt = base.read_text(encoding="utf-8", errors="replace") if base.exists() else ""
     txt = _insert_in_section(txt, "[Doom.Bindings]", [
-        "Escape=menu_main",
         "Ctrl=+attack",      # fire (default is +crouch in 5.0.3)
         "F=+use",
         "Space=+use",
@@ -660,11 +659,14 @@ def steps_actor() -> list:
 
 def sc_esc() -> list:
     return boot_steps() + [
-        ("wait", 0.8),
-        # the player reports ESC needs a longer press to register reliably;
-        # automation mirrors real play (hold) instead of a synthetic tap
-        ("key", "esc", 2.0), ("wait", 1.0), ("shot", "10_esc_menu"),
-        ("key", "esc", 2.0), ("wait", 1.0), ("shot", "11_esc_closed"),
+        # 开场 4 页说明会吃掉第一下 ESC（“跳过”）。先翻完再测主菜单。
+        ("wait", 0.8), ("tap", "enter"), ("wait", 0.5),
+        ("tap", "enter"), ("wait", 0.5),
+        ("tap", "enter"), ("wait", 0.5),
+        ("tap", "enter"), ("wait", 0.8),
+        # 短按 ESC（约 0.15 s）：旧版会在打开后立刻被菜单当成 Back 关掉。
+        ("key", "esc", 0.15), ("wait", 1.0), ("shot", "10_esc_menu"),
+        ("key", "esc", 0.15), ("wait", 1.0), ("shot", "11_esc_closed"),
         ("shot", "99_final"),
     ]
 
