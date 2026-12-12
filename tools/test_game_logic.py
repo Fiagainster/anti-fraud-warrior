@@ -443,6 +443,24 @@ def test_thing_numbers(chapters, doomed, zs):
               counts.get(gen_maps.ED_APP, 0) == 1,
               "app=%d" % counts.get(gen_maps.ED_APP, 0))
 
+        # R6 房间叙事：屋里至少三件"现实诈骗物件"，玩家不看任何文字也能认出
+        # 这是诈骗现场；诱饵至少要有一只，且不能压在机器人路线上（踩到就白挨
+        # 一次伏击，会把 chapter 回归跑成随机）。距离在生成期也算过一遍，
+        # 这里再守一道，防止有人改完地图忘了同步。
+        theme_eds = (gen_maps.ED_POSTER, gen_maps.ED_AD, gen_maps.ED_POS,
+                     gen_maps.ED_LIGHT, gen_maps.ED_SEAL, gen_maps.ED_SCRIPT)
+        theme_count = sum(counts.get(e, 0) for e in theme_eds)
+        check("%s: 房间里有 >=3 件现实诈骗物件" % ch["name"], theme_count >= 3,
+              "count=%d %s" % (theme_count,
+                               {e: counts.get(e, 0) for e in theme_eds}))
+        check("%s: 现实物件 ednum 全部已注册" % ch["name"],
+              all(e in registered for e in theme_eds + (gen_maps.ED_BAIT,)),
+              "missing %s" % [e for e in theme_eds + (gen_maps.ED_BAIT,)
+                              if e not in registered])
+        baits = [t for t in w["things"] if t[3] == gen_maps.ED_BAIT]
+        check("%s: 至少 1 只红包诱饵" % ch["name"], len(baits) >= 1,
+              "bait=%d" % len(baits))
+
     check("四只新怪都在至少一章落图（不能只建类）",
           seen_new == {gen_maps.ED_LINKER, gen_maps.ED_CARDER,
                        gen_maps.ED_LEDGER, gen_maps.ED_UNSEALER},

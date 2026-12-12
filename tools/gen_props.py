@@ -19,7 +19,10 @@ from pathlib import Path
 
 from PIL import Image
 
-import fix_offsets
+# `python -I tools/gen_props.py` does not put the script dir on sys.path,
+# so import the sibling anchor tool explicitly.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fix_offsets  # noqa: E402  (anchor rules, single source)
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "art" / "sprites"
@@ -274,6 +277,192 @@ def crate():
     return c.result()
 
 
+# ------------------------------------------------- 房间叙事道具 (R6) ------
+#
+# 四章的主题不能只靠墙体材质。反诈的辨识度要"推门就能看见"：一排工位上的
+# 手机架与补光灯、墙上的扫码海报、"境外客服月入三万"的招聘广告、摊主手边的
+# POS 机与一叠卡、门上的封条、桌上翻开的话术本。
+#
+# 这些都不改几何、不改玩法，只替换原来那几个通用摆件（机柜/霓虹/木箱）的
+# 位置，所以不存在"卡在墙里"的新风险——先拿同坐标换皮，再按需要加密度。
+
+def qr_poster():
+    """28x40 扫码进群海报：白底、红头、中间一块二维码。
+
+    读法：竖长条 + 明显的大方块码。远看就知道"这里让人扫码"。
+    """
+    c = Canvas(28, 40)
+    # 立杆+底座
+    c.rect(5, 34, 7, 38, STEEL_D)
+    c.rect(20, 34, 22, 38, STEEL_D)
+    c.rect(3, 37, 24, 39, STEEL_D)
+    # 海报面
+    c.rect(2, 2, 25, 34, PAPER)
+    c.outline(1, 1, 26, 35)
+    # 红头（"扫码进群领红包"）
+    c.rect(3, 3, 24, 9, RED)
+    c.rect(5, 5, 12, 6, RED_L)
+    c.rect(15, 5, 22, 6, RED_L)
+    # 二维码：三个定位角 + 中间散点
+    c.rect(7, 13, 20, 26, GLASS)
+    for x0, y0 in ((8, 14), (16, 14), (8, 22)):
+        c.rect(x0, y0, x0 + 3, y0 + 3, INK)
+        c.rect(x0 + 1, y0 + 1, x0 + 2, y0 + 2, PAPER)
+    for x, y in ((13, 14), (14, 16), (12, 18), (15, 19), (13, 21),
+                 (17, 22), (11, 24), (18, 24), (15, 25), (9, 20)):
+        c.px[x, y] = PAPER
+    # 底部两行"说明字"
+    c.rect(5, 29, 22, 29, PAPER_D)
+    c.rect(5, 32, 16, 32, PAPER_D)
+    return c.result()
+
+
+def job_ad():
+    """32x40 招聘广告：红底黄条，像贴在墙上的小广告。
+
+    黄色横条抽象成"月入三万"那几行大字——这个尺寸不画字，靠配色和版式。
+    """
+    c = Canvas(32, 40)
+    c.rect(3, 36, 8, 39, STEEL_D)     # 支脚
+    c.rect(23, 36, 28, 39, STEEL_D)
+    # 红底
+    c.rect(2, 2, 29, 35, RED)
+    c.outline(1, 1, 30, 36)
+    c.rect(3, 3, 28, 34, (120, 36, 36, 255))
+    # 顶部白条（标题）
+    c.rect(4, 5, 27, 9, PAPER)
+    c.rect(6, 7, 15, 7, STEEL_D)
+    # 三行黄字（金额）
+    for y in (13, 18, 23):
+        c.rect(6, y, 25 - (y - 13), y + 2, (235, 196, 72, 255))
+    # 右下角"扫码"块
+    c.rect(19, 26, 27, 32, PAPER)
+    c.rect(21, 28, 25, 31, GLASS)
+    return c.result()
+
+
+def pos_machine():
+    """26x18 POS 机 + 一叠卡：摊主手边的收钱工具。
+
+    关键读法：小机身 + 一叠斜插的卡。只有这两样一起出现才是"黑市收钱"。
+    """
+    c = Canvas(26, 18)
+    # 机身
+    c.rect(2, 4, 15, 16, STEEL)
+    c.outline(1, 3, 16, 17)
+    c.rect(3, 5, 14, 9, GLASS)
+    c.rect(5, 6, 12, 7, CYAN)
+    # 键盘点阵
+    for y in (11, 13, 15):
+        for x in (4, 7, 10, 13):
+            c.px[x, y] = STEEL_L
+    # 一叠卡（斜插）
+    for i, (x0, y0) in enumerate(((16, 9), (18, 11), (20, 13))):
+        c.rect(x0, y0, x0 + 5, y0 + 4, PAPER if i % 2 == 0 else PAPER_D)
+        c.outline(x0, y0, x0 + 5, y0 + 4, INK)
+    c.rect(17, 10, 21, 10, RED)       # 卡上的磁条
+    c.rect(19, 12, 23, 12, RED)
+    return c.result()
+
+
+def ring_light():
+    """28x48 补光灯 + 手机架：直播/拍"收益截图"的工位标配。
+
+    环形灯要能一眼读成"环"：白圈 + 中间真的抠空（透出背后的墙），
+    手机用夹臂挂在灯前偏下，别挡住整个洞。
+    """
+    c = Canvas(28, 48)
+    # 三脚架
+    c.rect(12, 28, 15, 41, STEEL_D)
+    c.outline(11, 28, 16, 41)
+    c.rect(4, 41, 23, 43, STEEL)
+    c.outline(3, 41, 24, 43)
+    # 环：外框白、内圈抠空
+    c.rect(3, 3, 24, 26, STEEL_D)
+    c.outline(2, 2, 25, 27)
+    c.rect(4, 4, 23, 25, (232, 238, 246, 255))
+    c.rect(8, 8, 19, 21, (0, 0, 0, 0))
+    c.rect(8, 8, 19, 8, (150, 158, 172, 255))    # 洞顶一道内阴影
+    # 夹臂 + 手机（挂在灯前偏下）
+    c.rect(13, 24, 14, 29, STEEL_D)
+    c.rect(10, 27, 17, 36, GLASS)
+    c.outline(9, 26, 18, 37)
+    c.rect(11, 28, 16, 30, CYAN_D)
+    c.rect(11, 32, 14, 32, (235, 196, 72, 255))  # 屏幕上一条"收益"
+    return c.result()
+
+
+def seal_strip():
+    """20x26 封条：门板上竖贴的白条 + 红章。
+
+    这个尺寸画斜贴会糊成一坨，所以竖贴：门板 + 一条纸 + 中间红章，
+    比"斜条"更容易读成"封条"。
+    """
+    c = Canvas(20, 26)
+    # 门板
+    c.rect(1, 2, 18, 24, STEEL_D)
+    c.outline(0, 1, 19, 25)
+    c.rect(2, 3, 17, 8, STEEL)
+    c.rect(2, 18, 17, 23, STEEL)
+    # 竖贴的纸封条
+    c.rect(7, 1, 12, 25, PAPER)
+    c.rect(7, 1, 7, 25, PAPER_D)
+    c.rect(12, 1, 12, 25, PAPER_D)
+    # 封条上的两道红字块
+    c.rect(8, 3, 11, 4, RED)
+    c.rect(8, 21, 11, 22, RED)
+    # 中间红章（切角 = 圆）
+    c.rect(6, 9, 13, 16, RED)
+    for x, y in ((6, 9), (13, 9), (6, 16), (13, 16)):
+        c.px[x, y] = (0, 0, 0, 0)
+    c.rect(8, 11, 11, 12, RED_L)
+    c.rect(9, 11, 10, 14, RED_L)
+    return c.result()
+
+
+def script_book():
+    """28x18 话术本：摊开的两页 A4 + 红笔标记。
+
+    摊开的书是这个行业最典型的道具：每一句"亲，在吗"都是照着念的。
+    """
+    c = Canvas(28, 18)
+    # 桌面阴影
+    c.rect(2, 15, 25, 16, STEEL_D)
+    # 左页 / 右页
+    c.rect(2, 3, 13, 14, PAPER)
+    c.rect(14, 3, 25, 14, PAPER_D)
+    c.outline(1, 2, 26, 15)
+    c.rect(13, 3, 14, 14, INK)       # 书脊
+    # 两页上的"字"
+    for y in (5, 7, 9, 11, 13):
+        c.rect(4, y, 11, y, (120, 116, 104, 255))
+        c.rect(16, y, 23 - (y % 4), y, (120, 116, 104, 255))
+    # 红笔：划掉一行 + 打勾
+    c.rect(16, 9, 22, 9, RED_L)
+    c.rect(20, 11, 20, 13, RED)
+    c.px[21, 13] = RED
+    c.px[22, 12] = RED
+    return c.result()
+
+
+def red_envelope():
+    """16x12 地上的红包（诱饵）：红封 + 金条封口。
+
+    故意画得"太干净、太亮"——它就该看起来值得捡。
+    """
+    c = Canvas(16, 12)
+    c.rect(2, 1, 13, 10, RED)
+    c.outline(1, 0, 14, 11)
+    c.rect(2, 1, 13, 3, RED_L)
+    # 金色封口
+    c.rect(7, 1, 8, 6, (235, 196, 72, 255))
+    c.rect(6, 4, 9, 5, (235, 196, 72, 255))
+    # 一点高光，让人想伸手
+    c.px[4, 2] = (255, 220, 220, 255)
+    c.px[11, 6] = (255, 220, 220, 255)
+    return c.result()
+
+
 # ------------------------------------------------------- keycard tints --
 #
 # 图鉴的装备页要区分蓝卡 / 黄卡 / 红卡，而门锁用的是引擎标准
@@ -318,6 +507,14 @@ PROPS = [
     ("FZNS", neon, "夜市霓虹招牌"),
     ("FZDS", desk, "警局前台 / 证据桌"),
     ("FZCR", crate, "证据箱/货箱（装饰）"),
+    # R6 房间叙事道具：四章各摆一套，让"这是诈骗现场"不用一个字
+    ("FZQR", qr_poster, "扫码进群海报：竖长条 + 大方块码，远看就知道让人扫码"),
+    ("FZAD", job_ad, "招聘广告：红底黄条，'境外客服月入三万'那种小广告"),
+    ("FZPO", pos_machine, "POS 机 + 一叠卡：黑市摊主的收钱工具"),
+    ("FZLS", ring_light, "补光灯 + 手机架：拍收益截图的直播工位"),
+    ("FZSF", seal_strip, "封条：门板上的白条 + 红章（已封停）"),
+    ("FZSB", script_book, "话术本：摊开的两页 A4 + 红笔标记"),
+    ("FZRT", red_envelope, "地上的红包（诱饵）：捡了刷伏击，不掉血"),
 ]
 
 

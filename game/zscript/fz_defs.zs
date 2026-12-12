@@ -537,6 +537,79 @@ class FZCrateProp : Actor
 	States { Spawn: FZCR A -1; Stop; }
 }
 
+// ------------------------------------------------ 房间叙事道具 (R6) ------
+//
+// 四章的"这是诈骗现场"不靠字幕：靠屋里摆什么。六个摆件各管一句没说出口的话——
+//   扫码海报（扫码进群）= 拉人头的入口
+//   招聘广告（境外客服）= 窝点怎么招人
+//   补光灯+手机架       = 收益截图是这么拍出来的
+//   POS 机+一叠卡       = 摊主当场收钱
+//   话术本              = "亲，在吗"是照本念的
+//   封条                = 这里已经被封停（出口/门口的心理落点）
+// 全部只占用原来通用摆件（机柜/霓虹/木箱）的位置，不动几何、不动玩法。
+class FZPosterProp : Actor
+{
+	Default { Radius 9; Height 40; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZQR A -1; Stop; }
+}
+class FZAdProp : Actor
+{
+	Default { Radius 10; Height 40; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZAD A -1; Stop; }
+}
+class FZPosProp : Actor
+{
+	Default { Radius 10; Height 18; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZPO A -1; Stop; }
+}
+class FZLightProp : Actor
+{
+	Default { Radius 8; Height 48; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZLS A -1; Stop; }
+}
+class FZSealProp : Actor
+{
+	Default { Radius 8; Height 26; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZSF A -1; Stop; }
+}
+class FZScriptProp : Actor
+{
+	Default { Radius 12; Height 18; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZSB A -1; Stop; }
+}
+
+// 地上的"红包"诱饵：捡了不是白捡 —— 身后立刻冒出两只伏击的刷手，不掉血。
+// 教的是"天上不会掉红包"，但只用一次心跳，不用一个字。
+// 用 TryPickup + GoAwayAndDie（和 FZApp 同一套路）：不进背包，所以摆几个
+// 就能触发几次，不会出现"背包里已经有一个、第二个捡不起来"。
+class FZRedPacketBait : Inventory
+{
+	Default
+	{
+		Height 8;
+		Radius 8;
+		+FLOORCLIP
+		+INVENTORY.UNDROPPABLE
+		Inventory.PickupSound "";
+	}
+	States
+	{
+	Spawn:
+		FZRT A -1 Bright;
+		Stop;
+	}
+
+	override bool TryPickup(in out Actor toucher)
+	{
+		if (toucher == null || toucher.player == null) return false;
+		// 伏击从身后冒出来：比"正前方刷怪"更像被算计，也不挡玩家枪口。
+		FZMonsterUtil.SpawnAdds(toucher, "FZShill", 2, 64);
+		A_StartSound("fz/alarm", CHAN_AUTO);
+		GoAwayAndDie();
+		return true;
+	}
+}
+
 // -------------------------------------------------------- briefing ------
 
 // Invisible map actor. It used to stream three briefing banners; since R2 the

@@ -73,6 +73,14 @@ ED_CARDER = 3951
 ED_LEDGER = 3952
 ED_UNSEALER = 3953
 ED_WEAVER = 3955
+# R6 房间叙事道具：四章各摆一套，让"这是诈骗现场"推门就能看见。
+ED_POSTER = 3970     # 扫码进群海报
+ED_AD = 3971         # 招聘广告（境外客服）
+ED_POS = 3972        # POS 机 + 一叠卡
+ED_LIGHT = 3973      # 补光灯 + 手机架
+ED_SEAL = 3974       # 封条
+ED_SCRIPT = 3975     # 话术本
+ED_BAIT = 3976       # 地上的红包（诱饵，捡了刷伏击）
 
 # Engine ednums we place. Keep names explicit: 4 is "player 4 start" and 8
 # is "Backpack", both of which load without a single warning and quietly
@@ -1502,11 +1510,16 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.platform(380, 740, 480, 810, t1, t2, cwall)
     m.platform(400, 760, 460, 790, t2, t3, cwall)
 
-    # ---- decoration: purpose-built factory props, sparse on purpose ----
-    for x, y, t in ((360, 55, 3960), (980, 55, 3960),
-                    (300, 130, 3963), (1120, 240, 3963),
-                    (600, 440, 3963), (1250, 730, 3963)):
+    # ---- 房间叙事：流水线工位 ----
+    # 补光灯是拍"收益截图"那套；海报把人拉进群；POS 机是当场收钱；
+    # 摊开的话术本说明"亲，在吗"是照本念的。沿用旧摆件的坐标，不动几何。
+    for x, y, t in ((360, 55, ED_LIGHT), (980, 55, ED_LIGHT),
+                    (300, 130, ED_POSTER), (1120, 240, ED_POS),
+                    (600, 440, ED_SCRIPT), (1250, 730, ED_AD)):
         m.thing(x, y, t, angle=180)
+    # 诱饵：藏在走廊一侧的墙角，走主路不会碰到（静态检查要求离路点 >= 96）
+    for bx, by in ((250, 640), (1180, 470)):
+        m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 128, PLAYER1_START, angle=0)
     m.thing(180, 128, ED_BRIEF)
@@ -1642,14 +1655,19 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     # one continuous space. Decorative server/neon props give it scale without
     # adding nested sectors (nested platforms made the audit treat the spine
     # and the bridge as overlapping).
+    # 终章是"金主的服务器房"：机柜/霓虹照留，只在路上插三件现实物件——
+    # 摊开的话术本、封条、"境外客服"招聘广告，提醒这是同一门生意。
     for px, py, t in (
-        (420, 220, 3960), (620, 220, 3961), (1120, 220, 3960),
+        (420, 220, 3960), (620, 220, ED_SEAL), (1120, 220, 3960),
         (1320, 100, 3961), (420, 100, 3961),
-        (740, 660, 3960), (760, -280, 3961),
-        (1560, 300, 3960), (1700, 90, 3961),
+        (740, 660, ED_SCRIPT), (760, -280, 3961),
+        (1560, 300, 3960), (1700, 90, ED_AD),
         (2160, 500, 3960), (2340, 180, 3961),
     ):
         m.thing(px, py, t)
+    # 诱饵：核心塔的四个死角（离路点 >= 96，静态检查守着）
+    for bx, by in ((520, 720), (1300, 480)):
+        m.thing(bx, by, ED_BAIT)
 
     # terminals / evidence / APP
     m.thing(832, 576, GATE_EDNUM[gate_a], angle=180)
@@ -1814,7 +1832,7 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.platform(420, 100, 600, 300, hub, pit, cwall)
     m.thing(160, 840, 3965)       # knowledge card on the upper floor
     m.thing(120, 840, 3961)       # neon sign
-    m.thing(220, 840, 3963)       # crate
+    m.thing(220, 840, ED_AD)      # "境外客服"招聘广告贴在上层出口
 
     # stall shelves sit on the raised floor, so their sidedefs must belong
     # to the raised sector (using the ground sector reads as a back-face)
@@ -1823,11 +1841,16 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                       (1360, 260, e1p), (1530, 260, e1p)):
         m.solid_block(x, y, x + 60, y + 60, sec, cwall)
 
-    # ---- decoration: neon signs, stall counter, crates; no Doom trees ----
-    for x, y, t in ((760, 300, 3961), (1200, 600, 3961),
-                    (450, 950, 3962), (1050, 980, 3963),
-                    (400, 600, 3963)):
+    # ---- 房间叙事：黑市摊位 ----
+    # 摊主手边是 POS 机 + 一叠卡（当场收钱）；扫码海报把人拉进交易群；
+    # 摊上摊着话术本；门口贴封条，提示这里早就该被封。
+    for x, y, t in ((760, 300, ED_POSTER), (1200, 600, ED_AD),
+                    (450, 950, ED_POS), (1050, 980, ED_SCRIPT),
+                    (400, 600, ED_SEAL)):
         m.thing(x, y, t, angle=180)
+    # 诱饵：两处离主路远的角落（静态检查要求离路点 >= 96）
+    for bx, by in ((300, 620), (1300, 900)):
+        m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 384, PLAYER1_START, angle=0)
     m.thing(180, 384, ED_BRIEF)
@@ -1980,11 +2003,16 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     b1 = m.sector(16, 224, "FLOOR5_3", ceil, 190)
     m.platform(1100, 600, 1200, 700, boss, b1, cwall)
 
-    # ---- decoration: reception desks, archive server, evidence crates ----
-    for x, y, t in ((600, 300, 3962), (900, 480, 3962),
-                    (930, 620, 3960), (780, 680, 3963),
-                    (1150, 650, 3963)):
+    # ---- 房间叙事：假警局 ----
+    # 台面上是假的"协查笔录"（话术本）；门上贴封条；墙上扫码海报——
+    # 真派出所不会让你扫码进群，这一眼就该看出来。
+    for x, y, t in ((600, 300, ED_SCRIPT), (900, 480, ED_SEAL),
+                    (930, 620, 3960), (780, 680, ED_POSTER),
+                    (1150, 650, ED_SEAL)):
         m.thing(x, y, t, angle=180)
+    # 诱饵：档案坑与审讯室的角落（离路点 >= 96）
+    for bx, by in ((700, 800), (1250, 480)):
+        m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 128, PLAYER1_START, angle=0)
     m.thing(180, 128, ED_BRIEF)
@@ -2292,6 +2320,23 @@ def check_things(ch, m):
         if count(GATE_EDNUM[gid]) != 1:
             problems.append("shield gate %d placed %d times"
                             % (gid, count(GATE_EDNUM[gid])))
+    # R6 房间叙事：一章至少摆三件"现实诈骗物件"，否则推门看不出是诈骗现场。
+    theme = [ED_POSTER, ED_AD, ED_POS, ED_LIGHT, ED_SEAL, ED_SCRIPT]
+    theme_count = sum(count(t) for t in theme)
+    if theme_count < 3:
+        problems.append("thematic props: %d (want >= 3 so the room reads as a "
+                        "scam site without any text)" % theme_count)
+    # 诱饵摆在路线旁边会让机器人踩到、白挨一次伏击。要求每只诱饵离所有
+    # 路点至少 96 单位，且每章至少有一只（玩家自己探索时会撞见）。
+    if count(ED_BAIT) < 1:
+        problems.append("bait: none placed")
+    for x, y, _ang, t, _opt in m.things:
+        if t != ED_BAIT:
+            continue
+        near = min(((x - wx) ** 2 + (y - wy) ** 2) ** 0.5 for wx, wy in m.route)
+        if near < 96:
+            problems.append("bait at (%d,%d) is %.0f units from the bot route "
+                            "(>= 96 required)" % (x, y, near))
     for bad, what in FORBIDDEN_EDNUM.items():
         if count(bad):
             problems.append("ednum %d (%s) placed %d times"

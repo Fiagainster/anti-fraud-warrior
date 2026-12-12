@@ -99,6 +99,14 @@ doomednums
 	3965 = FZKnow1
 	3966 = FZKnow2
 	3967 = FZKnow3
+	// R6 房间叙事道具：让"这是诈骗现场"推门就能看见（3960-3963 是旧的通用摆件）
+	3970 = FZPosterProp
+	3971 = FZAdProp
+	3972 = FZPosProp
+	3973 = FZLightProp
+	3974 = FZSealProp
+	3975 = FZScriptProp
+	3976 = FZRedPacketBait
 }
 
 clearepisodes
