@@ -925,6 +925,7 @@ def layout_pipeline(palette, enemies1, enemies2, boss_adds, gate_a, gate_b):
     """
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall):
@@ -948,7 +949,7 @@ def layout_pipeline(palette, enemies1, enemies2, boss_adds, gate_a, gate_b):
     nook = sec(128, 220, cwall)
 
     rooms = [
-        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=ads),
         dict(sec=cor_a, rect=(256, 88, 1120, 248), wall=wall),
         dict(sec=cor_b, rect=(960, 248, 1120, 640), wall=wall),
         dict(sec=cor_c, rect=(1120, 480, 1600, 640), wall=cwall,
@@ -1098,6 +1099,7 @@ def layout_market(palette, enemies1, enemies2, boss_adds, gate_a, gate_b):
     """
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall):
@@ -1270,6 +1272,7 @@ def layout_precinct(palette, enemies1, enemies2, boss_adds, gate_a, gate_b):
     """
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(floor_h, ceil_h, light, w=wall):
@@ -1291,7 +1294,7 @@ def layout_precinct(palette, enemies1, enemies2, boss_adds, gate_a, gate_b):
                      wall)
 
     rooms = [
-        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=ads),
         dict(sec=hall, rect=(256, 64, 1152, 576), wall=wall,
              extra_links={"n": [(560, 752, steps[0], 0)]}),
         dict(sec=cells, rect=(256, -256, 1152, 64), wall=cwall),
@@ -1433,6 +1436,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     instead of four rooms around a square."""
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall, fl=floor):
@@ -1454,7 +1458,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     boss_exit_x = 2464 if finale else 2240
     boss_x, boss_y = (1984, 640) if finale else (1880, 700)
     rooms = [
-        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall),
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=ads),
         dict(sec=hall, rect=(256, 0, 1152, 512), wall=wall,
              extra_opens={"s": [(480, 544)]}),
         dict(sec=z1, rect=(320, 512, 736, 864), wall=wall,
@@ -1604,6 +1608,7 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     boss room is a four-corner-cut arena with three shield pylons."""
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall, fl=floor):
@@ -1619,7 +1624,7 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     hidden = sec(112, 140, w="FZ4PANEL")
 
     rooms = [
-        dict(sec=start, rect=(0, 0, 256, 256), wall=wall,
+        dict(sec=start, rect=(0, 0, 256, 256), wall=ads,
              extra_opens={"s": [(64, 192)]}),
         dict(sec=spine, rect=(256, 0, 1408, 384), wall=wall,
              extra_opens={
@@ -1740,6 +1745,7 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     not the corridor chain of chapter 1."""
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall, fl=floor):
@@ -1766,7 +1772,7 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                      "FZ2GRATE", "FZ2CEIL", 220, "FZ2METL")
 
     rooms = [
-        dict(sec=brief, rect=(0, 256, 256, 512), wall=wall),
+        dict(sec=brief, rect=(0, 256, 256, 512), wall=ads),
         dict(sec=cor, rect=(256, 352, 320, 416), wall=cwall),
         dict(sec=hub, rect=(320, 0, 1280, 768), wall="FZ2NEON", chamfer=96,
              extra_opens={"n": [(880, 944)], "s": [(960, 1024)],
@@ -1918,6 +1924,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     trial door. No other chapter uses this L-plan."""
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
+    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall, fl=floor):
@@ -1937,7 +1944,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     nook = sec(128, 220, w=cwall)
 
     rooms = [
-        dict(sec=brief, rect=(0, 0, 256, 256), wall=wall,
+        dict(sec=brief, rect=(0, 0, 256, 256), wall=ads,
              extra_opens={"s": [(64, 192)]}),
         dict(sec=lobby, rect=(256, 0, 1024, 512), wall=wall,
              extra_opens={"n": [(384, 448)]}),
@@ -2247,14 +2254,14 @@ LAYOUTS.update({"keychain": layout_keychain, "factory": layout_factory,
 
 CHAPTERS = [
     dict(name="FZ01", layout="factory",
-         palette=dict(wall="FZ1SERV", cwall="FZ1CABL", floor="FZ1FLOOR",
+         palette=dict(ads="FZ1ADS", wall="FZ1SERV", cwall="FZ1CABL", floor="FZ1FLOOR",
                       ceil="FZ1CEIL"),
          enemies1=[ZOMBIE, ZOMBIE, ZOMBIE, IMP, IMP, ED_LINKER],
          enemies2=[SHOTGUNNER, SHOTGUNNER, IMP, IMP, ED_CARDER],
          boss_adds=[IMP, IMP],
          gate_a=11, gate_b=12, gate_c=13, gate_hidden=14),
     dict(name="FZ02", layout="bazaar",
-         palette=dict(wall="FZ2BRCK", cwall="FZ2METL", floor="FZ2ASPH",
+         palette=dict(ads="FZ2ADS", wall="FZ2BRCK", cwall="FZ2METL", floor="FZ2ASPH",
                       ceil="FZ2CEIL"),
          enemies1=[SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, ZOMBIE, ED_CARDER],
          enemies2=[SHOTGUNNER, SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, DEMON,
@@ -2262,7 +2269,7 @@ CHAPTERS = [
          boss_adds=[CACO, ED_UNSEALER],
          gate_a=21, gate_b=22, gate_c=23, gate_hidden=24),
     dict(name="FZ03", layout="precinct3",
-         palette=dict(wall="FZ3TILE", cwall="FZ3WOOD", floor="FZ3FLOOR",
+         palette=dict(ads="FZ3ADS", wall="FZ3TILE", cwall="FZ3WOOD", floor="FZ3FLOOR",
                       ceil="FZ3CEIL"),
          enemies1=[SHOTGUNNER, IMP, IMP, IMP, ZOMBIE, ED_UNSEALER],
          enemies2=[CACO, CACO, DEMON, DEMON, SHOTGUNNER, ED_LEDGER],
@@ -2271,7 +2278,7 @@ CHAPTERS = [
     # R5 finale: the core server. Reuses the factory plan as the "data tower"
     # and adds three shield terminals in the boss room (45-47).
     dict(name="FZ04", layout="core", finale=False,
-         palette=dict(wall="FZ4CORE", cwall="FZ4PANEL", floor="FZ4FLOOR",
+         palette=dict(ads="FZ4ADS", wall="FZ4CORE", cwall="FZ4PANEL", floor="FZ4FLOOR",
                       ceil="FZ4CEIL"),
          enemies1=[ED_LINKER, ED_CARDER, ED_LEDGER, ED_UNSEALER, DEMON],
          enemies2=[ED_LINKER, ED_LEDGER, ED_UNSEALER, SHOTGUNNER, DEMON,
