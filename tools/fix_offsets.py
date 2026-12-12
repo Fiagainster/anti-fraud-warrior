@@ -5,15 +5,23 @@
   python tools/fix_offsets.py apply     # 写入 grAb（原图备份到 _staging/offsets_bak）
 
 为什么非做不可：UZDoom 的 PNG 精灵只在 PNG 里存在 `grAb`（grab）块时才用里面
-的偏移，否则一律按 (0,0) 处理。而 (0,0) 的语义是"图片左边缘对齐角色中心、
-图片顶部对齐角色头顶"，于是每张图都会向右偏半个身位、双脚扎进地板——玩家
-看到的就是"怪物埋在地里只露半个身子"。
+的偏移，否则一律按 (0,0) 处理。而 (0,0) 的语义是"图片左上角对齐角色的脚底"
+（hw_sprites.cpp: z1 = z - r.top，z 就是 actor 的 z）：整张图从脚底往下画，
+**整个怪物掉到地板平面以下**，被地板挡住 —— 玩家看到的就是"会开枪、有血条、
+但根本看不见"的隐形怪。横向还会偏右半个身位。
+
+（别信"PNG 精灵默认水平居中、底边贴地"的旧说法：那是 patch 的规则，PNG 没有
+grAb 时不是这样。PIL 存图会丢掉 grAb，所以每次重新导出一批立绘都会把这条
+隐形的 bug 带回来，2026-12-12 就栽过一次。）
 
 偏移规则（与 Doom 传统 patch 一致，真值见下方注释）：
   人形怪        (w/2, h-4)      水平居中，脚底埋进地板 4px 免得看着发飘
-  地上道具      (w/2, h)        水平居中，图片底边正好落在原点
+  地上道具      (w/2, h)        水平居中，图片底边正好落在脚下的原点
   第一人称武器  (w/2-160, h-148) 另一套坐标系，见 WEAPON_BOTTOM_ROW
   弹道/烟/爆炸  (w/2, h/2)      没有"脚"，水平和垂直都居中
+
+这道体检现在有两道闸：`tools/build.py` 打包前会跑 apply（新立绘自动补上锚点），
+`tools/test_game_logic.py` 会把"有图没锚点"当成硬失败。
 """
 from __future__ import annotations
 
@@ -34,9 +42,23 @@ WEAPONS = {"PISG", "SHTG", "CHGG", "MISG", "PLSG", "BFGG", "SAWG"}
 # 火球/爆炸/烟：没有"脚"，水平和垂直都居中即可。
 AIMLESS = {"BAL1", "BAL2", "BAL7", "PUFF", "BLUD", "PLSS", "PLSE", "MISL", "BFS1",
            "TFOG", "FATB", "MANB", "BAL3", "BAL4", "BAL5", "BAL6"}
-# 只有这六套骨架是"人形"，要按 top=h-4 埋脚。别用 `startswith("FZ")` 判断：
+# 只有"人形"骨架才按 top=h-4 埋脚。别用 `startswith("FZ")` 判断：
 # FZGT/FZEV/FZPF 也是 FZ 开头，但它们是摆在地上的道具，得按 top=h。
-MONSTERS = {"FZFR", "FZRN", "FZSC", "FZBK", "FZCP", "FZCH"}
+#
+# 这里必须列全每一条会进图的怪物精灵。漏一套的后果不是"差 4 像素"：
+# 新画的 PNG 是 PIL 存出来的，PIL 会丢掉 grAb，于是这套怪一律按 (0,0) 画，
+# 整张图掉到角色脚底以下（= 地板下面）——玩家看到的就是"会开枪的隐形怪"。
+# 2026-12-12 的 7 套怪（FZRN/FZLN/FZCD/FZLG/FZUZ/FZBK/FZCH）就是这么消失的。
+MONSTERS = {
+    # 三套骨架 + 三个换色变体（R3 前就有）
+    "FZFR", "FZRN", "FZSC", "FZBK", "FZCP", "FZCH",
+    # R4/R5 的四只精英 + 终章织网人（96x120 母版）
+    "FZLN", "FZCD", "FZLG", "FZUZ", "FZWV",
+}
+# 结局 cast 里的 320x200 全屏案例卡：它们是 intermission 用 2D DrawTexture 画的，
+# 不是场景精灵。2D 绘制同样会套用锚点（v_draw.cpp 默认取 GetDisplayLeftOffset），
+# 所以给它们写"场景锚点"只会把整张卡平移到画面外——现在不动，别顺手加进来。
+CAST_CARDS = {"FZ%02d" % i for i in range(1, 11)}
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 
@@ -151,11 +173,14 @@ def main(argv=None) -> int:
     if mode not in ("check", "apply"):
         raise SystemExit("usage: fix_offsets.py [check|apply]")
 
-    rows, changed = [], 0
+    rows, changed, cards = [], 0, 0
     for p in sorted(SPR.rglob("*.png")):
         name = parse_name(p.stem)
         if name is None:
             print("SKIP %s: 文件名不是 4字符+帧+旋转" % p.name)
+            continue
+        if name in CAST_CARDS:
+            cards += 1
             continue
         with Image.open(p) as im:
             w, h = im.size
@@ -174,7 +199,8 @@ def main(argv=None) -> int:
               % (fname, name, w, h, "%d,%d" % want,
                  "%d,%d" % have if have else "-"))
     print("\n%d sprite(s), %d need offset" % (len(rows), changed)
-          + (", all rewritten" if apply and changed else ""))
+          + (", all rewritten" if apply and changed else "")
+          + (", %d cast card(s) left alone" % cards if cards else ""))
     if not apply and changed:
         print("run: python tools/fix_offsets.py apply")
     return 0

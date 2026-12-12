@@ -10,9 +10,14 @@ Engine rules this enforces (they are not style choices):
     We enforce exactly 4+1+1 so every file is unambiguous.
   * frame letters are A-Z; rotation is 0-8, where 0 means "single, always
     faces the player" - that is the only rotation this project draws.
-  * PNG sprites default to "centred horizontally, bottom on the floor". If the
-    drawn figure never reaches the bottom row, the character will float, so
+  * the drawn figure must reach the bottom row, otherwise the feet float.
     `check` measures the empty bottom margin and complains.
+
+`tint` re-saves every frame with PIL, and PIL silently drops the PNG `grAb`
+chunk. Without `grAb` the engine draws the sprite from the actor's feet
+downwards - i.e. under the floor, completely invisible. That is how seven
+monster sets vanished on 2026-12-12, so `tint` now puts the anchor back on
+every file it writes (rules live in tools/fix_offsets.py).
 """
 from __future__ import annotations
 
@@ -23,6 +28,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
+# `python -I tools/gen_sprites.py` does not put the script dir on sys.path,
+# so import the sibling anchor tool explicitly.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fix_offsets  # noqa: E402  (anchor rules, single source)
+
 SPR = ROOT / "game" / "sprites"
 SHEET = ROOT / "_staging" / "spritesheet.png"
 NAME_RE = re.compile(r"^([A-Z][A-Z0-9]{3})([A-Z])([0-8])$")
@@ -161,7 +171,14 @@ def cmd_tint(args) -> int:
                 px[x, y] = (int(dark[0] + (rgb[0] - dark[0]) * lum),
                             int(dark[1] + (rgb[1] - dark[1]) * lum),
                             int(dark[2] + (rgb[2] - dark[2]) * lum), a)
-        im.save(out / p.name)
+        outpath = out / p.name
+        im.save(outpath)
+        # PIL 存图丢掉 grAb -> 引擎按 (0,0) 画到脚底以下 -> 隐形。这里按
+        # fix_offsets 的规则补回去，别让换一次色就少一套怪。
+        name = fix_offsets.parse_name(p.stem)
+        if name is not None:
+            fix_offsets.rewrite(outpath, *fix_offsets.desired_offset(name, *im.size),
+                                backup=False)
         done += 1
     print("%d frame(s) tinted -> %s" % (done, out))
     return 0

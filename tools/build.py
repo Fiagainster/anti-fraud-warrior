@@ -18,12 +18,41 @@ difficulty names past Freedoom's DEHACKED — see docs/开发日志-2026-11-23.m
 from __future__ import annotations
 
 import os
+import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "game"
 OUT = ROOT / "build" / "fanzha-demo.pk3"
+
+
+def ensure_sprite_anchors() -> None:
+    """Re-attach the PNG `grAb` anchor on every scene sprite before packing.
+
+    PIL drops unknown PNG chunks, so every re-exported art batch arrives
+    without `grAb`. Without it the engine anchors the sprite at (0,0) and
+    draws the whole image *below the actor's feet* - a monster that shoots,
+    keeps a health bar and cannot be seen. Rules: tools/fix_offsets.py.
+    Repaired here (not just checked) so a build can never ship invisible
+    enemies; `tools/test_game_logic.py` fails the static gate if it regresses.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fix_offsets
+
+    fixed = 0
+    for p in sorted(fix_offsets.SPR.rglob("*.png")):
+        name = fix_offsets.parse_name(p.stem)
+        if name is None or name in fix_offsets.CAST_CARDS:
+            continue
+        with fix_offsets.Image.open(p) as im:
+            w, h = im.size
+        want = fix_offsets.desired_offset(name, w, h)
+        if fix_offsets.read_grab(p.read_bytes()) != want:
+            fix_offsets.rewrite(p, want[0], want[1], backup=False)
+            fixed += 1
+    if fixed:
+        print("sprites: repaired %d missing/misplaced grAb anchor(s)" % fixed)
 
 
 def ensure_fonts() -> None:
@@ -69,6 +98,7 @@ def ensure_maps() -> None:
 def main() -> None:
     ensure_fonts()
     ensure_maps()
+    ensure_sprite_anchors()
     required = [
         GAME / "mapinfo" / "MAPINFO",
         GAME / "zscript.txt",

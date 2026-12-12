@@ -1375,6 +1375,41 @@ def test_r3_assets() -> None:
             bad_anchor.append(name)
     check("玩家武器帧都带 grAb 锚点（缺了会画到左上角）",
           not bad_anchor, ",".join(bad_anchor))
+
+    # 每一张"会站进地图里"的精灵都必须带同一个锚点，不只是武器。
+    # 没有 grAb 时引擎按 (0,0) 画：整张图从角色脚底往下铺，被地板挡掉 ——
+    # 怪物照样开枪、Boss 照样有血条，但画面上什么都没有（"隐形怪"）。
+    # 2026-12-12 换了七套立绘（FZRN/FZLN/FZCD/FZLG/FZUZ/FZBK/FZCH）全中，
+    # 因为它们是新管线用 PIL 存的，PIL 丢掉了 grAb。这条闸拦住复发。
+    anchorless = []
+    for p in sorted(spr.rglob("*.png")):
+        nm = fix_offsets.parse_name(p.stem)
+        if nm is None or nm in fix_offsets.CAST_CARDS:
+            continue
+        want = fix_offsets.desired_offset(nm, *png_size(p))
+        if fix_offsets.read_grab(p.read_bytes()) != want:
+            anchorless.append(p.stem.upper())
+    check("场景精灵都带 grAb 锚点（缺了整只怪沉到地板下 = 隐形）",
+          not anchorless,
+          "%d 张，如 %s（跑 python tools/fix_offsets.py apply）"
+          % (len(anchorless), ",".join(anchorless[:6])))
+    # 11 套怪都算"人形"，要按 top=h-4 埋脚。少登记一套就会按道具规则摆，
+    # 脚底悬空 4px；更糟的是有人会以为"没锚点也没事"。
+    monster_sets = ("FZFR", "FZRN", "FZSC", "FZBK", "FZCP", "FZCH",
+                    "FZLN", "FZCD", "FZLG", "FZUZ", "FZWV")
+    not_humanoid = [n for n in monster_sets if n not in fix_offsets.MONSTERS]
+    check("11 套怪物精灵都按人形规则落位", not not_humanoid,
+          ",".join(not_humanoid))
+    sunk = []
+    for n in monster_sets:
+        for c in "ABCDEFGHIJKLM":
+            p = spr / ("%s%s0.png" % (n, c))
+            if not p.exists():
+                continue
+            w, h = png_size(p)
+            if fix_offsets.read_grab(p.read_bytes()) != (w // 2, h - 4):
+                sunk.append(p.stem.upper())
+    check("11 套怪物脚底都按 h-4 埋进地板", not sunk, ",".join(sunk[:6]))
     for name in ("BAL1A0", "BAL2A0", "BAL7A0", "PUFFA0", "BLUDA0"):
         check("弹道/特效帧 %s" % name, (spr / (name + ".png")).exists())
     for i in (1, 2, 3, 4):
