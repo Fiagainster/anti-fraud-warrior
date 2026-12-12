@@ -749,6 +749,17 @@ SCENARIOS = {
     # 美术管线验收场景，见 sc_actor()。不启机器人：这里要的是一张能看清
     # 怪物长相的静止画面，而不是走完路线。召唤与 god 都走命令行，地图加载
     # 完成之后才执行（+ 命令按出现顺序跑）。
+    "showln": (None, dict(bot=0, monsters=False, mapname="FZ01",
+                           post=["+god", "+summon", "FZLN"],
+                           post_steps=[("wait", 2.0),
+                                       ("tap", "enter"), ("wait", 0.4),
+                                       ("tap", "enter"), ("wait", 0.4),
+                                       ("tap", "enter"), ("wait", 0.4),
+                                       ("tap", "enter"), ("wait", 0.4),
+                                       ("tap", "enter"), ("wait", 0.8),
+                                       ("tap", "esc"), ("wait", 1.0),
+                                       ("key", "down", 1.0), ("wait", 0.5),
+                                       ("shot", "showln")])),
     "actor": (sc_actor, dict(bot=0, monsters=False,
                              post=["+god",
                                    "+summon", "FZChairman",

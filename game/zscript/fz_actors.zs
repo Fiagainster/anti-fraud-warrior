@@ -117,43 +117,43 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 	States
 	{
 	Spawn:
-		FZLN A 10 A_Look;
+		FZRN A 10 A_Look;
 		Loop;
 	See:
-		FZLN B 1 A_SightVoice;
-		FZLN B 2 A_Chase;
-		FZLN C 3 A_Chase;
-		FZLN D 3 A_Chase;
-		FZLN E 3 A_Chase;
+		FZRN B 1 A_SightVoice;
+		FZRN B 2 A_Chase;
+		FZRN C 3 A_Chase;
+		FZRN D 3 A_Chase;
+		FZRN E 3 A_Chase;
 		Loop;
 	Missile:
-		FZLN F 6 A_FaceTarget;
+		FZRN F 6 A_FaceTarget;
 		TNT1 A 0 A_JumpIfCloser(192, "Close");
-		FZLN G 3 A_CPosAttack;
-		FZLN F 3 A_FaceTarget;
-		FZLN G 3 A_CPosAttack;
+		FZRN G 3 A_CPosAttack;
+		FZRN F 3 A_FaceTarget;
+		FZRN G 3 A_CPosAttack;
 		Goto See;
 	Close:
-		FZLN G 6 A_SPosAttack;
-		FZLN F 6 A_FaceTarget;
-		FZLN G 6 A_SPosAttack;
+		FZRN G 6 A_SPosAttack;
+		FZRN F 6 A_FaceTarget;
+		FZRN G 6 A_SPosAttack;
 		Goto See;
 	Pain:
-		FZLN H 3 A_Pain;
+		FZRN H 3 A_Pain;
 		Goto See;
 	Death:
-		FZLN I 5 A_DeathVoice;
-		FZLN J 5 A_Fall;
-		FZLN K 5;
-		FZLN L 5 A_NoBlocking;
-		FZLN M -1;
+		FZRN I 5 A_DeathVoice;
+		FZRN J 5 A_Fall;
+		FZRN K 5;
+		FZRN L 5 A_NoBlocking;
+		FZRN M -1;
 		Stop;
 	XDeath:
-		FZLN I 5 A_DeathVoice;
-		FZLN J 5 A_Fall;
-		FZLN K 5;
-		FZLN L 5 A_NoBlocking;
-		FZLN M -1;
+		FZRN I 5 A_DeathVoice;
+		FZRN J 5 A_Fall;
+		FZRN K 5;
+		FZRN L 5 A_NoBlocking;
+		FZRN M -1;
 		Stop;
 	}
 }
