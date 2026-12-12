@@ -70,6 +70,22 @@ PROMPTS = {
                "cable conduits, cold cyan accent light, dark navy, " + STYLE),
 }
 
+FLAT_STYLE = ("seamless tileable pixel art floor texture, top-down flat "
+              "orthographic, no perspective, no readable text, no logo, "
+              "no watermark, muted palette, 1990s FPS game flat, 128x128 tile")
+
+# 起始舱的地面：墙面在说"小广告"，地面得说"这是个办公室"，否则还是机房。
+FLAT_PROMPTS = {
+    "FZ1OFF": ("cheap office floor of grey speckled lino tiles with scuff marks "
+               "and a few scattered paper scraps, " + FLAT_STYLE),
+    "FZ2OFF": ("night-market ground of cracked wet concrete with oil stains and "
+               "a drain grate, " + FLAT_STYLE),
+    "FZ3OFF": ("institutional corridor floor of cold pale tiles with a thin dark "
+               "border strip, slight dirt, " + FLAT_STYLE),
+    "FZ4OFF": ("server room raised floor of dark metal plates with cable slots "
+               "and cyan light seams, " + FLAT_STYLE),
+}
+
 
 # ------------------------------------------------------------------ AI ----
 
@@ -240,6 +256,34 @@ def p_fz4():
 PROCEDURAL = {"FZ1ADS": p_fz1, "FZ2ADS": p_fz2,
               "FZ3ADS": p_fz3, "FZ4ADS": p_fz4}
 
+FLAT = ROOT / "game" / "flats"
+
+
+def _flat_fallback(base, tile=32):
+    """Plain speckled floor with a faint grid: good enough if AI is down."""
+    im = Image.new("RGB", (SIZE, SIZE), base)
+    px = im.load()
+    rnd = 777
+    for y in range(SIZE):
+        for x in range(SIZE):
+            rnd = (rnd * 1103515245 + 12345) & 0x7FFFFFFF
+            d = (rnd >> 16) % 15 - 7
+            px[x, y] = tuple(max(0, min(255, c + d)) for c in base)
+    dark = tuple(max(0, c - 16) for c in base)
+    for i in range(0, SIZE, tile):
+        for k in range(SIZE):
+            px[i, k] = dark
+            px[k, i] = dark
+    return im
+
+
+FLAT_FALLBACK = {
+    "FZ1OFF": lambda: _flat_fallback((96, 100, 104)),
+    "FZ2OFF": lambda: _flat_fallback((78, 68, 56)),
+    "FZ3OFF": lambda: _flat_fallback((104, 110, 118)),
+    "FZ4OFF": lambda: _flat_fallback((42, 46, 58), tile=64),
+}
+
 
 # ----------------------------------------------------------------- main ---
 
@@ -248,6 +292,7 @@ def main(argv=None) -> int:
     force = "--force" in argv
     ai = "--procedural" not in argv
     TEX.mkdir(parents=True, exist_ok=True)
+    FLAT.mkdir(parents=True, exist_ok=True)
     RAW.mkdir(parents=True, exist_ok=True)
     ai_used, proc_used, skipped = [], [], 0
 
@@ -269,6 +314,26 @@ def main(argv=None) -> int:
                 print("%-7s AI failed (%s: %s) -> procedural"
                       % (name, type(e).__name__, str(e)[:120]))
         PROCEDURAL[name]().save(dest)
+        proc_used.append(name)
+        print("%-7s PROC -> %s" % (name, dest.relative_to(ROOT)))
+
+    for name, prompt in FLAT_PROMPTS.items():
+        dest = FLAT / (name + ".png")
+        if dest.exists() and not force:
+            print("%-7s exists, skip (flat)" % name)
+            continue
+        if ai:
+            raw = RAW / (name + ".png")
+            try:
+                ark_image(prompt, raw)
+                to_tile(Image.open(raw)).save(dest)
+                ai_used.append(name)
+                print("%-7s AI  -> %s" % (name, dest.relative_to(ROOT)))
+                continue
+            except Exception as e:  # noqa: BLE001
+                print("%-7s AI failed (%s: %s) -> procedural fallback"
+                      % (name, type(e).__name__, str(e)[:120]))
+        to_tile(FLAT_FALLBACK[name]()).save(dest)
         proc_used.append(name)
         print("%-7s PROC -> %s" % (name, dest.relative_to(ROOT)))
 

@@ -1442,7 +1442,7 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     def sec(ceil_h, light, w=wall, fl=floor):
         return m.sector(0, ceil_h, fl, ceil, light)
 
-    brief = sec(128, 190)
+    brief = sec(128, 190, fl="FZ1OFF")   # 起始舱地面：办公室油毡
     hall = sec(224, 205, fl="FZ1GRATE")
     z1 = sec(160, 200, fl="FZ1FLOOR")
     z2 = sec(144, 185, fl="FZ1GRATE")
@@ -1614,7 +1614,7 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     def sec(ceil_h, light, w=wall, fl=floor):
         return m.sector(0, ceil_h, fl, ceil, light)
 
-    start = sec(128, 200)
+    start = sec(128, 200, fl="FZ4OFF")   # 起始舱地面：机房抗静电地板
     spine = sec(224, 190, fl="FZ4FLOOR")
     blue = sec(160, 210, w="FZ4PANEL")
     yellow = sec(160, 180, w="FZ4PANEL")
@@ -1751,7 +1751,7 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     def sec(ceil_h, light, w=wall, fl=floor):
         return m.sector(0, ceil_h, fl, ceil, light)
 
-    brief = sec(128, 190)
+    brief = sec(128, 190, fl="FZ2OFF")   # 起始舱地面：夜市水泥地
     cor = sec(112, 170, w=cwall)
     # the bazaar is an open-air night market: sky ceiling, taller than the
     # stalls, so the neon sign and the octagonal silhouette read from afar
@@ -1930,7 +1930,7 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     def sec(ceil_h, light, w=wall, fl=floor):
         return m.sector(0, ceil_h, fl, ceil, light)
 
-    brief = sec(128, 190)
+    brief = sec(128, 190, fl="FZ3OFF")   # 起始舱地面：机关走廊地砖
     lobby = sec(256, 200)
     case = sec(160, 190, fl="FZ3CARP")
     interro = sec(144, 180, w="FZ3LOCK", fl="FZ3FLOOR")
