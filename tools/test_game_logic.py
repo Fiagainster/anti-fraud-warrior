@@ -1440,6 +1440,21 @@ def test_r3_assets() -> None:
     check("FZ03 用 SKY3", 'Sky1 = "SKY3"' in mapinfo)
     check("标题页禁用 IWAD 演示录像", "titleTime = 3600" in mapinfo)
 
+    # 字体图集只覆盖"生成时扫到的字"。上屏文字分散在 zscript 的引号字符串、
+    # MAPINFO 的关卡名、MENUDEF 和 LANGUAGE 里，任何一处漏扫、或图集没重新
+    # 生成，玩家看到的就是"一句话里好几个字空着"。图集本身是构建产物
+    # （.gitignore 里 /game/fonts/），所以"没有图集"不算错——但只要有图集，
+    # 就必须覆盖全部上屏文字。
+    import gen_font  # noqa: E402  (glyph coverage, single source)
+    atlas = GAME / "fonts" / "fzfont"
+    covered = {int(p.stem, 16) for p in atlas.glob("*.png")}
+    uncovered = sorted({ord(c) for c in gen_font.collect_charset()
+                        if not c.isspace() and ord(c) not in covered})
+    check("所有上屏文字都有字形（缺字会显示成空白）",
+          (not covered) or (not uncovered),
+          "%d 个缺字形，如 %s（跑 python tools/gen_font.py）"
+          % (len(uncovered), "".join(chr(c) for c in uncovered[:12])))
+
     for name in ("fz_player_pain.wav", "fz_player_death.wav",
                  "fz_door_open.wav", "fz_door_close.wav",
                  "fz_switch.wav", "fz_exit.wav", "fz_teleport.wav",

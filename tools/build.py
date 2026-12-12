@@ -18,6 +18,7 @@ difficulty names past Freedoom's DEHACKED — see docs/开发日志-2026-11-23.m
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -56,27 +57,35 @@ def ensure_sprite_anchors() -> None:
 
 
 def ensure_fonts() -> None:
-    """Font atlases are generated from the ZScript strings; regenerate if
-    a fresh clone has none (needs vendor Fusion Pixel ttf)."""
-    if (GAME / "fonts" / "fzfont" / "font.inf").exists():
-        return
-    # CI has the IWAD (BSD, downloadable) but not the font ttf, so it packs
-    # without atlases to still exercise map generation + packing. The HUD
-    # will print nothing in that state - hence the loud warning and the
-    # explicit opt-in. Never set this for a release build.
-    if os.environ.get("FZ_ALLOW_NO_FONTS") == "1":
-        print("WARN fonts missing -> packing WITHOUT font atlases "
-              "(CI smoke build only; in-game text will not render). "
-              "Generate them with: python tools/gen_font.py")
-        return
-    print("fonts missing -> generating via tools/gen_font.py")
-    import subprocess
-    import sys as _sys
-    r = subprocess.run([_sys.executable, "-I", str(ROOT / "tools/gen_font.py")],
+    """Top up the glyph atlas for every character that can reach the screen.
+
+    This runs on *every* build, not just on a fresh clone. It used to bail out
+    as soon as `fzfont/font.inf` existed, so any string added after the last
+    manual font run drew holes - "一句话里好几个字空着" - and nobody could tell
+    it apart from a font bug. `gen_font.py` is incremental: it only renders
+    the missing code points, so a no-op build costs a few hundred ms.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import gen_font
+
+    if not gen_font.DEFAULT_TTF.exists():
+        # CI has the IWAD (BSD, downloadable) but not the font ttf, so it packs
+        # without atlases to still exercise map generation + packing. The HUD
+        # will print nothing in that state - hence the loud warning and the
+        # explicit opt-in. Never set this for a release build.
+        if os.environ.get("FZ_ALLOW_NO_FONTS") == "1":
+            print("WARN font ttf missing -> packing WITHOUT regenerating glyphs "
+                  "(CI smoke build only; new text will not render). "
+                  "Import it with: python tools/fetch_vendor.py import --font <ttf>")
+            return
+        raise SystemExit("font ttf missing; import vendor files first: "
+                         "python tools/fetch_vendor.py import --font <ttf>")
+
+    print("fonts: syncing glyph atlas via tools/gen_font.py")
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/gen_font.py")],
                        cwd=str(ROOT))
     if r.returncode != 0:
-        raise SystemExit("font generation failed; import vendor files first: "
-                         "python tools/fetch_vendor.py import --font <ttf>")
+        raise SystemExit("font generation failed")
 
 
 def ensure_maps() -> None:
@@ -86,9 +95,7 @@ def ensure_maps() -> None:
     if mapdir.exists() and any(mapdir.glob("*.wad")):
         return
     print("maps missing -> generating via tools/gen_maps.py")
-    import subprocess
-    import sys as _sys
-    r = subprocess.run([_sys.executable, "-I", str(ROOT / "tools/gen_maps.py")],
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/gen_maps.py")],
                        cwd=str(ROOT))
     if r.returncode != 0:
         raise SystemExit("map generation failed; import vendor files first: "
