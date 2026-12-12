@@ -55,3 +55,6 @@ desktop.ini
 
 # AI 怪物精灵表原始底稿（处理后的成品在 game/sprites）
 /art/monsters/ai/
+
+# AI 生图 1024² 原始底稿（成品在 game/textures、game/flats；可用对应生成器重出）
+/art/textures/*/raw_props/
