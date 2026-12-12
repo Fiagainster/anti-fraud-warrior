@@ -54,6 +54,33 @@ $sound fz/voice/weaver_death    sounds/voice/FZWEAVER_DEATH.wav
 $sound fz/voice/weaver_p1       sounds/voice/FZWEAVER_P1.wav
 $sound fz/voice/weaver_p2       sounds/voice/FZWEAVER_P2.wav
 $sound fz/voice/weaver_p3       sounds/voice/FZWEAVER_P3.wav
+$sound fz/voice/linker_sight    sounds/voice/FZLN_SIGHT.wav
+$sound fz/voice/linker_pain     sounds/voice/FZLN_PAIN.wav
+$sound fz/voice/linker_death    sounds/voice/FZLN_DEATH.wav
+$sound fz/voice/carder_sight    sounds/voice/FZCD_SIGHT.wav
+$sound fz/voice/carder_pain     sounds/voice/FZCD_PAIN.wav
+$sound fz/voice/carder_death    sounds/voice/FZCD_DEATH.wav
+$sound fz/voice/ledger_sight    sounds/voice/FZLG_SIGHT.wav
+$sound fz/voice/ledger_pain     sounds/voice/FZLG_PAIN.wav
+$sound fz/voice/ledger_death    sounds/voice/FZLG_DEATH.wav
+$sound fz/voice/unsealer_sight  sounds/voice/FZUZ_SIGHT.wav
+$sound fz/voice/unsealer_pain   sounds/voice/FZUZ_PAIN.wav
+$sound fz/voice/unsealer_death  sounds/voice/FZUZ_DEATH.wav
+
+// 新四怪的录音峰值普遍比旧六角色低 1–2 dB；统一抬 1.25 倍，
+// 避免“解封匠/卡农/账房开口了但听不清”。旧声线不动。
+$volume fz/voice/linker_sight   1.25
+$volume fz/voice/linker_pain    1.25
+$volume fz/voice/linker_death   1.25
+$volume fz/voice/carder_sight   1.25
+$volume fz/voice/carder_pain    1.25
+$volume fz/voice/carder_death   1.25
+$volume fz/voice/ledger_sight   1.25
+$volume fz/voice/ledger_pain    1.25
+$volume fz/voice/ledger_death   1.25
+$volume fz/voice/unsealer_sight 1.25
+$volume fz/voice/unsealer_pain  1.25
+$volume fz/voice/unsealer_death 1.25
 
 // 并发上限（$limit <名字> <路数> [<距离>]）。语音走各自的 CHAN_VOICE，
 // "一条通道只播一条"只保证单只怪不叠，挡不住一个房间十只怪同时开口——
@@ -81,6 +108,18 @@ $limit fz/voice/chairman_death  1
 $limit fz/voice/weaver_sight   1 1200
 $limit fz/voice/weaver_pain    1
 $limit fz/voice/weaver_death   1 1200
+$limit fz/voice/linker_sight   1 1200
+$limit fz/voice/linker_pain    1
+$limit fz/voice/linker_death   1 1200
+$limit fz/voice/carder_sight   1 1200
+$limit fz/voice/carder_pain    1
+$limit fz/voice/carder_death   1 1200
+$limit fz/voice/ledger_sight   1 1200
+$limit fz/voice/ledger_pain    1
+$limit fz/voice/ledger_death   1 1200
+$limit fz/voice/unsealer_sight 1 1200
+$limit fz/voice/unsealer_pain  1
+$limit fz/voice/unsealer_death 1 1200
 
 
 // Boss 用 ATTN_IDLE(2) 拉远衰减：在门外就能听见他在说话，知道里面是谁

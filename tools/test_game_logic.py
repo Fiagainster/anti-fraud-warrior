@@ -888,11 +888,11 @@ def test_voice(zs):
     print("\n== 敌人语音 ==")
     sounds, limits = sndinfo()
 
-    # 1) 18 条定义齐全，引用的文件真实存在且格式对
+    # 1) 36 条定义齐全，引用的文件真实存在且格式对
     voice = {k: v for k, v in sounds.items() if k.startswith("fz/voice/")}
-    check("SNDINFO 定义 24 条敌人语音（含织网人）", len(voice) == 24, "实测 %d" % len(voice))
+    check("SNDINFO 定义 36 条敌人语音（含织网人/新怪）", len(voice) == 36, "实测 %d" % len(voice))
     bad_missing = [k for k, v in voice.items() if not (GAME / v).is_file()]
-    check("24 条语音文件都在 game/ 下", not bad_missing, ",".join(bad_missing[:3]))
+    check("36 条语音文件都在 game/ 下", not bad_missing, ",".join(bad_missing[:3]))
 
     import wave
     bad_fmt = []
@@ -944,6 +944,33 @@ def test_voice(zs):
             check("%s 的 DeathSound 指向自己的语音" % cls,
                   dead == f"fz/voice/{ch}_death", repr(dead))
 
+    # 3b) 新增四个精英怪：不能继续借用父类（跑分/黑市/黄牛/假警察）的声音
+    new_roles = {
+        "FZLinker": ("linker", "", "linker_death"),
+        "FZCarder": ("carder", "carder_sight", ""),
+        "FZLedger": ("ledger", "", "ledger_death"),
+        "FZUnsealer": ("unsealer", "unsealer_sight", ""),
+    }
+    for cls, (logical, want_see, want_dead) in new_roles.items():
+        body = actor_default(zs, cls)
+        def val(rx, _b=body):
+            m = re.search(rx, _b)
+            return m.group(1) if m else None
+        see = val(r'SeeSound\s+"([^"]*)"')
+        dead = val(r'DeathSound\s+"([^"]*)"')
+        want_see = f"fz/voice/{want_see}" if want_see else ""
+        want_dead = f"fz/voice/{want_dead}" if want_dead else ""
+        check("%s 的 SeeSound 已切到新角色" % cls, see == want_see, repr(see))
+        check("%s 的 DeathSound 已切到新角色" % cls, dead == want_dead, repr(dead))
+        for slot in ("sight", "pain", "death"):
+            check("%s 的 %s 语音已登记 SNDINFO" % (cls, slot),
+                  f"fz/voice/{logical}_{slot}" in voice,
+                  "missing fz/voice/%s_%s" % (logical, slot))
+    check("低频怪（引流客/账房）不走 8 秒全局限频",
+          "FZVoiceCoolBase.SightAlways" in zs
+          and "FZVoiceCoolBase.DeathAlways" in zs,
+          "低频怪又被概率/全局限频压掉")
+
     # 4) 限频冷却：类必须在脚本里定义、在换章时清掉
     for tok in ("FZVoiceSightCool", "FZVoicePainCool", "FZVoiceDeathCool"):
         check("%s 已定义" % tok, bool(re.search(r"class\s+%s\s*:" % tok, zs)))
@@ -988,6 +1015,9 @@ def test_voice(zs):
         body = actor_default(zs, cls)
         for snd in re.findall(r'(?:See|Pain|Death)Sound\s+"(fz/voice/[^"]+)"', body):
             mounted.add(snd)
+    for logical in ("linker", "carder", "ledger", "unsealer"):
+        for slot in VOICE_SLOTS:
+            mounted.add(f"fz/voice/{logical}_{slot}")
     no_limit = sorted(m for m in mounted if m not in limits)
     check("挂载的语音都设了 $limit", not no_limit, ",".join(no_limit[:3]))
     too_loose = sorted(m for m in mounted
@@ -1177,7 +1207,14 @@ def test_r2_ui(zs: str) -> None:
     check("档案菜单有图鉴/成就/简报", "FZArchiveMenu" in menudef
           and "fz_gallery" in menudef and "fz_achievements" in menudef)
     check("图鉴四页签", all(t in gal for t in ("人物", "妖魔", "装备", "骗术")))
+    check("图鉴人物页 2 条（只保留主角/周队）",
+          re.search(r"case\s+0:\s*return\s+2\s*;", gal) is not None)
+    check("织网人妖魔立绘名无空格", "FZWVA0" in gal and "FZWV A0" not in gal)
     check("图鉴有解锁位掩码读取", "fz_gal_flags" in gal and "fz_gal_flags2" in gal)
+    check("成就/图鉴解锁立即保存配置",
+          "CVar.SaveConfig()" in ach and "CVar.SaveConfig()" in gal)
+    check("章节 Boss 死亡提前解锁结案成就",
+          "OnChapterBossDown" in ach and "FZAch.OnChapterBossDown" in gates)
     check("FZGlobal 接住图鉴/成就", "fz_gallery" in zs and "fz_achievements" in zs)
     # R3/R4 新增内容必须和图鉴同步：四只新怪 + 三张钥匙卡。
     check("图鉴妖魔页 11 条（含四只新怪 + 织网人）",
@@ -1393,6 +1430,18 @@ def test_r3_assets() -> None:
         check("生成脚本 %s" % tool, (ROOT / "tools" / tool).exists())
 
 
+def test_easy_mode(zs: str) -> None:
+    print("\n== 简单模式 ==")
+    check("简单模式只认 skill 0", "sk.GetInt() <= 0" in zs)
+    check("玩家伤害减半覆盖所有伤害来源",
+          "override int DamageMobj" in zs and "damage * 50 / 100" in zs)
+    check("普通怪血量在简单模式降到 70%",
+          "health * 70 / 100" in zs and "FZChairman" in zs)
+    check("答错伏击在简单模式只来 1 只",
+          "count = max(1, count - 1)" in zs)
+    check("简单模式缓慢回血", "mo.health < 150" in zs and "mo.health++" in zs)
+
+
 def test_combat_extras(chapters, zs):
     """2026-12-08: 召唤无人机 / 卡农收弹药 / 解封匠复活 / 会长签名招 / 640 竞技场。"""
     print("\n== 新战斗能力 ==")
@@ -1414,6 +1463,10 @@ def test_combat_extras(chapters, zs):
     check("会长三章签名招",
           "A_ChairmanAttack" in zs and "mChapter" in zs
           and "TeleportBoss" in zs)
+    weaver_default = actor_default(zs, "FZWeaver")
+    check("织网人第三阶段扑击有伤害",
+          "A_SkullAttack" in zs and "Damage 12" in weaver_default,
+          "A_SkullAttack 读 Damage，Weaver 没写就扑不出伤害")
     ch = next(c for c in chapters if c["name"] == "FZ04")
     m, w = chapter_map(ch)
     check("FZ04 终章竞技场扩到 640+",
@@ -1482,6 +1535,7 @@ def main() -> int:
     test_r1_ui(zs)
     test_r2_ui(zs)
     test_r3_assets()
+    test_easy_mode(zs)
     test_combat_extras(chapters, zs)
     test_chapter_progress(zs)
 

@@ -23,3 +23,6 @@ server int fz_progress;
 user int fz_pending_chapter;
 // 通关第四章后解锁结局/全案标记
 server int fz_cleared;
+// 周队无线电语音：现有 FZRADIO_*.wav 是 TTS 占位，默认关闭，只保留字幕/电流声。
+// 真人录音入库后把这里改成 1（或用控制台 `set fz_radio_voice 1`）即可恢复。
+server int fz_radio_voice;

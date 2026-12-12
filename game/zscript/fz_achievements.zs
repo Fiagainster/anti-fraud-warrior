@@ -109,6 +109,7 @@ class FZAch : Object play
 	{
 		if (id < 0 || id >= 32 || Has(id)) return;
 		SetFlag(id);
+		CVar.SaveConfig();
 		if (pl != null && pl.player != null)
 			pl.A_StartSound("fz/achievement", CHAN_AUTO, CHANF_UI, 0.7);
 		// 同一时刻可能连解好几个（章节结案 + 零阵亡 + 满警惕）。交给
@@ -243,6 +244,12 @@ class FZAch : Object play
 		}
 		if (ev.Deaths() == 0) Unlock(pl, 8);
 		if (pl != null && pl.health >= 200) Unlock(pl, 15);
+	}
+
+	// 章节 Boss 倒下就先记一次流程成就；出口结算再补零阵亡/满警惕。
+	static void OnChapterBossDown(Actor pl, int ch)
+	{
+		if (ch >= 1 && ch <= 4) Unlock(pl, ch - 1);
 	}
 
 	static void OnFinaleExit(Actor pl)

@@ -4,7 +4,7 @@
 // FZGalleryData 里（纯函数，改内容不改菜单）；解锁状态走 CVARINFO 的两个
 // 位掩码，和成就一样写进 fz-settings.cfg。
 //
-// 当前：人物 5、妖魔 11、装备 20、骗术 19。四只新怪、织网人、
+// 当前：人物 2、妖魔 11、装备 20、骗术 19。四只新怪、织网人、
 // 三张钥匙卡、APP、两种净网能量、反诈知识卡和 FZ04 六道护盾题都在
 // 本文件里；解锁按击杀/拾取/答题走。
 
@@ -28,7 +28,7 @@ class FZGalleryData
 	{
 		switch (tab)
 		{
-			case 0: return 5;
+			case 0: return 2;
 			case 1: return 11;
 			case 2: return 20;
 			case 3: return 19;
@@ -44,9 +44,6 @@ class FZGalleryData
 			{
 				case 0: return "反诈战士";
 				case 1: return "周队";
-				case 2: return "群主「闪电哥」";
-				case 3: return "黑市商人「暗影」";
-				case 4: return "影子会长";
 			}
 		}
 		else if (tab == 1)
@@ -108,9 +105,6 @@ class FZGalleryData
 			{
 				case 0: return "净网特勤队最年轻的见习探员。";
 				case 1: return "52 岁，刑警转反诈十二年，话少、准。";
-				case 2: return "刷单群主，用「垫付返利」养熟再宰。";
-				case 3: return "黑市商人，专做脱离平台的私下交易。";
-				case 4: return "三个主谋背后出钱的人，从不直接打电话。";
 			}
 		}
 		else if (tab == 1)
@@ -224,9 +218,6 @@ class FZGalleryData
 			{
 				case 0: return "FZINTRO2";
 				case 1: return "FZPORT";
-				case 2: return "FZCHA0";
-				case 3: return "FZCHA0";
-				case 4: return "FZCHA0";
 			}
 		}
 		else if (tab == 1)
@@ -243,7 +234,7 @@ class FZGalleryData
 				case 7: return "FZCDA0";
 				case 8: return "FZLGA0";
 				case 9: return "FZUZA0";
-				case 10: return "FZWV A0";
+				case 10: return "FZWVA0";
 			}
 		}
 		else if (tab == 2)
@@ -375,14 +366,30 @@ class FZGallery : Object play
 	{
 		if (bit < 0 || bit >= 32) return;
 		CVar c = Cv("fz_gal_flags");
-		if (c != null) c.SetInt(Flags() | (1 << bit));
+		if (c != null)
+		{
+			int next = Flags() | (1 << bit);
+			if (next != Flags())
+			{
+				c.SetInt(next);
+				CVar.SaveConfig();
+			}
+		}
 	}
 
 	static void SetFlag2(int bit)
 	{
 		if (bit < 0 || bit >= 32) return;
 		CVar c = Cv("fz_gal_flags2");
-		if (c != null) c.SetInt(Flags2() | (1 << bit));
+		if (c != null)
+		{
+			int next = Flags2() | (1 << bit);
+			if (next != Flags2())
+			{
+				c.SetInt(next);
+				CVar.SaveConfig();
+			}
+		}
 	}
 
 	static void CheckAll(Actor pl)
@@ -411,7 +418,6 @@ class FZGallery : Object play
 		if (idx < 0) return;
 		if (idx < 6) SetFlag(idx);
 		else SetFlag2(17 + idx - 6);
-		if (idx == 5) SetFlag2(4);
 		CheckAll(pl);
 	}
 
@@ -427,12 +433,6 @@ class FZGallery : Object play
 		if (idx < 0) return;
 		if (idx < 12) SetFlag2(5 + idx);
 		else SetFlag2(21 + idx - 12);
-	}
-
-	static void UnlockChar(int ch)
-	{
-		// ch 1..3 -> 闪电哥 / 暗影 / 影子会长
-		if (ch >= 1 && ch <= 3) SetFlag2(1 + ch);
 	}
 
 	// 每 35 tics 扫一次玩家背包，把当前持有的武器/道具点亮。

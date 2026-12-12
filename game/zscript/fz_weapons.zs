@@ -266,5 +266,15 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 		Player.WeaponSlot 4, "Chaingun", "FZChaingun";
 		Player.WeaponSlot 5, "PlasmaRifle", "FZPlasma";
 	}
+
+	// 最低难度（见习反诈员）的伤害减半。放在玩家身上而不是逐个改怪物，
+	// 近战、子弹、火球、Boss 技能和答错扣血都能覆盖；其他难度原样。
+	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod,
+		int flags, double angle)
+	{
+		if (damage > 1 && FZPlayEvents.IsEasy())
+			damage = max(1, damage * 50 / 100);
+		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
+	}
 }
 

@@ -58,13 +58,28 @@ ROLES = {
     "黑市": ("BRK", "broker", "FZBroker"),
     "假警察": ("COP", "cop", "FZFakeCop"),
     "影子会长": ("CHM", "chairman", "FZChairman"),
+    "引流客": ("LN", "linker", "FZLinker"),
+    "卡农": ("CD", "carder", "FZCarder"),
+    "账房": ("LG", "ledger", "FZLedger"),
+    "解封匠": ("UZ", "unsealer", "FZUnsealer"),
+    "织网人": ("WEAVER", "weaver", "FZWeaver"),
 }
 
 # 槽位关键词。顺序有意义：先匹配到哪个算哪个，三组之间不重叠。
 SLOTS = (
-    ("SIGHT", ("SIGHT", "发现")),
-    ("PAIN", ("PAIN", "受伤", "受击")),
-    ("DEATH", ("DEATH", "死亡", "击败")),
+    ("SIGHT", ("SIGHT", "发现", "看见", "配音1", "(1)")),
+    ("PAIN", ("PAIN", "受伤", "受击", "疼", "配音2", "(2)")),
+    ("DEATH", ("DEATH", "死亡", "击败", "散", "配音3", "(3)")),
+    ("P1", ("P1",)),
+    ("P2", ("P2",)),
+    ("P3", ("P3",)),
+)
+
+# 织网人这批文件是按台词命名的，文件名里没有槽位。
+SPECIAL_SLOTS = (
+    ("你查了三层", "SIGHT"),
+    ("还没破", "P2"),
+    ("网……破了", "P3"),
 )
 
 
@@ -230,6 +245,9 @@ def map_source(path: Path) -> tuple[str, str, str, str] | None:
         return None
     prefix, logical, cls = ROLES[role_dir]
     name = path.stem.upper()
+    for key, slot in SPECIAL_SLOTS:
+        if key in name:
+            return prefix, logical, slot, cls
     for slot, keys in SLOTS:
         if any(k in name for k in keys):
             return prefix, logical, slot, cls

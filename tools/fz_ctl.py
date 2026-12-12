@@ -299,9 +299,9 @@ def clean() -> None:
 def launch(bot: int = 1, stop: int = -1, combat: int = 0,
            timeout: int = 150, monsters: bool = True,
            extra: list[str] | None = None, mapname: str | None = None,
-           post: list[str] | None = None):
+           post: list[str] | None = None, skill: int = 1):
     args = game_args(preflight=False) + [
-        "-skill", "1",
+        "-skill", str(skill),
         "-shotdir", str(SHOTS),
         "+set", "enablescriptscreenshot", "1",
         "+set", "fz_bot", str(bot),
@@ -769,6 +769,16 @@ SCENARIOS = {
                                         ("tap", "esc"), ("wait", 1.5),
                                         ("tap", "w"), ("wait", 0.8), ("shot", "ws_w"),
                                         ("tap", "s"), ("wait", 0.8), ("shot", "ws_s")])),
+    "easycheck": (None, dict(bot=0, stop=0, timeout=20, monsters=False,
+                             mapname="FZ01", skill=1,
+                             post_steps=[("wait", 2.0),
+                                         ("tap", "enter"), ("wait", 0.4),
+                                         ("tap", "enter"), ("wait", 0.4),
+                                         ("tap", "enter"), ("wait", 0.4),
+                                         ("tap", "enter"), ("wait", 0.4),
+                                         ("tap", "enter"), ("wait", 0.8),
+                                         ("tap", "esc"), ("wait", 1.5),
+                                         ("shot", "easy_hud")])),
     "door": (None, dict(bot=1, stop=24, timeout=110, monsters=False,
                         want_routes=1, deadline=140,
                         extra=["+set", "fz_autoanswer", "1"])),

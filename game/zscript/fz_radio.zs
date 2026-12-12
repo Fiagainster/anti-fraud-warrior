@@ -352,8 +352,12 @@ class FZRadioHandler : EventHandler
 			if (!playeringame[i] || players[i].mo == null) continue;
 			players[i].mo.A_StartSound("fz/radio_static", CHAN_AUTO,
 				CHANF_UI | CHANF_NORUMBLE, 0.4);
-			players[i].mo.A_StartSound(FZRadioData.Voice(id), CHAN_VOICE,
-				CHANF_UI | CHANF_NORUMBLE);
+			CVar voice = CVar.FindCVar("fz_radio_voice");
+			if (voice != null && voice.GetInt() != 0)
+			{
+				players[i].mo.A_StartSound(FZRadioData.Voice(id), CHAN_VOICE,
+					CHANF_UI | CHANF_NORUMBLE);
+			}
 		}
 		CVar dbg = CVar.FindCVar("fz_bot");
 		if (dbg != null && dbg.GetInt() == 1)

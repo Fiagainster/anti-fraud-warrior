@@ -129,8 +129,16 @@ README = """反诈战士 · 四章完整演示 v1.0
 ----
 1. 先把整个 zip 完整解压到一个普通文件夹（例如 D:/fanzha-demo），
    不要在压缩包预览窗口里直接双击 run.bat。
-2. 双击 run.bat（窗口 1280x720）。标题画面按回车 → 开始。
+2. 双击 反诈战士启动器.exe（或 run.bat）直接进入游戏；标题画面按回车 → 开始。
+   右键启动器 →「发送到桌面快捷方式」即可创建桌面图标。
    临时测试：双击 run-free.bat 可解锁全部章节，方便直接选关。
+
+macOS
+------
+本包里的 uzdoom.exe / 反诈战士启动器.exe 是 Windows 程序，Mac 上不能直接运行。
+Mac 请先安装 macOS 版 UZDoom 5.0.3，再双击 run-mac.command（需要时先执行
+chmod +x run-mac.command）；脚本会调用已安装的 UZDoom，加载本包内容。
+详见 docs/Mac适配.md。当前包不包含 macOS 引擎，也未做 Apple 签名/公证。
 
 打不开？
 --------
@@ -164,6 +172,7 @@ W / S          抉择菜单里等价于 ↑ / ↓
 弹出抉择菜单（↑↓ 选择，回车确认）。
 - 选对：防骗盾 +10，并按顺序拿到蓝卡 / 黄卡 / 红卡（HUD 写「抉择 x/3」）
 - 选错：前两章警惕值 -15、后两章 -20，并会引来最多 2 只妖魔伏击
+  最低难度「见习反诈员」额外减伤 50%、普通怪血量 70%、伏击只来 1 只、缓慢回血
 蓝卡开东侧黄区，黄卡开南侧红区，红卡 + 3 件证据开审判门（Boss 房）。三个区域各有 1 件
 证据，用于章末评分与开门；证据只来自箱子。广场西侧蓝门后是隐藏区，
 多一道隐藏题和补给，可选。击败 Boss 拾取主谋证据，走进出口小间即结案。
@@ -188,7 +197,8 @@ W / S          抉择菜单里等价于 ↑ / ↓
   不再出现 Freedoom 的护甲 / 背包 / 蓝钥匙
 - 墙地贴图部分自研、部分沿用 Freedoom 同名素材
 - 音效为程序化合成；五首配乐为本次自制（标题 + 前三章 + 终章 Boss）
-- 敌人语音为 18 条中文真人录音；数量多的怪按概率与冷却开口，不是每只都喊
+- 敌人语音为 36 条中文真人录音（含新四怪/织网人）；数量多的怪按概率与冷却开口，不是每只都喊
+  周队 TTS 占位默认关闭，只保留字幕/电流声
 - 弹药 / 护甲 / 血包 / 拾取武器已换成自绘像素图；每章隐藏区新增
   「国家反诈中心 APP」（警惕值 +50），图鉴同步收录
 - 抉择菜单三项随机排序，仅键盘操作（鼠标点击待做）
@@ -212,7 +222,7 @@ PACKAGE_INDEX = """# 交付包文档索引
 |---|---|
 | [剧情.md](剧情.md) | 四章剧情、骗术与关卡机制（已按 v1.0 代码同步） |
 | [验收清单.md](验收清单.md) | 手动验收步骤与预期画面 |
-| [配音文档.md](配音文档.md) | 周队 98 条 + 新怪 15 条的录音执行清单 |
+| [配音文档.md](配音文档.md) | 周队 98 条待录 + 新怪 15 条已入库的录音清单 |
 
 游戏内操作：WASD 移动、鼠标转向、左键开火、E 使用、R 重播周队台词、
 H 打开帮助、ESC 短按开主菜单（F10 备用）。
@@ -268,8 +278,27 @@ def main() -> int:
     # WASD/mouse binds, windowed 1280x720, zh-Hans, nearest filtering
     shutil.copy2(ROOT / "config/uzdoom.cfg", PKG / "uzdoom.cfg")
 
+    # Optional Windows GUI launcher. Build it with tools/build_launcher.py;
+    # if it is absent the ASCII run.bat remains a complete fallback.
+    launcher = ROOT / "build" / "launcher" / "反诈战士启动器.exe"
+    if launcher.is_file():
+        shutil.copy2(launcher, PKG / "反诈战士启动器.exe")
+    else:
+        print("WARN launcher missing: run python tools/build_launcher.py")
+
     (PKG / "run.bat").write_text(RUN_BAT, encoding="ascii", newline="\r\n")
     (PKG / "run-free.bat").write_text(FREE_BAT, encoding="ascii", newline="\r\n")
+
+    mac_launcher = ROOT / "tools" / "run-mac.command"
+    if mac_launcher.is_file():
+        shutil.copy2(mac_launcher, PKG / "run-mac.command")
+        try:
+            (PKG / "run-mac.command").chmod(0o755)
+        except OSError:
+            pass
+    mac_doc = ROOT / "docs" / "Mac适配.md"
+    if mac_doc.is_file():
+        shutil.copy2(mac_doc, PKG / "docs" / "Mac适配.md")
     (PKG / "README.txt").write_text(README, encoding="utf-8-sig",
                                     newline="\r\n")
 

@@ -598,6 +598,14 @@ class FZChoiceMenu : Menu
 
 class FZPlayEvents : EventHandler
 {
+	bool mEasyStart;
+	// 最低难度（Skill 0，见习反诈员）。只影响这一档：伤害减半、普通怪
+	// 血量 70%、答错伏击只来 1 只、缓慢回血；其他四档保持原样。
+	static bool IsEasy()
+	{
+		CVar sk = CVar.FindCVar("skill");
+		return sk != null && sk.GetInt() <= 0;
+	}
 	// Internal line specials after ZDoomTranslated xlat:
 	//   33 (D1 red door) -> Door_LockedRaise (13)
 	//   lock arg = RCard(1) | CardIsSkull(128)
@@ -895,8 +903,27 @@ class FZPlayEvents : EventHandler
 		mo.TakeInventory("FZVoiceDeathCool", 1);
 	}
 
+	override void WorldThingSpawned(WorldEvent e)
+	{
+		if (e.Thing == null || !IsEasy()) return;
+		Actor a = e.Thing;
+		name cls = a.GetClassName();
+		if (cls == 'FZPlayer')
+		{
+			// 简单模式开局多给 50 点警惕值；MaxHealth 仍是 200，
+			// 但 Doom 的 health 可以暂时高于上限，受伤后再正常回落到 200。
+			a.health = max(a.health, 250);
+			return;
+		}
+		if (!a.bIsMonster || a.health <= 0) return;
+		// Boss 血量和阶段阈值绑定，不能直接砍；Boss 的难度靠伤害减半处理。
+		if (cls == 'FZChairman' || cls == 'FZWeaver' || cls == 'FZClone') return;
+		a.health = max(1, a.health * 70 / 100);
+	}
+
 	override void WorldLoaded(WorldEvent e)
 	{
+		mEasyStart = false;
 		// 选关菜单从标题页/游戏内都先 StartGameDirect 到 FZ01，再在这里
 		// 跳到目标章。标题页没有 Level，直接 SendNetworkEvent 是无效的。
 		CVar pend = CVar.FindCVar("fz_pending_chapter");
@@ -923,6 +950,7 @@ class FZPlayEvents : EventHandler
 			let mo = players[i].mo;
 			if (sameMap) ClearTransientState(mo);
 			else ClearChapterState(mo);
+			if (IsEasy()) mo.health = max(mo.health, 250);
 			CVar dbg = CVar.FindCVar("fz_bot");
 			if (dbg != null && dbg.GetInt() == 1)
 				Console.Printf("FZDBG: chapter reset %s ev=%d red=%d st1=%d st2=%d st3=%d",
@@ -1063,6 +1091,7 @@ class FZPlayEvents : EventHandler
 	{
 		name t = GateAmb(gid);
 		int count = GateAmbCount(gid);
+		if (IsEasy()) count = max(1, count - 1);
 		int baseang = random(0, 255);
 		for (int i = 0; i < count; i++)
 		{
@@ -1096,6 +1125,13 @@ class FZPlayEvents : EventHandler
 		// 主谋倒下即视为本章告破，立刻保存进度。出口只是走出去结算；
 		// 如果玩家在“打完 Boss → 走出口”之间崩溃/强退，下一章也应该解锁。
 		MarkChapterCleared(level.mapname);
+		// 章节 Boss 一倒就先记“结案”成就；出口结算还会补零阵亡/满警惕。
+		int achCh = 0;
+		if (level.mapname == "FZ01") achCh = 1;
+		else if (level.mapname == "FZ02") achCh = 2;
+		else if (level.mapname == "FZ03") achCh = 3;
+		else if (level.mapname == "FZ04") achCh = 4;
+		if (killer != null && achCh > 0) FZAch.OnChapterBossDown(killer, achCh);
 		// FZ04 uses the same FZChairman class under the 织网人 name; unlock
 		// its separate gallery entry when the finale boss dies.
 		if (level.mapname == "FZ04")
@@ -1244,7 +1280,6 @@ class FZPlayEvents : EventHandler
 		if (ch > 0)
 		{
 			FZAch.OnChapterExit(mo, ch);
-			FZGallery.UnlockChar(ch);
 			FZRadioHandler.SayGlobal(1421, 0);
 		}
 	}
@@ -1318,6 +1353,20 @@ class FZPlayEvents : EventHandler
 	override void WorldTick()
 	{
 		TickAchQueue();
+		if (IsEasy() && !mEasyStart)
+		{
+			for (int i = 0; i < MAXPLAYERS; i++)
+			{
+				if (!playeringame[i] || players[i].mo == null) continue;
+				PlayerPawn pp = PlayerPawn(players[i].mo);
+				if (pp != null)
+				{
+					pp.MaxHealth = 300;
+					pp.health = max(pp.health, 250);
+				}
+				mEasyStart = true;
+			}
+		}
 		// 背包扫描不用每 tic 做；一秒一次足够把持有的武器/道具点亮。
 		mScanTicks++;
 		if (mScanTicks % 10 == 0) UpdateBossBar();
@@ -1325,6 +1374,15 @@ class FZPlayEvents : EventHandler
 		for (int i = 0; i < MAXPLAYERS; i++)
 			if (playeringame[i] && players[i].mo != null)
 				FZGallery.Scan(players[i].mo);
+		if (IsEasy())
+		{
+			for (int i = 0; i < MAXPLAYERS; i++)
+			{
+				if (!playeringame[i] || players[i].mo == null) continue;
+				Actor mo = players[i].mo;
+				if (mo.health > 0 && mo.health < 150) mo.health++;
+			}
+		}
 	}
 
 	override void PlayerDied(PlayerEvent e)

@@ -431,7 +431,8 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	Default
 	{
 		Health 800;
-		Scale 1.7;
+		// 新 FZCH 母版是 96x120，不再靠 1.7 倍放大。
+		Scale 1.0;
 		Obituary "%o 在影子会长的判决书上签了字。";
 		// Boss 三个槽位全挂：全场只有一只，不会叠音，也值一句完整的话
 		SeeSound "fz/voice/chairman_sight";
@@ -684,6 +685,9 @@ class FZWeaver : FZChairman
 		Mass 900;
 		Scale 1.0;
 		PainChance 12;
+		// 第三阶段用 A_SkullAttack（Lost Soul 式扑击）。这个 action 读的是
+		// actor 的 Damage 属性；Weaver 之前没写，默认 0，所以会扑但撞不出伤害。
+		Damage 12;
 		Speed 1;
 		Obituary "%o 被织网人收进了最后一张网。";
 		SeeSound "fz/voice/weaver_sight";
@@ -852,11 +856,11 @@ class FZLinker : ChaingunGuy
 		Obituary "%o 被引流客的链接埋了。";
 		SeeSound "";
 		PainSound "";
-		DeathSound "fz/voice/runner_death";
+		DeathSound "fz/voice/linker_death";
 	}
 
-	action void A_SightVoice() { FZVoiceCoolBase.Sight(self, "fz/voice/runner_sight", 100); }
-	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/runner_death"); }
+	action void A_SightVoice() { FZVoiceCoolBase.SightAlways(self, "fz/voice/linker_sight"); }
+	action void A_DeathVoice() { FZVoiceCoolBase.DeathAlways(self, "fz/voice/linker_death"); }
 
 	States
 	{
@@ -960,7 +964,12 @@ class FZCarder : FZBroker
 		Alpha 0.55;
 		RenderStyle "Translucent";
 		Obituary "%o 被卡农收走了最后一张卡。";
+		SeeSound "fz/voice/carder_sight";
+		PainSound "";
+		DeathSound "";
 	}
+	action void A_PainVoice() { FZVoiceCoolBase.Pain(self, "fz/voice/carder_pain", 150); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/carder_death"); }
 	// “收卡”只收弹药，不碰钥匙：偷走蓝/黄/红卡会直接卡关，不能做。
 	action void A_CarderStrike()
 	{
@@ -1030,7 +1039,12 @@ class FZLedger : FZScalper
 		Health 60;
 		Scale 0.95;
 		Obituary "%o 的流水被账房记到了最后一页。";
+		SeeSound "";
+		PainSound "";
+		DeathSound "fz/voice/ledger_death";
 	}
+	action void A_SightVoice() { FZVoiceCoolBase.SightAlways(self, "fz/voice/ledger_sight"); }
+	action void A_DeathVoice() { FZVoiceCoolBase.DeathAlways(self, "fz/voice/ledger_death"); }
 	action void A_FireSeeker() { FZMonsterUtil.LaunchSeeker(self, "FZLedgerShot"); }
 
 	States
@@ -1170,7 +1184,12 @@ class FZUnsealer : FZFakeCop
 		Health 180;
 		Scale 1.15;
 		Obituary "%o 被解封匠从名单里划掉了。";
+		SeeSound "fz/voice/unsealer_sight";
+		PainSound "";
+		DeathSound "";
 	}
+	action void A_PainVoice() { FZVoiceCoolBase.Pain(self, "fz/voice/unsealer_pain", 150); }
+	action void A_DeathVoice() { FZVoiceCoolBase.Death(self, "fz/voice/unsealer_death"); }
 	States
 	{
 	Spawn:

@@ -119,6 +119,20 @@ class FZVoiceCoolBase : Inventory abstract
 		mo.A_StartSound(snd, CHAN_VOICE);
 	}
 
+	// 低出现频率的怪（引流客/账房）不能用高频怪的 8 秒全局限频：
+	// 它可能整章只出现一两次，再叠 39% 概率就几乎听不到。这里只保留
+	// SNDINFO 的 $limit 1 防同句叠音，不参与概率与玩家冷却。
+	static void SightAlways(Actor mo, sound snd)
+	{
+		if (mo == null) return;
+		mo.A_StartSound(snd, CHAN_VOICE);
+	}
+
+	static void DeathAlways(Actor mo, sound snd)
+	{
+		if (mo != null) mo.A_StartSound(snd, CHAN_VOICE);
+	}
+
 	static void Pain(Actor mo, sound snd, int chance)
 	{
 		if (mo == null || mo.target == null || mo.target.player == null) return;
