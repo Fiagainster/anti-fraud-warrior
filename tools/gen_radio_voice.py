@@ -40,10 +40,19 @@ def lines() -> list[tuple[int, str]]:
     return out
 
 
-def synth(rows: list[tuple[int, str]]) -> None:
+def synth(rows: list[tuple[int, str]], force: bool = False) -> None:
     import win32com.client
 
     OUT.mkdir(parents=True, exist_ok=True)
+    # 真人录音和 TTS 占位用同一个文件名。这里默认**不覆盖已存在的文件**，
+    # 否则录完再跑一次这个脚本，98 条真人录音会被机器声覆盖掉，而且没有提示。
+    todo = [(lid, text) for lid, text in rows
+            if force or not (OUT / f"FZRADIO_{lid}.wav").exists()]
+    kept = len(rows) - len(todo)
+    if kept:
+        print(f"{kept} 条已存在，保留（真人录音不会被覆盖）；要重出用 --force")
+    if not todo:
+        return
     voice = win32com.client.Dispatch("SAPI.SpVoice")
     chosen = None
     for v in voice.GetVoices():
@@ -56,14 +65,14 @@ def synth(rows: list[tuple[int, str]]) -> None:
     voice.Rate = 2
     voice.Volume = 100
     stream = win32com.client.Dispatch("SAPI.SpFileStream")
-    for i, (lid, text) in enumerate(rows, 1):
+    for i, (lid, text) in enumerate(todo, 1):
         path = OUT / f"FZRADIO_{lid}.wav"
         stream.Open(str(path), 3)  # SSFMCreateForWrite
         voice.AudioOutputStream = stream
         voice.Speak(text)
         stream.Close()
         downsample(path)
-        print(f"[{i:02d}/{len(rows)}] {lid} {path.stat().st_size/1024:.0f} KB")
+        print(f"[{i:02d}/{len(todo)}] {lid} {path.stat().st_size/1024:.0f} KB")
         time.sleep(0.05)
 
 
@@ -111,11 +120,13 @@ def rewrite_sndinfo(rows: list[tuple[int, str]]) -> None:
 
 
 def main() -> int:
+    import sys
     rows = lines()
     if not rows:
         raise SystemExit("no FZRadioData lines parsed")
+    force = "--force" in sys.argv[1:]
     print(f"radio lines: {len(rows)}")
-    synth(rows)
+    synth(rows, force=force)
     rewrite_sndinfo(rows)
     print("SNDINFO radio block updated")
     return 0

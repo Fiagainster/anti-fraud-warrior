@@ -254,16 +254,107 @@ def map_source(path: Path) -> tuple[str, str, str, str] | None:
     return None
 
 
+def radio_ids() -> list[int]:
+    """The 周队 line ids actually used by the game (FZRadioData.Text)."""
+    src = ROOT / "game" / "zscript" / "fz_radio.zs"
+    text = src.read_text(encoding="utf-8")
+    start = text.index("static String Text(int id)")
+    body = text[start:]
+    return [int(m) for m in re.findall(r'case\s+(\d+)\s*:\s*return\s*"[^"]+"\s*;', body)]
+
+
+def import_radio(src: Path, dry_run: bool) -> int:
+    """周队无线电：`FZRADIO_<id>.wav` → game/sounds/radio/，同一套后期。
+
+    文件名里的 <id> 必须和 fz_radio.zs 里的 case 编号一致（录音清单会直接
+    列出来）；处理链和敌人语音完全一样，只是输出目录和命名规则不同。
+    """
+    known = set(radio_ids())
+    radio_out = ROOT / "game" / "sounds" / "radio"
+    hits: dict[int, Path] = {}
+    skipped = []
+    for p in sorted(src.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in (".wav", ".m4a", ".mp3", ".flac", ".ogg"):
+            continue
+        m = re.search(r"FZRADIO_?(\d{3,4})", p.stem.upper())
+        if not m:
+            skipped.append(p)
+            continue
+        rid = int(m.group(1))
+        if rid not in known:
+            skipped.append(p)
+            continue
+        if rid in hits:
+            raise SystemExit(f"同一个 id 有两份录音：{hits[rid].name} / {p.name}")
+        hits[rid] = p
+    if not hits:
+        raise SystemExit("没匹配到 FZRADIO_<id>.wav，检查文件名（清单里给了建议名）")
+
+    rows = []
+    with tempfile.TemporaryDirectory() as td:
+        for rid, original in sorted(hits.items()):
+            out = radio_out / f"FZRADIO_{rid}.wav"
+            stage1 = Path(td) / f"r{rid}_mono.wav"
+            stage2 = Path(td) / f"r{rid}_trim.wav"
+            ffmpeg("-i", str(original), "-ac", "1", "-ar", str(SR),
+                   "-c:a", "pcm_s16le", str(stage1))
+            x, sr = read_wav(stage1)
+            raw_dur = len(x) / sr
+            x, _, _ = trim_edges(x, sr)
+            x, gaps = squeeze_gaps(x, sr)
+            x = highpass(x, sr)
+            x = fade_io(x, sr)
+            write_wav(stage2, x, sr)
+            if dry_run:
+                fin_i, fin_tp = float("nan"), float("nan")
+            else:
+                radio_out.mkdir(parents=True, exist_ok=True)
+                fin_i, fin_tp = normalize(stage2, out)
+            rows.append((rid, raw_dur, len(x) / sr, gaps, fin_i, fin_tp, out))
+
+    if not dry_run:
+        for rid, original in sorted(hits.items()):
+            dst = BACKUP_DIR / "radio" / original.name
+            if dst.exists() and dst.stat().st_size == original.stat().st_size:
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(original, dst)
+
+    print(f"{'id':<7}{'原始':>7}{'处理后':>8}{'压停顿':>7}{'LUFS':>7}{'dBTP':>7}")
+    for rid, raw, new_s, gaps, lufs, tp, _ in rows:
+        li = "-" if lufs != lufs else f"{lufs:.1f}"
+        ti = "-" if tp != tp else f"{tp:.1f}"
+        print(f"{rid:<7}{raw:>6.2f}s{new_s:>7.2f}s{gaps:>6}处{li:>7}{ti:>7}")
+    missing = sorted(known - set(hits))
+    print(f"\n共 {len(rows)} 条；目标 {TARGET_I} LUFS / 峰值 ≤ {TARGET_TP} dBFS。")
+    if missing:
+        print(f"还缺 {len(missing)} 条：{','.join(map(str, missing))}")
+    if skipped:
+        print(f"未匹配（跳过）{len(skipped)} 个：" + "、".join(p.name for p in skipped[:6]))
+    if dry_run:
+        print("--dry-run：未写任何文件。")
+    else:
+        print(f"输出：{radio_out.relative_to(ROOT)}    备份：{(BACKUP_DIR / 'radio').relative_to(ROOT)}")
+        print("下一步：python tools/gen_radio_voice.py（只补缺的，不会覆盖真人录音）")
+        print("       然后把 game/cvarinfo/CVARINFO 的 fz_radio_voice 默认值改成 1")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", default=str(DEFAULT_SRC))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--radio", action="store_true",
+                    help="周队无线电：按 FZRADIO_<id>.wav 命名导入 game/sounds/radio/")
     args = ap.parse_args(argv)
 
     src = Path(args.src)
     if not src.is_dir():
         raise SystemExit(f"源目录不存在：{src}")
+
+    if args.radio:
+        return import_radio(src, args.dry_run)
 
     found: dict[tuple[str, str], Path] = {}
     skipped = []
