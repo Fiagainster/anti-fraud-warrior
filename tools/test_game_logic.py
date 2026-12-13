@@ -1200,6 +1200,21 @@ def test_r1_ui(zs: str) -> None:
               ("反诈大师", "反诈精英", "反诈中坚", "反诈学员", "反诈小白")))
 
 
+def test_dist_freshness() -> None:
+    """交付包不能比源码旧 —— 这个坑 2026-11 和 2026-12 各踩过一次。"""
+    print("\n== 交付包新鲜度 ==")
+    build_pk3 = ROOT / "build" / "fanzha-demo.pk3"
+    dist_pk3 = sorted((ROOT / "dist").glob("fanzha-demo-v*/fanzha-demo.pk3"))
+    if not dist_pk3 or not build_pk3.exists():
+        print("  (没有 dist 包或没构建过，跳过)")
+        return
+    newest = max(dist_pk3, key=lambda p: p.stat().st_mtime)
+    check("交付包不比 build 旧（改完必须跑 make_dist.py）",
+          newest.stat().st_mtime >= build_pk3.stat().st_mtime,
+          "%s 比 %s 旧：跑 python tools\\make_dist.py"
+          % (newest.parent.parent.name, "build/fanzha-demo.pk3"))
+
+
 def test_r2_ui(zs: str) -> None:
     """R2：无线电、成就、档案图鉴的接线与数据完整性。"""
     print("\n== R2 界面：无线电 / 成就 / 图鉴 ==")
@@ -1669,6 +1684,7 @@ def main() -> int:
     test_voice(zs)
     test_r1_ui(zs)
     test_r2_ui(zs)
+    test_dist_freshness()
     test_r3_assets()
     test_easy_mode(zs)
     test_combat_extras(chapters, zs)

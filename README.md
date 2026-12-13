@@ -97,7 +97,7 @@
 ## 下载与运行
 
 ```
-dist/fanzha-demo-v1.1.zip     ← 解压即玩，约 120 MB（自带引擎 + IWAD + 全部内容）
+dist/fanzha-demo-v1.2.zip     ← 解压即玩，约 120 MB（自带引擎 + IWAD + 全部内容）
   反诈战士启动器.exe          ← 双击直接开始
   run.bat                     ← 命令行/备用启动
   README.txt                  ← 玩家说明（操作/流程/许可）
