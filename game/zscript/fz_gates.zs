@@ -965,6 +965,12 @@ class FZPlayEvents : EventHandler
 		if (e.Name == 'FZGateChoice') GateChoice(e.Player, e.Args[0], e.Args[1]);
 		else if (e.Name == 'FZStartChapter') StartChapter(e.Player, e.Args[0]);
 		else if (e.Name == 'FZIntroDone') IntroDone(e.Player);
+		// 开场说明真的关掉了：这时候才允许周队播本章引导（否则和说明抢屏）
+		else if (e.Name == 'FZIntroClosed')
+		{
+			let h = FZRadioHandler(EventHandler.Find('FZRadioHandler'));
+			if (h != null) h.OnIntroClosed();
+		}
 	}
 
 	private void IntroDone(int pnum)

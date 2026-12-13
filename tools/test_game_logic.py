@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -1189,6 +1190,37 @@ def test_r2_ui(zs: str) -> None:
     body = radio[radio.index("static String Text(int id)"):]
     lines = re.findall(r'case\s+(\d+)\s*:\s*return\s*"([^"]+)"\s*;', body)
     check("无线电至少 40 条台词", len(lines) >= 40, "实测 %d" % len(lines))
+
+    # 字幕时长必须兜住真实音频，否则下一句会把还在响的那句顶掉（"话说一半断了"）。
+    # 时长表由 tools/gen_radio_dur.py 从 WAV 生成，build.py 每次刷新。
+    dur_zs = ZSCRIPT / "fz_radio_dur.zs"
+    check("zscript.txt 包含生成的 fz_radio_dur.zs",
+          "fz_radio_dur.zs" in read(GAME / "zscript.txt"))
+    table: dict[int, int] = {}
+    if dur_zs.exists():
+        table = {int(a): int(b) for a, b in
+                 re.findall(r"case\s+(\d+):\s*return\s+(\d+);", read(dur_zs))}
+    no_dur = [rid for rid, _ in lines if int(rid) not in table]
+    check("每条无线电都有真实时长（缺了字幕会提前结束）",
+          bool(table) and not no_dur, "缺 %s" % no_dur[:8])
+    r = subprocess.run([sys.executable, "-I",
+                        str(ROOT / "tools" / "gen_radio_dur.py"), "--check"],
+                       capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    check("无线电时长表与 WAV 一致（build.py 会自动刷新）",
+          r.returncode == 0, (r.stdout or r.stderr).strip()[:120])
+    check("LineTics 会取音频时长与字数估算的较大者",
+          "FZRadioDur.Tics(id)" in radio and "max(real + 12, est)" in radio)
+
+    # 开场说明（4 页）和本章引导抢屏的问题：WorldLoaded 不许直接 Say，
+    # 必须等 FZIntroMenu 关掉（FZIntroClosed）再播。
+    check("本章引导不在 WorldLoaded 直接播（否则压住开场说明）",
+          "mIntroPending = 1" in radio and "PlayChapterIntro()" in radio
+          and "Say(1001, 0)" not in radio)
+    check("开场说明关闭时发 FZIntroClosed",
+          "FZIntroClosed" in ui and "FZIntroClosed" in gates)
+    check("FZIntroClosed 会触发挂起的本周引导",
+          "OnIntroClosed" in gates and "OnIntroClosed" in radio)
     missing_wav = []
     missing_snd = []
     no_limit = []

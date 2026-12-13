@@ -36,13 +36,18 @@ SR = 44100
 
 
 def ids_in_order() -> list[int]:
-    """The ids in the same order as FZRadioData.Text's switch (== the checklist)."""
+    """The ids **in checklist order** — i.e. ascending, NOT file order.
+
+    这里踩过一次：fz_radio.zs 的 switch 不是升序（13xx / 11xx / 12xx 是后加的，
+    摊在文件末尾），而录音清单是按 id 排序给人看的。按文件顺序对号入座，从
+    1307 那一批开始整体错位，切出来的东西"完全乱掉"。所以两边统一用 sorted()，
+    与 tools/gen_voice_list.py 生成的清单严格一致。
+    """
     src = RADIO_ZS.read_text(encoding="utf-8")
     body = src[src.index("static String Text(int id)"):]
-    out = []
-    for m in re.finditer(r'case\s+(\d+)\s*:\s*return\s*"[^"]+"\s*;', body):
-        out.append(int(m.group(1)))
-    return out
+    ids = [int(m.group(1)) for m in
+           re.finditer(r'case\s+(\d+)\s*:\s*return\s*"[^"]+"\s*;', body)]
+    return sorted(ids)
 
 
 def decode(path: Path, dst: Path) -> None:

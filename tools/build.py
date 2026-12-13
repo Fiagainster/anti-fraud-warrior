@@ -102,10 +102,25 @@ def ensure_maps() -> None:
                          "python tools/fetch_vendor.py import ...")
 
 
+def ensure_radio_durations() -> None:
+    """Bake the radio WAV durations into ZScript before packing.
+
+    The subtitle timer must outlive the audio, otherwise the next line starts and
+    CHAN_VOICE cuts the previous one mid-sentence ("话说一半断了"). The table is
+    derived from game/sounds/radio, so it has to be refreshed on every build.
+    """
+    print("radio: refreshing duration table via tools/gen_radio_dur.py")
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/gen_radio_dur.py")],
+                       cwd=str(ROOT))
+    if r.returncode != 0:
+        raise SystemExit("radio duration table failed")
+
+
 def main() -> None:
     ensure_fonts()
     ensure_maps()
     ensure_sprite_anchors()
+    ensure_radio_durations()
     required = [
         GAME / "mapinfo" / "MAPINFO",
         GAME / "zscript.txt",

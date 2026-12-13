@@ -126,12 +126,19 @@ class FZRadioData
 		return "";
 	}
 
-	// 用文字长度估一个显示时长；TTS 短句一般也在此区间内。
+	// 字幕显示时长。必须**兜住真实音频**：原来只按字数估（3s + 4 tics/字，封顶 8s），
+	// 而周队真人录音中位 6.4 秒、最长 9.2 秒，计时一到就播下一句，CHAN_VOICE 把还
+	// 在响的那句顶掉——玩家听到的就是"话说一半断了"。所以取
+	// max(字数估算, 音频真实时长 + 0.35s 余量)，时长表由 tools/gen_radio_dur.py
+	// 从 game/sounds/radio 的 WAV 生成，build.py 每次打包都会刷新。
 	static int LineTics(int id)
 	{
 		String t = Text(id);
 		int n = t.Length() / 3; // UTF-8 中文约 3 字节/字
-		return clamp(3 * TICRATE + n * 4, 120, 8 * TICRATE);
+		int est = clamp(3 * TICRATE + n * 4, 120, 8 * TICRATE);
+		int real = FZRadioDur.Tics(id);
+		if (real > 0) return max(real + 12, est);
+		return est;
 	}
 
 	static sound Voice(int id)
@@ -230,6 +237,7 @@ class FZRadioHandler : EventHandler
 	int mPend;
 	int mPendPri;
 	int mLowCool;
+	int mIntroPending;   // 开场说明还开着：本章引导先挂起（见 OnIntroClosed）
 
 	// ---- 对外（HUD / 触发器）------------------------------------------
 	clearscope int Current() { return mCur; }
@@ -249,6 +257,37 @@ class FZRadioHandler : EventHandler
 	}
 
 	// ---- 生命周期 ------------------------------------------------------
+	// 每章进图时的两句引导。**不能**在 WorldLoaded 里直接播：第一章进关会先弹
+	// 4 页开场说明（FZIntroMenu），说明还没翻完，周队已经在底下说话了——玩家
+	// 一边读说明一边被配音打断。所以这里只登记"等说明关掉再播"，
+	// 由 FZIntroMenu.Commit() 发的 FZIntroClosed 事件来触发。
+	static void PlayChapterIntro()
+	{
+		if (level.mapname == "FZ01")
+		{
+			SayGlobal(1001, 0);
+			SayGlobal(1002, 0);
+		}
+		else if (level.mapname == "FZ02")
+		{
+			SayGlobal(1011, 0);
+			SayGlobal(1012, 0);
+		}
+		else if (level.mapname == "FZ03")
+		{
+			SayGlobal(1021, 0);
+			SayGlobal(1022, 0);
+		}
+	}
+
+	// 说明关掉了（或本来就不用弹）：把挂起的两句放出来。
+	void OnIntroClosed()
+	{
+		if (mIntroPending == 0) return;
+		mIntroPending = 0;
+		PlayChapterIntro();
+	}
+
 	override void WorldLoaded(WorldEvent e)
 	{
 		mCur = 0;
@@ -258,23 +297,15 @@ class FZRadioHandler : EventHandler
 		mPend = 0;
 		mPendPri = 0;
 		mLowCool = 0;
+		mIntroPending = 0;
 		if (e.IsSaveGame) return;
 
-		if (level.mapname == "FZ01")
-		{
-			Say(1001, 0);
-			Say(1002, 0);
-		}
-		else if (level.mapname == "FZ02")
-		{
-			Say(1011, 0);
-			Say(1012, 0);
-		}
-		else if (level.mapname == "FZ03")
-		{
-			Say(1021, 0);
-			Say(1022, 0);
-		}
+		let pl = players[consoleplayer].mo;
+		// 看过说明了（选关/重进/重开）：直接播；否则等说明关掉。
+		if (pl != null && pl.CountInv("FZIntroSeen") > 0)
+			PlayChapterIntro();
+		else
+			mIntroPending = 1;
 	}
 
 	override void WorldTick()

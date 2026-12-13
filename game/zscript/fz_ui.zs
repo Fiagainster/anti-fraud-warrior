@@ -229,7 +229,14 @@ class FZIntroMenu : Menu
 
 	private void Commit()
 	{
-		if (!mArchive) EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
+		// FZIntroDone 在 Open() 里就已经发过（防止 CheckIntro 反复弹），
+		// 这里发的是"说明真的关掉了"——周队的开场两句由它来触发，
+		// 否则配音会和说明抢屏（见 fz_radio.zs PlayChapterIntro 的注释）。
+		if (!mArchive)
+		{
+			EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
+			EventHandler.SendNetworkEvent('FZIntroClosed', 0, 0);
+		}
 		MenuSound("menu/choose");
 		Close();
 	}
