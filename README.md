@@ -29,11 +29,11 @@ Mac 不能直接运行 Windows 的 `uzdoom.exe` / 启动器；需要 macOS 版 U
 都没生效"。为了避免再犯，版本号写进了窗口标题（`game/gameinfo/GAMEINFO` 的
 `STARTUPTITLE`）：**标题栏显示 v1.0 才是新构建**，看不到版本号就是旧包。
 
-**周队配音**：98 条逐条清单见 [docs/周队录音清单.md](docs/周队录音清单.md)；录完跑 `python tools\import_voice.py --radio --src <目录>`，再把 `fz_radio_voice` 默认值改 1 即可。
+**周队配音已完成**：98 条真人录音已入库（`game/sounds/radio/`，2026-12-13），`fz_radio_voice` 默认 **1**。逐条清单在 [docs/周队录音清单.md](docs/周队录音清单.md)；重录跑 `python tools\split_radio_take.py` → `import_voice.py --radio`。
 
 **人工待办**（配音、试玩、反诈口径审校、素材授权）集中在
 **[docs/人工待办.md](docs/人工待办.md)**；新增角色 15 条敌人语音已入库，
-周队 98 条仍待录；现有周队 TTS 占位默认关闭（`fz_radio_voice=0`），只保留字幕和电流声。
+周队 98 条真人录音已入库并默认开启（`fz_radio_voice=1`）；回退成字幕+电流声用 `set fz_radio_voice 0`。
 录音说明见 **[docs/配音文档.md](docs/配音文档.md)**。
 
 ## 团队协作（开发入口）
