@@ -978,7 +978,7 @@ class FZPlayEvents : EventHandler
 		if (pnum < 0 || pnum >= MAXPLAYERS) return;
 		let pl = players[pnum].mo;
 		if (pl == null) return;
-		pl.GiveInventory("FZIntroSeen", 1);
+		pl.GiveInventory(FZIntroMenu.TokenFor(level.mapname), 1);
 		FZAch.OnIntroDone(pl);
 	}
 

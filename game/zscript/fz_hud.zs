@@ -122,8 +122,9 @@ class FZStatusBar : BaseStatusBar
 	{
 		let mo = CPlayer == null ? null : CPlayer.mo;
 		if (mo == null) return;
-		if (level.mapname != "FZ01") return;
-		if (mo.CountInv("FZIntroSeen") > 0) return;
+		// 每一章都有自己的开场引导（第一章讲背景+操作，后三章只讲故事与衔接），
+		// 看过记在各自的令牌上，所以换章会重新弹。
+		if (FZIntroMenu.SeenFor(mo, level.mapname)) return;
 		if (mo.CountInv("FZGateLock") > 0) return; // 终端抉择优先
 		if (Menu.GetCurrentMenu() != null) return;
 		CVar dbg = CVar.FindCVar("fz_bot");
@@ -132,7 +133,7 @@ class FZStatusBar : BaseStatusBar
 			EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
 			return;
 		}
-		FZIntroMenu.Open(false);
+		FZIntroMenu.Open(FZIntroMenu.ChapterFor(level.mapname), false);
 	}
 
 	// -- gate menu opener (ui side) ----------------------------------------

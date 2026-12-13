@@ -301,8 +301,8 @@ class FZRadioHandler : EventHandler
 		if (e.IsSaveGame) return;
 
 		let pl = players[consoleplayer].mo;
-		// 看过说明了（选关/重进/重开）：直接播；否则等说明关掉。
-		if (pl != null && pl.CountInv("FZIntroSeen") > 0)
+		// 本章说明看过了（选关/重进/重开）：直接播；否则等说明关掉。
+		if (FZIntroMenu.SeenFor(pl, level.mapname))
 			PlayChapterIntro();
 		else
 			mIntroPending = 1;

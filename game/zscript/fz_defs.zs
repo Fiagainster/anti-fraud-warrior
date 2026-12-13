@@ -48,6 +48,12 @@ class FZIntroSeen : Inventory
 {
 	Default { Inventory.MaxAmount 1; }
 }
+// 第二/三/四章的开场引导各记一份（看完由 FZPlayEvents 按当前章节发放）。
+// 用独立类而不是一个计数器，是为了和 ClearChapterState 的那批令牌区分开：
+// 这几个不随换章清零，读档也不影响。
+class FZIntroSeen2 : FZIntroSeen {}
+class FZIntroSeen3 : FZIntroSeen {}
+class FZIntroSeen4 : FZIntroSeen {}
 
 // Held while a choice menu is open; the HUD (ui scope) watches for it and
 // pushes FZChoiceMenu. Outcomes take it away again and hand out FZGateCool

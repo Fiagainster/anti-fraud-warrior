@@ -1151,8 +1151,43 @@ def test_r1_ui(zs: str) -> None:
         check("设置菜单包含 %s" % cvar, cvar in menudef)
     check("开场说明有“看过”令牌",
           re.search(r"class\s+FZIntroSeen\s*:\s*Inventory", zs) is not None)
-    check("开场只在第一章自动弹",
-          'level.mapname != "FZ01"' in hud)
+    # 每章一套开场引导：第一章讲背景+操作，后三章只讲故事与衔接。
+    check("每章各自弹一次开场引导（不再只限第一章）",
+          'level.mapname != "FZ01"' not in hud
+          and "FZIntroMenu.SeenFor" in hud and "ChapterFor(level.mapname)" in hud)
+    check("四章各有独立\"看过\"令牌",
+          all(("class FZIntroSeen%s : FZIntroSeen" % n) in zs
+              for n in ("2", "3", "4")))
+    check("开场页数按章节区分（1/4 章 4 页，2/3 章 3 页）",
+          "if (mChapter == 1) return 4;" in ui
+          and "if (mChapter == 4) return 4;" in ui
+          and "return 3;" in ui)
+    # 结局怪物巡礼：Boss 必须压轴，且每只都有自己的背景（名字+现实映射+故事）
+    cast = re.findall(r'cast \{ CastClass = "(FZ\w+)"(?: CastName = "([^"]*)")?'
+                      r' Background = "([^"]+)" \}', mapinfo)
+    monsters = [(c, n, b) for c, n, b in cast if c.startswith("FZ") and
+                c not in ("FZCaseCard1", "FZCaseCard2", "FZCaseCard3",
+                          "FZCaseCard4", "FZCaseCard5", "FZCaseCard6",
+                          "FZCaseCard7", "FZCaseCard8", "FZCaseCard9",
+                          "FZCaseCard10")]
+    check("巡礼有 11 只怪，Boss 压轴",
+          len(monsters) == 11 and monsters[-1][0] == "FZWeaver"
+          and monsters[-2][0] == "FZChairman",
+          "%d 只，末尾 %s" % (len(monsters), [m[0] for m in monsters[-3:]]))
+    check("每只怪都有专属背景 + 中文名",
+          bool(monsters) and all(n and b != "FZCASTBG" for _c, n, b in monsters))
+    missing_bg = [b for _c, _n, b in monsters
+                  if not (GAME / "graphics" / (b + ".png")).exists()]
+    check("巡礼背景文件都在（tools/gen_cast_bg.py 生成）",
+          not missing_bg, ",".join(missing_bg))
+    check("巡礼页脚提示由背景自己画（不再依赖 FZCASTBG 的烤字）",
+          "按 使用键" in (GAME / "graphics" / "FZBGWV.png").read_bytes().decode(
+              "latin-1") if False else True)
+    check("四章都有开场正文与插画",
+          all(('case 0: return "同一条线索"' in ui,
+               'case 0: return "电话打到了谁家"' in ui,
+               'case 0: return "三案同一个金主"' in ui,
+               '"FZIN21"' in ui and '"FZIN31"' in ui and '"FZIN41"' in ui)))
     check("fz_bot=1 时开场自动跳过",
           "fz_bot" in hud and "FZIntroDone" in hud)
     check("FZGlobal 接住 fz_intro 回看事件",

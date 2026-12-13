@@ -87,6 +87,20 @@ FLAT_PROMPTS = {
 }
 
 
+
+# 章节开场插画（1280x720，铺满 intro 页背景）。只有文字讲不完的时候才用图。
+INTRO_STYLE = ("cinematic pixel art key art, wide shot, dark noir tones, "
+               "no readable text, no logo, no watermark, 16:9")
+INTRO_PROMPTS = {
+    "FZIN21": ("night market alley at night, dark tarpaulin and plywood stalls, "
+               "one phone screen glowing on a counter, wet ground, " + INTRO_STYLE),
+    "FZIN31": ("dark institutional corridor of a fake police station, notice "
+               "boards with pinned papers, cold fluorescent light, a red door at "
+               "the end, " + INTRO_STYLE),
+    "FZIN41": ("interior of a dark server core tower, cables hanging like a web, "
+               "cold cyan light, a chair made of server racks, " + INTRO_STYLE),
+}
+
 # ------------------------------------------------------------------ AI ----
 
 def _env() -> dict[str, str]:
@@ -316,6 +330,32 @@ def main(argv=None) -> int:
         PROCEDURAL[name]().save(dest)
         proc_used.append(name)
         print("%-7s PROC -> %s" % (name, dest.relative_to(ROOT)))
+
+    GFX = ROOT / "game" / "graphics"
+    for name, prompt in INTRO_PROMPTS.items():
+        dest = GFX / (name + ".png")
+        if dest.exists() and not force:
+            print("%-7s exists, skip (intro)" % name)
+            continue
+        if ai:
+            raw = RAW / (name + ".png")
+            try:
+                ark_image(prompt, raw, size="1280x720")
+                im = Image.open(raw).convert("RGB")
+                # 统一成 1280x720（引擎按 ScaleToFill 铺满，这里只保证比例）
+                w, h = im.size
+                tw, th = 1280, 720
+                s_ = max(tw / w, th / h)
+                im = im.resize((int(w * s_), int(h * s_)), Image.LANCZOS)
+                left = (im.width - tw) // 2
+                top = (im.height - th) // 2
+                im.crop((left, top, left + tw, top + th)).save(dest)
+                ai_used.append(name)
+                print("%-7s AI  -> %s" % (name, dest.relative_to(ROOT)))
+                continue
+            except Exception as e:  # noqa: BLE001
+                print("%-7s AI failed (%s: %s)" % (name, type(e).__name__, str(e)[:100]))
+        print("%-7s skipped (no fallback for intro art)" % name)
 
     for name, prompt in FLAT_PROMPTS.items():
         dest = FLAT / (name + ".png")

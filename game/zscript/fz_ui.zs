@@ -13,6 +13,7 @@ class FZIntroMenu : Menu
 {
 	// 设计高度 200：16:9 上居中，超宽屏被夹到 200。
 	bool mArchive;   // true = 从设置菜单回看，关掉时不发事件
+	int mChapter;    // 1..4：每章一套开场引导
 	int mPage;
 	int mShown;      // 已亮出的字节数（逐字）
 	bool mFull;      // 本页是否已全部亮出
@@ -21,7 +22,6 @@ class FZIntroMenu : Menu
 	Array<String> mLines;
 
 	const kDesignH = 200;
-	const kPages = 4;
 
 	private int VH()
 	{
@@ -34,7 +34,7 @@ class FZIntroMenu : Menu
 		return vh;
 	}
 
-	static void Open(bool archive)
+	static void Open(int chapter, bool archive)
 	{
 		// 自动播放一打开就记“看过”，*不等关闭*。HUD 每帧都在查令牌，
 		// 关闭菜单到 FZIntroDone 被处理之间只要隔一帧，CheckIntro 就会
@@ -43,6 +43,7 @@ class FZIntroMenu : Menu
 		if (!archive) EventHandler.SendNetworkEvent('FZIntroDone', 0, 0);
 		let m = new("FZIntroMenu");
 		m.mArchive = archive;
+		m.mChapter = chapter < 1 ? 1 : (chapter > 4 ? 4 : chapter);
 		m.Init(Menu.GetCurrentMenu());
 		m.Setup();
 		m.ActivateMenu();
@@ -76,45 +77,161 @@ class FZIntroMenu : Menu
 		mPic = TexMan.CheckForTexture(PageImage(p), TexMan.Type_Any);
 	}
 
-	private static String PageTitle(int p)
+	// 下面三个要在 play 上下文（无线电/事件）和 ui 上下文（HUD 菜单）里都调用，
+	// 所以必须 clearscope；否则引擎报 "Can't call ui function from play context"。
+	static clearscope int ChapterFor(String map)
 	{
+		if (map == "FZ02") return 2;
+		if (map == "FZ03") return 3;
+		if (map == "FZ04") return 4;
+		return 1;
+	}
+
+	// 本章的"已看过"令牌。第一章沿用历史的 FZIntroSeen，后面三章各一份。
+	static clearscope name TokenFor(String map)
+	{
+		switch (ChapterFor(map))
+		{
+			case 2: return 'FZIntroSeen2';
+			case 3: return 'FZIntroSeen3';
+			case 4: return 'FZIntroSeen4';
+		}
+		return 'FZIntroSeen';
+	}
+
+	// 本章说明看过没有。HUD 与无线电都走这一处，别再各写一套。
+	static clearscope bool SeenFor(Actor mo, String map)
+	{
+		if (mo == null) return false;
+		return mo.CountInv(TokenFor(map)) > 0;
+	}
+
+	// 每章几页。第一章 4 页（背景 + 操作与规则），后三章只讲故事。
+	private int Pages()
+	{
+		if (mChapter == 1) return 4;
+		if (mChapter == 4) return 4;
+		return 3;
+	}
+
+	private String PageTitle(int p)
+	{
+		if (mChapter == 1)
+		{
+			switch (p)
+			{
+				case 0: return "案发";
+				case 1: return "你是谁";
+				case 2: return "怎么行动";
+				case 3: return "怎么结案";
+			}
+			return "";
+		}
+		if (mChapter == 2)
+		{
+			switch (p)
+			{
+				case 0: return "同一条线索";
+				case 1: return "他们怎么骗";
+				case 2: return "这一战";
+			}
+			return "";
+		}
+		if (mChapter == 3)
+		{
+			switch (p)
+			{
+				case 0: return "电话打到了谁家";
+				case 1: return "他们怎么骗";
+				case 2: return "这一战";
+			}
+			return "";
+		}
 		switch (p)
 		{
-			case 0: return "案发";
-			case 1: return "你是谁";
-			case 2: return "怎么行动";
-			case 3: return "怎么结案";
+			case 0: return "三案同一个金主";
+			case 1: return "织网人";
+			case 2: return "怎么打";
+			case 3: return "为什么打这一仗";
 		}
 		return "";
 	}
 
 	// 每页最多 4 行，每行 ≤ 24 个全角字（画布 400 宽，字宽 12）。
-	private static String PageText(int p)
+	private String PageText(int p)
 	{
+		if (mChapter == 1)
+		{
+			switch (p)
+			{
+				case 0:
+					return "最近，市里接连有人被骗。\n学生小陈垫付刷单，钱有去无回；\n室友买低价皮肤，账号被盗；\n连父母都接到了“假警察”的恐吓电话。";
+				case 1:
+					return "你是净网特勤队的新兵，代号“反诈战士”。\n今晚，你将潜入骗子的网络巢穴，\n收集证据，拆穿每一种骗局，\n把躲在幕后的主谋揪出来。";
+				case 2:
+					return "WASD 移动，鼠标转向，左键开火，E 互动。\n滚轮切换武器，H 打开操作帮助（会暂停）。\n走近数据终端，会弹出判断菜单。\n选错掉警惕值并引来伏击；退开可重试。";
+				case 3:
+					return "每章三道必经抉择，各给一张卡：\n蓝卡开蓝门，黄卡开黄门，红卡开审判门。\n收 3 件证据，击倒主谋，拿主谋证据走出口。\n门色和卡色对应；没卡时先去答对应抉择。";
+			}
+			return "";
+		}
+		if (mChapter == 2)
+		{
+			switch (p)
+			{
+				case 0:
+					return "黑市的流水指向一批被封的账号。\n顺着账号，你摸到了城郊的夜市——\n小陈室友那笔 3 折皮肤的订单，\n就是从这里发出去的。";
+				case 1:
+					return "摊主只肯加微信：平台抽成 15%，\n私下转账再便宜 50，钱一出平台就拉黑。\n还有 3 折皮肤链接，要你的账号密码\n“验证资格”——那就是钓鱼。";
+				case 2:
+					return "三道必经抉择，各给一张卡；\n收 3 件证据，击倒主谋“暗影”。\n他会收走你的弹药，也会半透明扑脸，\n别贴脸，也别把钥匙卡当筹码。";
+			}
+			return "";
+		}
+		if (mChapter == 3)
+		{
+			switch (p)
+			{
+				case 0:
+					return "暗影的账本上有一串名字，\n第一个是小陈——他父母接到的那通\n“涉嫌洗钱”的电话，\n是从三楼的假警局打出去的。";
+				case 1:
+					return "安全账户、协查 APP、通缉令，\n三件事凑齐就是一场假办案。\n他们最怕你挂电话，\n更怕你把这事告诉家人。";
+				case 2:
+					return "假警局里有三道抉择、三件证据。\n击倒影子会长，拿走他的印章账本。\n记住：真警察不会电话办案，\n也不会让你把钱转到任何账户。";
+			}
+			return "";
+		}
 		switch (p)
 		{
 			case 0:
-				return "最近，市里接连有人被骗。\n学生小陈垫付刷单，钱有去无回；\n室友买低价皮肤，账号被盗；\n连父母都接到了“假警察”的恐吓电话。";
+				return "刷单、黑市、假警局，\n三笔钱最后都流进同一个账户。\n它不是一个人，\n是一张会自己生长的网。";
 			case 1:
-				return "你是净网特勤队的新兵，代号“反诈战士”。\n今晚，你将潜入骗子的网络巢穴，\n收集证据，拆穿每一种骗局，\n把躲在幕后的主谋揪出来。";
+				return "盘总不打电话、不见面、不留名。\n他只管分钱——\n所以这一路你抓到的人，\n都只是这张网伸出来的线头。";
 			case 2:
-				return "WASD 移动，鼠标转向，左键开火，E 互动。\n滚轮切换武器，H 打开操作帮助（会暂停）。\n走近数据终端，会弹出判断菜单。\n选错掉警惕值并引来伏击；退开可重试。";
+				return "织网人有三道护盾，对应三座塔。\n先去塔上答题破盾，再打本体；\n答错他会回血，还会喊人。\n打完护盾，才是真正的三阶段。";
 			case 3:
-				return "每章三道必经抉择，各给一张卡：\n蓝卡开蓝门，黄卡开黄门，红卡开审判门。\n收 3 件证据，击倒主谋，拿主谋证据走出口。\n门色和卡色对应；没卡时先去答对应抉择。";
+				return "打赢他不能把钱要回来，\n但能让这条链路断在这里。\n案子会结，卷宗会留下——\n下一个人就不会再接到那通电话。";
 		}
 		return "";
 	}
 
-	private static String PageImage(int p)
+	private String PageImage(int p)
 	{
-		switch (p)
+		if (mChapter == 1)
 		{
-			case 0: return "FZINTRO1";
-			case 1: return "FZINTRO2";
-			case 2: return "FZINTRO3";
-			case 3: return "FZINTRO4";
+			switch (p)
+			{
+				case 0: return "FZINTRO1";
+				case 1: return "FZINTRO2";
+				case 2: return "FZINTRO3";
+				case 3: return "FZINTRO4";
+			}
+			return "";
 		}
-		return "";
+		// 后三章一章一张插画，四页共用（文字才是重点）。
+		if (mChapter == 2) return "FZIN21";
+		if (mChapter == 3) return "FZIN31";
+		return "FZIN41";
 	}
 
 	// 截到某个字的开头：UTF-8 续字节（10xxxxxx）不是字头，多带一拍免得亮出半个字。
@@ -163,7 +280,7 @@ class FZIntroMenu : Menu
 		String tt = PageTitle(mPage);
 		VT(title, 24, oy + 8, tt, 2.0);
 
-		String pg = String.Format("%d / %d", mPage + 1, kPages);
+		String pg = String.Format("%d / %d", mPage + 1, Pages());
 		int pw = mFont.StringWidth(pg);
 		VT(mFont, 376 - pw, oy + 14, pg);
 
@@ -218,7 +335,7 @@ class FZIntroMenu : Menu
 			MenuSound("menu/cursor");
 			return;
 		}
-		if (mPage + 1 < kPages)
+		if (mPage + 1 < Pages())
 		{
 			LoadPage(mPage + 1);
 			MenuSound("menu/cursor");
@@ -428,7 +545,7 @@ class FZGlobal : StaticEventHandler
 		if (e.Name == 'fz_intro')
 		{
 			let cur = FZIntroMenu(Menu.GetCurrentMenu());
-			if (cur == null) FZIntroMenu.Open(true);
+			if (cur == null) FZIntroMenu.Open(FZIntroMenu.ChapterFor(level.mapname), true);
 		}
 		else if (e.Name == 'fz_gallery')
 		{
