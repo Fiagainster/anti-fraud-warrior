@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v1.0:
+Layout of dist/fanzha-demo-v1.1:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v1.0"
+NAME = "fanzha-demo-v1.1"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -120,7 +120,7 @@ FREE_BAT = RUN_BAT.replace(
     "+set vid_defwidth 1280 +set vid_defheight 720",
 )
 
-README = """反诈战士 · 四章完整演示 v1.0
+README = """反诈战士 · 四章完整演示 v1.1
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
@@ -220,7 +220,7 @@ PACKAGE_INDEX = """# 交付包文档索引
 
 | 文档 | 用途 |
 |---|---|
-| [剧情.md](剧情.md) | 四章剧情、骗术与关卡机制（已按 v1.0 代码同步） |
+| [剧情.md](剧情.md) | 四章剧情、骗术与关卡机制（已按 v1.1 代码同步） |
 | [验收清单.md](验收清单.md) | 手动验收步骤与预期画面 |
 | [配音文档.md](配音文档.md) | 周队 98 条待录 + 新怪 15 条已入库的录音清单 |
 
@@ -356,3 +356,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
