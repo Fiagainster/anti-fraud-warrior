@@ -190,9 +190,36 @@ def squeeze_gaps(x: np.ndarray, sr: int) -> tuple[np.ndarray, int]:
 
 
 def highpass(x: np.ndarray, sr: int, hz: float = 85.0) -> np.ndarray:
-    from scipy.signal import butter, sosfilt
-    sos = butter(2, hz / (sr / 2), btype="highpass", output="sos")
-    return sosfilt(sos, x).astype(np.float32)
+    """2nd-order Butterworth highpass, RBJ biquad, numpy only.
+
+    以前这里 `from scipy.signal import butter, sosfilt`。scipy 不在本项目的
+    依赖里（只装了 numpy/PIL/pandas 这些），换台机器跑录音导入会直接崩在
+    第一步——而这是"录完音到进游戏"的必经环节。这里自己算系数、走一个
+    direct-form-I 双二阶滤波器，效果与 `butter(2, ..., 'highpass')` 等价，
+    依赖只剩 numpy。98 条短句的总耗时是秒级，不值当为它引入 scipy。
+    """
+    import math
+
+    w0 = 2.0 * math.pi * hz / sr
+    alpha = math.sin(w0) / (2.0 * (1.0 / math.sqrt(2.0)))
+    cosw = math.cos(w0)
+    b0 = (1.0 + cosw) / 2.0
+    b1 = -(1.0 + cosw)
+    b2 = (1.0 + cosw) / 2.0
+    a0 = 1.0 + alpha
+    a1 = -2.0 * cosw
+    a2 = 1.0 - alpha
+    b0, b1, b2, a1, a2 = b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0
+
+    y = np.empty(len(x), dtype=np.float64)
+    x1 = x2 = y1 = y2 = 0.0
+    for i in range(len(x)):
+        xi = float(x[i])
+        yi = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1 = x1, xi
+        y2, y1 = y1, yi
+        y[i] = yi
+    return y.astype(np.float32)
 
 
 def fade_io(x: np.ndarray, sr: int) -> np.ndarray:
