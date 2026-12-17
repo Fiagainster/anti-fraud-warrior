@@ -1633,6 +1633,21 @@ def test_combat_extras(chapters, zs):
     check("织网人第三阶段扑击有伤害",
           "A_SkullAttack" in zs and "Damage 12" in weaver_default,
           "A_SkullAttack 读 Damage，Weaver 没写就扑不出伤害")
+
+    # 兜底：任何用 A_SkullAttack 的类都得自己写 Damage > 0。这个 action 撞人时
+    # 读的是 actor 的 Damage，不写就是 0，只会撞开、不掉血（织网人、黑市掮客、
+    # 卡农都栽过）。扫全文件，以后新增冲撞怪也不会漏。
+    for mm in re.finditer(r"\nclass\s+(\w+)\s*:", zs):
+        start = mm.start()
+        nxt = zs.find("\nclass ", start + 1)
+        block = zs[start: nxt if nxt > 0 else len(zs)]
+        if "A_SkullAttack" not in block:
+            continue
+        dflt = actor_default(zs, mm.group(1))
+        dm = re.search(r"\bDamage\s+(\d+)\s*;", dflt)
+        check("class %s: A_SkullAttack 的 Damage > 0" % mm.group(1),
+              bool(dm) and int(dm.group(1)) > 0,
+              "A_SkullAttack 读 Damage，不写就冲撞不掉血")
     ch = next(c for c in chapters if c["name"] == "FZ04")
     m, w = chapter_map(ch)
     check("FZ04 终章竞技场扩到 640+",

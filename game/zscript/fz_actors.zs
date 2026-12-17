@@ -232,6 +232,9 @@ class FZBroker : Demon replaces Demon
 	Default
 	{
 		Obituary "%o 被中间人抽走了最后一笔。";
+		// A_SkullAttack 撞到目标时用的是 actor 的 Damage 属性，不写就是 0——
+		// 只会把人撞开、不掉血（织网人踩过一次，这里同样漏了）。
+		Damage 10;
 		// 数量少，登场白直接用原生 SeeSound，不需要闸门
 		SeeSound "fz/voice/broker_sight";
 		// 受击/死亡改用 A_PainVoice / A_DeathVoice（概率 + 冷却），这里必须留空，
@@ -961,6 +964,8 @@ class FZCarder : FZBroker
 	{
 		Health 70;
 		Speed 10;
+		// 半透明伏击（Ambush: A_SkullAttack）撞人伤害；不写就是 0，只会穿过你不掉血。
+		Damage 8;
 		Alpha 0.55;
 		RenderStyle "Translucent";
 		Obituary "%o 被卡农收走了最后一张卡。";
