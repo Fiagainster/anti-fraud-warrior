@@ -216,7 +216,9 @@ class FZGalleryData
 		{
 			switch (idx)
 			{
-				case 0: return "FZINTRO2";
+				// 开场第 2 页那张 320x180 的场景插画曾被硬塞进 64x72 的图鉴框，
+				// 拉成了细长条。改用它正中裁出的 64x72 头像（tools 里留了生成方法）。
+				case 0: return "FZHERO";
 				case 1: return "FZPORT";
 			}
 		}
@@ -556,10 +558,25 @@ class FZGalleryMenu : Menu
 			screen.Dim(0xff10202c, 0.35, (dx - 4) * sx, 96 * sy,
 				72 * sx, 72 * sy);
 			if (tex.IsValid())
-				screen.DrawTexture(tex, true, dx, 96,
-					DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
-					DTA_DestWidth, 64, DTA_DestHeight, 72,
-					DTA_TopLeft, true, DTA_NoOffset, true);
+			{
+				// 按原图长宽比缩放进 64x72 的框：以前固定 64x72 会把武器/道具
+				// （30x20、7x12……）全拉变形。宽高都按比例算，居中摆放。
+				int tw, th;
+				[tw, th] = TexMan.GetSize(tex);
+				if (tw > 0 && th > 0)
+				{
+					int dw = 64, dh = 72;
+					if (tw * 72 >= th * 64)
+						dh = int(64.0 * th / tw);
+					else
+						dw = int(72.0 * tw / th);
+					screen.DrawTexture(tex, true,
+						dx + (64 - dw) / 2.0, 96 + (72 - dh) / 2.0,
+						DTA_VirtualWidth, 400, DTA_VirtualHeight, vh,
+						DTA_DestWidth, dw, DTA_DestHeight, dh,
+						DTA_TopLeft, true, DTA_NoOffset, true);
+				}
+			}
 			VT(mGold, dx + 76, 100, FZGalleryData.Name(mTab, mSel), 1.0);
 			let dl = mFont.BreakLines(FZGalleryData.Desc(mTab, mSel), 124);
 			double yy = 122;

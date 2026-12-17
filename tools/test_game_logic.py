@@ -1319,6 +1319,14 @@ def test_r2_ui(zs: str) -> None:
           re.search(r"case\s+0:\s*return\s+2\s*;", gal) is not None)
     check("织网人妖魔立绘名无空格", "FZWVA0" in gal and "FZWV A0" not in gal)
     check("图鉴有解锁位掩码读取", "fz_gal_flags" in gal and "fz_gal_flags2" in gal)
+    # 图鉴立绘曾经固定按 64x72 拉伸：武器/道具（30x20、7x12…）和 320x180 的
+    # 人物插画全变形。现在必须按 TexMan.GetSize 取原图尺寸再等比缩。
+    check("图鉴立绘按原图比例缩放（不再固定 64x72 拉伸）",
+          "TexMan.GetSize(tex)" in gal and "DTA_DestWidth, dw, DTA_DestHeight, dh" in gal
+          and "DTA_DestWidth, 64, DTA_DestHeight, 72" not in gal)
+    check("图鉴人物页用裁好的 64x72 头像（不是把场景插画硬塞进框）",
+          'case 0: return "FZHERO";' in gal)
+
     check("成就/图鉴解锁立即保存配置",
           "CVar.SaveConfig()" in ach and "CVar.SaveConfig()" in gal)
     check("章节 Boss 死亡提前解锁结案成就",

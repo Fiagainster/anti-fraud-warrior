@@ -7,11 +7,12 @@
 为什么不用 AI 出字：这些背景的核心是**中文说明**，AI 出图会把字画成鬼画符。
 这里用项目自带的 Fusion Pixel 字体画字（12px → 2x/3x 最近邻，保持像素感）。
 
-底图也不再复用 FZCASTBG：那张图里烤着"按使用键让当前这个倒下"这类说明，
-叠上自己的信息栏会串在一起。这里用程序化的暗色渐变 + 扫描线 + 暗角，
-信息全部由本脚本自己画，位置可控。
-
-cast 会把怪物画在屏幕正中偏下，所以文字一律靠左，右侧留空。
+版面（2026-12-17 改）：上一版是"左侧信息栏 + 竖向分隔线"，而 cast 把怪物画在
+屏幕正中——整体看着像被一条线劈开。现在改成**居中构图**：
+  顶部：名字（金色大字）— 短横线 — 现实映射 — 背景故事
+  中间：留给 cast 画怪物本体（engine 固定居中）
+  底部：按键提示 + 96110
+不再有左栏和竖线。
 """
 from __future__ import annotations
 
@@ -27,7 +28,6 @@ TTF = (ROOT / "vendor" / "fusion-pixel-2026.11.10"
        / "fusion-pixel-12px-proportional-zh_hans.ttf")
 
 W, H = 1920, 1080
-PANEL = 700
 GOLD = (235, 200, 96)
 WHITE = (232, 236, 244)
 GRAY = (158, 168, 184)
@@ -77,7 +77,7 @@ def wrap(s: str, per_line: int) -> list[str]:
 
 
 def backdrop() -> Image.Image:
-    """暗色竖向渐变 + 每 4 行一道扫描线 + 右侧暗角。"""
+    """暗色竖向渐变 + 每 4 行一道扫描线 + 右侧渐暗。"""
     y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
     x = np.linspace(0, 1, W, dtype=np.float32)[None, :]
     base = np.zeros((H, W, 3), np.float32)
@@ -90,33 +90,40 @@ def backdrop() -> Image.Image:
     return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 
 
+def paste_centered(im: Image.Image, block: Image.Image, y: int) -> None:
+    im.paste(block, ((W - block.width) // 2, y), block)
+
+
 def build(name: str, mapping: str, story: str) -> Image.Image:
     im = backdrop()
     d = ImageDraw.Draw(im, "RGBA")
-    d.rectangle([0, 0, PANEL, H], fill=(6, 9, 13, 226))
-    d.rectangle([PANEL - 3, 0, PANEL, H], fill=TEAL + (140,))
 
-    # 页眉 / 页脚（原来烤在 FZCASTBG 里的那几行，现在自己画）
+    # 页眉：左上角，小字
     head = text_block(["反诈战士 · 净网行动 ／ 案件回放"], DIM, 2, 900)
-    im.paste(head, (60, 48), head)
-    foot = text_block(["按 使用键 / 回车：让当前这个倒下　　ESC：打开菜单"], DIM, 2, 1200)
-    im.paste(foot, (W // 2 - foot.width // 2, H - 92), foot)
+    im.paste(head, (60, 44), head)
+
+    # 名字：居中，金色大字
+    nm = text_block([name], GOLD, 4, 1200)
+    paste_centered(im, nm, 108)
+    y = 108 + nm.height + 18
+    d.rectangle([W // 2 - 160, y, W // 2 + 160, y + 3], fill=TEAL + (150,))
+    y += 28
+
+    # 现实映射：居中，白字
+    mp = text_block(wrap(mapping, 30), WHITE, 2, W - 160)
+    paste_centered(im, mp, y)
+    y += mp.height + 20
+
+    # 背景故事：居中，灰字
+    st = text_block(wrap("背景：" + story, 30), GRAY, 2, W - 160)
+    paste_centered(im, st, y)
+
+    # 页脚：按键提示 + 96110
+    foot = text_block(["按 使用键 / 回车：让当前这个倒下　　ESC：打开菜单"],
+                      DIM, 2, 1200)
+    paste_centered(im, foot, H - 84)
     hot = text_block(["96110"], GOLD, 2, 300)
-    im.paste(hot, (W - hot.width - 80, H - 96), hot)
-
-    y = 230
-    nm = text_block([name], GOLD, 4, PANEL - 100)
-    im.paste(nm, (60, y), nm)
-    y += nm.height + 28
-    d.rectangle([60, y, PANEL - 70, y + 3], fill=TEAL + (120,))
-    y += 38
-
-    mp = text_block(wrap(mapping, 20), WHITE, 2, PANEL - 130)
-    im.paste(mp, (60, y), mp)
-    y += mp.height + 34
-
-    st = text_block(wrap("背景：" + story, 20), GRAY, 2, PANEL - 130)
-    im.paste(st, (60, y), st)
+    im.paste(hot, (W - hot.width - 80, H - 86), hot)
     return im
 
 
