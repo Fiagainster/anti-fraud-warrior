@@ -39,15 +39,36 @@ KEYS = {
 
 
 def fetch(vid: int) -> None:
+    """分页拉全部答卷（--page_size 上限 50），合并后写缓存。
+
+    Windows 上 wjx 是 npm 的 .cmd 垫片，subprocess 直接起会 FileNotFoundError，
+    所以用 shell=True；输出是 UTF-8 字节，直接落盘。
+    """
     CACHE.parent.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run(
-        ["wjx", "response", "query", "--vid", str(vid), "--page_size", "200"],
-        capture_output=True)
-    if r.returncode != 0:
-        raise SystemExit("wjx response query failed: "
-                         + r.stderr.decode("utf-8", "replace")[:300])
-    CACHE.write_bytes(r.stdout)
-    print("fetched ->", CACHE)
+    merged: dict = {}
+    total = None
+    page = 1
+    while True:
+        cmd = ("wjx response query --vid %d --page_index %d --page_size 50"
+               % (vid, page))
+        r = subprocess.run(cmd, shell=True, capture_output=True)
+        if r.returncode != 0:
+            raise SystemExit("wjx response query failed: "
+                             + r.stderr.decode("utf-8", "replace")[:300])
+        obj = json.loads(r.stdout.decode("utf-8-sig"))
+        if not obj.get("ok"):
+            raise SystemExit("wjx response query refused: %s"
+                             % json.dumps(obj.get("error"), ensure_ascii=False))
+        d = obj["data"]
+        merged.update(d["answers"])
+        total = int(d.get("total_count", len(merged)))
+        if len(merged) >= total or not d["answers"]:
+            break
+        page += 1
+    obj["data"]["answers"] = merged
+    obj["data"]["total_count"] = total
+    CACHE.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+    print("fetched %d responses -> %s" % (len(merged), CACHE))
 
 
 def items(a: dict) -> dict:
