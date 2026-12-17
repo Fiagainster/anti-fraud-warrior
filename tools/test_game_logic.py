@@ -504,6 +504,14 @@ def test_gate_data(chapters, zs):
         switch_entries(zs, "GateStage")), "missing %s" % (
         set(gids) - set(switch_entries(zs, "GateStage"))))
 
+    # 识别题（12/22）的选项是"骗局信号"，不是可执行动作。压缩题干时把问句
+    # 删掉，玩家只看到两句陈述 + 三个信号片段，不知道问的是什么（2026-12 实测
+    # 有人反馈"有几个题目有点奇怪"）。题干必须保留问句。
+    for gid in (12, 22):
+        sc = data.get(gid, {}).get("scenario", "")
+        check("gate %d: 识别题的问句还在（别把“？”删了）" % gid,
+              "？" in sc, sc.replace("\n", " / "))
+
     # 三个选项随机排序后，菜单必须提交语义编号，而不是屏幕行号：机器人、
     # GateCorrect、fz_ctl 的 "choice 0/1" 断言全都建立在语义上。
     check("抉择菜单：三项随机排序 + 随机起始光标",
