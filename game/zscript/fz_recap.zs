@@ -151,7 +151,7 @@ class FZRecapScreen : StatusScreen
 		int killTotal = wbs.totalkills;
 		int secs = Plrs[me].stime / GameTicRate;
 
-		// 知识分（0..100），口径见 docs/改造计划-v1.0.md §3.5：
+		// 知识分（0..100）口径：
 		//   抉择首答正确 每题 20（三题共 60）
 		//   错过后答对   每题 10（三题共 30）
 		//   证据回收     每件 5，最多 3 件（全收 15）

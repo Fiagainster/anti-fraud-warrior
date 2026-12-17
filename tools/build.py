@@ -12,7 +12,7 @@ Contents:
 
 `game/menudef/menudef.txt` is packed as MENUDEF: it keeps the stock main menu
 but sends "New Game" to our own skill list (the only way to get Chinese
-difficulty names past Freedoom's DEHACKED — see docs/开发日志-2026-11-23.md §8.7).
+difficulty names past Freedoom's DEHACKED — see `game/menudef/menudef.txt`).
 """
 
 from __future__ import annotations
@@ -181,4 +181,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

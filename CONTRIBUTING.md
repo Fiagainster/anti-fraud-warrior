@@ -1,6 +1,6 @@
 # 贡献指南（简版）
 
-完整手册在 `docs/协作/README.md`，这里只列硬性要求。
+手册在 [docs/协作.md](docs/协作.md)，这里只列硬性要求。
 
 ## 提交前
 
@@ -22,7 +22,7 @@ python tools\fz_ctl.py check
 
 - 代码/脚本英文命名，玩家可见文本中文。
 - 新素材进 `assets_src/` 并在 `assets_src/CREDITS.md` 登记。
-- 新 DoomEd 编号先登记到 `docs/协作/资源与命名规范.md`。
+- 新 DoomEd 编号先登记到 [docs/架构与扩展.md](docs/架构与扩展.md)。
 
 ## PR
 

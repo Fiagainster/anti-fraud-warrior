@@ -5,7 +5,7 @@
 // 地图侧也不用动——地图里放的是 3004/3001/3002/3003/3005 这些原版 ednum，
 // 引擎在生成时自动换成本类（这就是 replaces 的作用）。
 //
-// 帧字母与状态一一对应，13 帧用满 A-M（docs/角色美术设计.md §3）：
+// 帧字母与状态一一对应，13 帧用满 A-M：
 //   A 待机 / B-E 行走 / F-G 攻击 / H 受击 / I-M 死亡
 //
 // 死亡帧必须保留原版的三个关键调用，否则玩法会坏：
@@ -510,10 +510,10 @@ class FZMonsterUtil : Object play
 // A separate class, not another recolor of FZChairman: the finale boss gets
 // its own sprite, voice, three phases and a real phase controller.
 //
-// Phase 1 (100-70%) 引流：红包雷 + 光球，召唤引流客，西塔通电；
-// Phase 2 (70-35%)  控局：扇形验证码 + 追踪码，召唤卡农，东塔通电；
-// Phase 3 (35-0%)   困兽：冲撞 + 砸地 + 召唤会长分身，北塔通电。
-// 每阶段缺对应 FZShieldN 时无敌；答对破盾并硬直 3 秒，答错回 5% 血并召唤。
+// Phase 1 (100-70%) 引流：红包雷 + 光球，西塔通电；
+// Phase 2 (70-35%)  控局：扇形弹幕 + 追踪码，召唤引流客，东塔通电；
+// Phase 3 (35-0%)   困兽：冲撞，召唤卡农 + 会长分身，北塔通电。
+// 每阶段缺对应 FZShieldN 时无敌；答对破盾并硬直 3 秒，答错回 3% 血并召唤。
 class FZWeaver : FZChairman
 {
 	int mPhase;

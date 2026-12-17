@@ -16,7 +16,7 @@ class FZGateDef : Object
 	String optA;
 	String optB;
 	String optC;
-	int correct; // 语义编号，六道题都是 0
+	int correct; // 语义编号：所有题的正确答案都是 0
 
 	String OptText(int semantic)
 	{
@@ -71,7 +71,7 @@ class FZGateData
 		{
 			case 11: return "先给甜头再让你垫付，垫出去的钱就是他的本金；刷单返利都是诈骗。";
 			case 12: return "共享屏幕等于把短信验证码递过去；挂断、拉黑、举报。";
-			case 13: return "已经被骗就停手：保留聊天/转账记录，拨 96110 报警；解冻金是二次诈骗。";
+			case 13: return "已经被骗就停手：保留聊天/转账记录，拨 110 报案；解冻金是二次诈骗。";
 			case 14: return "群里的收益截图多是托儿；退出群并举报。";
 			case 21: return "脱离平台私下转账就失去担保；只走官方交易。";
 			case 22: return "钓鱼信号：陌生短链接 + 索要账号密码“验证资格”；官方活动不会私聊要密码。";
@@ -121,7 +121,7 @@ class FZGateData
 			case 13:
 				if (semantic == 1) return "再交 3000 只会继续被加码，本金也提不出来。";
 				if (semantic == 2) return "先交 1000 也是继续给骗子钱，止付要立刻做。";
-				return "停手、留证据、拨 96110，才有止付和追回的可能。";
+				return "停手、留证据、拨 110 报案，才有止付和追回的可能。";
 			case 14:
 				if (semantic == 1) return "跟投只会扩大损失，截图本身就是鱼饵。";
 				if (semantic == 2) return "观察几天也改变不了它是诈骗群，退出举报才是止损。";

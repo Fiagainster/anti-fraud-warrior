@@ -95,7 +95,9 @@ class FZPlasmaBall : PlasmaBall replaces PlasmaBall
 {
 	Default
 	{
-		Damage 8;
+		// 8 时持续输出（约 35 DPS）只有连环举报（约 70 DPS）的一半，
+		// 后期拿到的能量武器反而不如机枪。24 → 约 105 DPS，配得上晚出场。
+		Damage 24;
 	}
 }
 
@@ -277,4 +279,3 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
 	}
 }
-

@@ -2,7 +2,7 @@
 /build/
 /dist/
 
-# 大型二进制与参考资料不入库（见 vendor/manifest.json 与 docs/协作/资源与命名规范.md）
+# 大型二进制与参考资料不入库（见 vendor/manifest.json 与 docs/协作.md）
 /vendor/*
 !/vendor/manifest.json
 /source/
@@ -43,6 +43,10 @@ desktop.ini
 
 # AI 助手的工作区数据（记忆、日志），不属于仓库内容
 /.workbuddy/
+/.claude/
+/skills/
+/.trae-html-share-packages/
+/website/
 
 # 文档的 PDF 导出（由 .md 生成，用于外发；入库会和源文件双份漂移）
 /docs/*.pdf

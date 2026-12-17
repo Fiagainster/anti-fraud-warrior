@@ -88,21 +88,21 @@ class FZStatusBar : BaseStatusBar
 		{
 			if (c == 0) return "潜入游戏黑市";
 			if (c == 1) return "识破钓鱼链接";
-			if (c == 2) return "拒绝跑分走流水";
+			if (c == 2) return "识破家长实名骗局";
 			if (!closed) return "击败暗影商人";
 		}
 		else if (level.mapname == "FZ03")
 		{
 			if (c == 0) return "接听恐吓来电";
 			if (c == 1) return "识破协查APP";
-			if (c == 2) return "拒绝线下送现金";
+			if (c == 2) return "识破伪造通缉令";
 			if (!closed) return "擒获影子会长";
 		}
 		else if (level.mapname == "FZ04")
 		{
 			if (c == 0) return "潜入核心数据塔";
-			if (c == 1) return "追查推流任务";
-			if (c == 2) return "识破出借银行卡";
+			if (c == 1) return "识破出借银行卡";
+			if (c == 2) return "识破视频办案";
 			if (!closed)
 			{
 				// 三座塔只在本阶段通电；HUD 只给目标，具体哪座靠塔的

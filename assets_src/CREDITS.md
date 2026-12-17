@@ -13,7 +13,7 @@
 | `game/zscript/*`, `tools/*` | 代码 | 自制 | 本项目 | GPL-3.0 | 无 | |
 | `game/sprites/PISGA0..E0.png` | 第一人称手枪帧 | Freedoom 原帧构图 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色与细节） | 无 | `tools/gen_weapon_frames.py`；保留原帧 alpha/画布/后坐时序，替换枪身/手套配色与警示条 |
 | `game/sprites/CHGGA0/B0.png`、`PLSGA0/B0.png` | 第一人称新武器帧 | Freedoom 原帧构图 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色与细节） | 无（AI 手持图试过未采用） | `tools/gen_weapon_frames.py --weapon chaingun/plasma`；连环举报橙条/三管，净网脉冲青芯/绿线圈 |
-| `game/sprites/MGUNA0/PLASA0/CELLA0/CELPA0.png` | 新武器/弹药拾取图 | 自制（AI 生成后量化） | DashScope `wanx2.1-t2i-turbo` / 本项目 pixelpipe / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2K 草稿 → 白底抠图 → 缩到原版画布 → 8 色量化 → 重画 1px 描边；提示词见 `docs/新武器-连环举报与净网脉冲.md` |
+| `game/sprites/MGUNA0/PLASA0/CELLA0/CELPA0.png` | 新武器/弹药拾取图 | 自制（AI 生成后量化） | DashScope `wanx2.1-t2i-turbo` / 本项目 pixelpipe / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2K 草稿 → 白底抠图 → 缩到原版画布 → 8 色量化 → 重画 1px 描边；提示词摘要见下文 AI 登记 |
 | `game/sounds/fz_chaingun.wav`、`fz_plasma.wav` | 新武器开火音 | 自制（程序化合成） | 本项目 | CC BY-NC-SA 4.0* | 无 | 44.1k 单声道；短机械爆发 / 能量放电 |
 | `game/sprites/FZAPA0.png` | 国家反诈中心 APP | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 16×22 手机图标，隐藏区拾取 |
 | `game/sprites/FZSVA0/FZNSA0/FZDSA0/FZCRA0.png` | 场景道具 | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 机柜/霓虹招牌/前台/证据箱；替代 Doom 原版树灯桶柱 |
@@ -34,10 +34,10 @@
 | `art/intro/raw/FZINTRO1..4.png`、`game/graphics/FZINTRO1..4.png` | 开场说明插画 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 2048×1152 底稿；`tools/gen_intro.py` 缩到 320×180、48 色。画面无文字，中文全部由 `fz_ui.zs` 叠字 |
 | `art/recap/raw/FZBKGRD.png`、`game/graphics/FZBKGRD1..3.png` | 章末卷宗底图 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 案件卷宗桌面；`tools/gen_recap_bg.py` 缩到 1280×720，按三章强调色各染一版。文字全部由 `fz_recap.zs` 叠字 |
 | `art/portrait/raw/FZPORTRAIT.png`、`game/graphics/FZPORT.png` | 周队头像 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-06 | CC BY-NC-SA 4.0* | 是 | 48×48、28 色像素头像；`tools/gen_portrait.py` 裁切/降采样/量化 |
-| `game/sounds/radio/FZRADIO_*.wav`、`SNDINFO` 无线电段 | 无线电 TTS 占位 | 系统语音合成 | Microsoft Huihui / Windows SAPI / 2026-12-06 | 仅开发占位，真人录音后同名替换 | 否 | `tools/gen_radio_voice.py` 解析台词生成；16 kHz 单声道 |
+| `game/sounds/radio/FZRADIO_*.wav`、`SNDINFO` 无线电段 | 无线电（现为真人录音；早年 TTS 占位已在 2026-12-13 同名替换） | 项目组录制 / 早期系统语音合成占位 | 本项目 / Microsoft Huihui · Windows SAPI（早期占位） | 自制；早期占位素材不再分发 | 否 | `tools/gen_radio_voice.py` 只补缺；真人录音由 `tools/import_voice.py --radio` 入库 |
 | `game/graphics/FZCRED1.png`、`FZCRED2.png`、`FZCASTBG.png` | 轮播页 / 巡礼底图 | 自制（纯脚本绘制） | 本项目 | CC BY-NC-SA 4.0* | 无 | `tools/gen_title.py` 生成，无 AI 插画 |
 | `game/graphics/FZSELECT.png` | 难度菜单光标 | 自制（纯脚本绘制） | 本项目 | CC BY-NC-SA 4.0* | 无 | `tools/gen_menu_cursor.py` 画放大镜，16×16 放大 2 倍 |
-| `docs/剧情.md` 等 | 文案 | 自制 | 本项目 | CC BY-NC-SA 4.0* | 无 | 发布前需宣传口径审校 |
+| `docs/玩法与剧情.md` 等 | 文案 | 自制 | 本项目 | CC BY-NC-SA 4.0* | 无 | 发布前需宣传口径审校 |
 
 \* 内容授权待单位确认，确认后请更新此表与根目录 `LICENSE`。
 
@@ -89,7 +89,7 @@
 |---|---|
 | 模型 / 工具 | DeepSeek Harness Agent 编谱；anyaudio 0.4.2 用本地 SoundFont（GeneralUser GS，GeneralUser GS License v2.0）渲染成音频；ffmpeg 做循环折叠后的 OGG 封装 |
 | 日期 | 2026-11-23 |
-| 提示词摘要 | "按 docs/音频设计.md §4 的音乐 brief 做五首：标题+三章+Boss，工业暗黑底子、中国乐器点缀、能无缝循环、不抢枪声" |
+| 提示词摘要 | "按音乐 brief 做五首：标题+三章+Boss，工业暗黑底子、中国乐器点缀、能无缝循环、不抢枪声" |
 | 人工修改 | 调式、BPM、配器、段落结构、循环点由人根据 brief 指定；逐轨电平按角色目标标定；接缝不干净的曲子用 30 ms 交叉淡化处理 |
 | 版权说明 | 旋律、和声、编排全部为本次原创，未使用任何第三方采样或既有曲目的旋律；音源只在本机渲染，不随包分发 |
 

@@ -29,8 +29,8 @@ sprite 渲染。所以 `pixelorama/` 是这套流程里最先会被填满的目�
 
 `CREDITS.md` 登记引擎 / IWAD / 字体的第三方条目，以及五首配乐的 AI 参与情况。
 
-手绘产物的接线步骤（sprite 命名、`States` 改动、碰撞体调整）见
-`docs/协作/角色-美术.md`——**画完不接线，游戏里看不到**。
+手绘产物的接线步骤（sprite 命名、`States` 改动、碰撞体调整）：先照现有同类资产改，
+再 `python tools\build.py`、进游戏 `summon` 验证——**画完不接线，游戏里看不到**。
 
 ## 规则
 
@@ -41,4 +41,4 @@ sprite 渲染。所以 `pixelorama/` 是这套流程里最先会被填满的目�
   音效走 SNDINFO 的逻辑名，不受这条限制。
 - 每个外部素材必须在 `CREDITS.md` 登记：来源、作者、许可证、AI 参与情况
   （AI 参与还必须写工具/模型、日期、提示词摘要、人工修改程度）。
-- 导入游戏的流程与验收见 `docs/协作/角色-美术.md`、`docs/协作/角色-音频.md`。
+- 导入与验收的常用命令见 [tools/README.md](../tools/README.md) 与 `docs/协作.md`。

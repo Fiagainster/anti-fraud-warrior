@@ -1521,8 +1521,9 @@ def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                     (300, 130, ED_POSTER), (1120, 240, ED_POS),
                     (600, 440, ED_SCRIPT), (1250, 730, ED_AD)):
         m.thing(x, y, t, angle=180)
-    # 诱饵：藏在走廊一侧的墙角，走主路不会碰到（静态检查要求离路点 >= 96）
-    for bx, by in ((250, 640), (1180, 470)):
+    # 诱饵：藏在工位区的墙角，走主路不会碰到（静态检查要求离路点 >= 96）。
+    # 坐标必须落在扇区内：2026-12-17 审计发现旧坐标 (250,640)/(1180,470) 在虚空里。
+    for bx, by in ((352, 644), (1152, 540)):
         m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 128, PLAYER1_START, angle=0)
@@ -1671,7 +1672,8 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     ):
         m.thing(px, py, t)
     # 诱饵：核心塔的四个死角（离路点 >= 96，静态检查守着）
-    for bx, by in ((520, 720), (1300, 480)):
+    # 旧坐标 (520,720)/(1300,480) 在扇区外；这里换到两处室内墙角。
+    for bx, by in ((672, 684), (1296, 356)):
         m.thing(bx, by, ED_BAIT)
 
     # terminals / evidence / APP
@@ -1855,7 +1857,8 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                     (400, 600, ED_SEAL)):
         m.thing(x, y, t, angle=180)
     # 诱饵：两处离主路远的角落（静态检查要求离路点 >= 96）
-    for bx, by in ((300, 620), (1300, 900)):
+    # 旧坐标 (300,620)/(1300,900) 在扇区外；这里换到两处室内墙角。
+    for bx, by in ((288, 572), (1168, 740)):
         m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 384, PLAYER1_START, angle=0)
@@ -2494,5 +2497,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
-
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v1.3:
+Layout of dist/fanzha-demo-v1.4:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
@@ -9,7 +9,8 @@ Layout of dist/fanzha-demo-v1.3:
   uzdoom.cfg                      (known-good config; ESC=menu_main + guarded FZMainMenu)
   run.bat                         (ASCII launcher)
   README.txt                      (player-facing, UTF-8 BOM)
-  docs/剧情.md                     (design/story)
+  docs/玩法与剧情.md                (design/story)
+  docs/验收.md                      (manual checklist)
   LICENSES/                       (engine + iwad + font licenses)
 """
 from __future__ import annotations
@@ -21,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v1.3"
+NAME = "fanzha-demo-v1.4"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -120,10 +121,11 @@ FREE_BAT = RUN_BAT.replace(
     "+set vid_defwidth 1280 +set vid_defheight 720",
 )
 
-README = """反诈战士 · 四章完整演示 v1.3
+README = """反诈战士 · 四章完整演示 v1.4
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
+（v1.4 本地构建：净网脉冲伤害、HUD 下一步目标、开场说明与若干文字口径的修订版）
 
 启动
 ----
@@ -161,8 +163,6 @@ R              重播周队上一条
 H / F1         操作与目标帮助（暂停）
 ESC            打开主菜单（短按即可；FZMainMenu 会吃掉开门那一下 Back）
 F10            主菜单备用键
-R              重播周队上一条
-H / F1         操作与目标帮助（暂停）
 ↑ ↓ / W S / 回车  菜单选择与确认
 W / S          抉择菜单里等价于 ↑ / ↓
 
@@ -191,18 +191,16 @@ W / S          抉择菜单里等价于 ↑ / ↓
 
 内容说明
 --------
-- 角色（六套骨架 78 帧、十种敌人：六种基础怪 + 引流客/卡农/账房/解封匠；
-  4 把武器 13 帧：手枪 / 霰弹 / 连环举报 / 净网脉冲）与三个流程物件
-  （数据终端 / 证据箱 / 主谋证据）已全部换成自研像素图，
-  不再出现 Freedoom 的护甲 / 背包 / 蓝钥匙
+- 11 种敌人（含三章主谋与织网人）与三个流程物件（数据终端 / 证据箱 / 主谋证据）
+  已全部换成自研像素图，不再出现 Freedoom 的护甲 / 背包 / 蓝钥匙
 - 墙地贴图部分自研、部分沿用 Freedoom 同名素材
 - 音效为程序化合成；五首配乐为本次自制（标题 + 前三章 + 终章 Boss）
-- 敌人语音为 36 条中文真人录音（含新四怪/织网人）；数量多的怪按概率与冷却开口，不是每只都喊
-  周队 TTS 占位默认关闭，只保留字幕/电流声
-- 弹药 / 护甲 / 血包 / 拾取武器已换成自绘像素图；每章隐藏区新增
+- 周队 98 条 + 敌人 36 条真人配音已入库；无线电默认出声（fz_radio_voice=1），
+  只想看字幕可用控制台 `set fz_radio_voice 0`
+- 弹药 / 护甲 / 血包 / 拾取武器已换成自绘像素图；每章隐藏区有
   「国家反诈中心 APP」（警惕值 +50），图鉴同步收录
-- 抉择菜单三项随机排序，仅键盘操作（鼠标点击待做）
-- 本包为宣传演示用途；剧情与知识点见 docs/剧情.md
+- 抉择菜单三项随机排序，仅键盘操作
+- 本包为宣传演示用途；玩法、剧情与数值见 docs/玩法与剧情.md
 
 许可
 ----
@@ -216,13 +214,13 @@ Fusion Pixel 字体    SIL Open Font License 1.1
 
 PACKAGE_INDEX = """# 交付包文档索引
 
-本包只带玩家/验收需要的三份文档；完整开发文档见仓库 `docs/`。
+本包只带玩家/验收需要的文档；完整开发文档见仓库 `docs/`。
 
 | 文档 | 用途 |
 |---|---|
-| [剧情.md](剧情.md) | 四章剧情、骗术与关卡机制（已按 v1.1 代码同步） |
-| [验收清单.md](验收清单.md) | 手动验收步骤与预期画面 |
-| [配音文档.md](配音文档.md) | 周队 98 条待录 + 新怪 15 条已入库的录音清单 |
+| [玩法与剧情.md](玩法与剧情.md) | 四章流程、19 道抉择、武器数值与结算口径 |
+| [验收.md](验收.md) | 手动验收步骤与预期画面 |
+| [Mac适配.md](Mac适配.md) | Mac 上用自备 UZDoom 运行的方式 |
 
 游戏内操作：WASD 移动、鼠标转向、左键开火、E 使用、R 重播周队台词、
 H 打开帮助、ESC 短按开主菜单（F10 备用）。
@@ -302,16 +300,12 @@ def main() -> int:
     (PKG / "README.txt").write_text(README, encoding="utf-8-sig",
                                     newline="\r\n")
 
-    story = ROOT / "docs/剧情.md"
+    story = ROOT / "docs/玩法与剧情.md"
     if story.exists():
-        shutil.copy2(story, PKG / "docs/剧情.md")
-    checklist = ROOT / "docs/晨间验收清单.md"
+        shutil.copy2(story, PKG / "docs/玩法与剧情.md")
+    checklist = ROOT / "docs/验收.md"
     if checklist.exists():
-        shutil.copy2(checklist, PKG / "docs/验收清单.md")
-    for name in ("配音文档.md",):
-        src = ROOT / "docs" / name
-        if src.exists():
-            shutil.copy2(src, PKG / "docs" / name)
+        shutil.copy2(checklist, PKG / "docs/验收.md")
     (PKG / "docs/索引.md").write_text(PACKAGE_INDEX,
                                        encoding="utf-8-sig", newline="\r\n")
 
@@ -356,4 +350,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-

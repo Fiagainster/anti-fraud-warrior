@@ -31,7 +31,7 @@ class FZHidden : Inventory
 {
 	Default { Inventory.MaxAmount 1; }
 }
-// 第四章 Boss 房的三道护盾题；三枚齐了才允许伤害织网人。
+// 第四章 Boss 房的三道护盾题：按阶段逐个生效，当前阶段的没拿到时织网人无敌。
 class FZShield1 : Inventory { Default { Inventory.MaxAmount 1; } }
 class FZShield2 : Inventory { Default { Inventory.MaxAmount 1; } }
 class FZShield3 : Inventory { Default { Inventory.MaxAmount 1; } }

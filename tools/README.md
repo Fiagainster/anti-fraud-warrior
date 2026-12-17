@@ -8,7 +8,7 @@
 | 脚本 | 作用 |
 |---|---|
 | `build.py` | 打包 `game/` → `build/fanzha-demo.pk3`；缺地图/字体会自动生成 |
-| `make_dist.py` | 出交付包 `dist/fanzha-demo-v0.2{.zip,/}`（会先重跑地图与打包） |
+| `make_dist.py` | 出交付包 `dist/fanzha-demo-v1.4{.zip,/}`（会先重跑地图与打包） |
 | `doctor.py` | 环境自检：Python/Pillow/vendor/配置绑定/内容文件，缺什么给什么命令 |
 | `fetch_vendor.py` | `status` 校验 vendor 完整性；`import` 从本地官方文件导入引擎/IWAD/字体（只校验本次导入项） |
 | `publish_api.py` | 备用发布通道：`github.com` 直连不通、但 `api.github.com` 可达时，用 `gh api` 逐 blob 上传当前 HEAD |
@@ -18,13 +18,13 @@
 | 脚本 | 产物 |
 |---|---|
 | `gen_sfx.py` | `sfx_preview/` 预听包（武器 / 拾取 / 门禁 / 菜单），纯 numpy 合成，无外部素材；选定后手工拷进 `game/sounds/` |
-| `gen_maps.py` | `game/maps/FZ01-03.wad`（UDMF 文本装进 WAD lump，`ZDoomTranslated` 命名空间；`--format vanilla` 出旧二进制），并对照 IWAD 校验纹理名 |
-| `gen_font.py` | `game/fonts/fzfont*`（305 字 × 8 色预着色图集） |
+| `gen_maps.py` | `game/maps/FZ01-04.wad`（UDMF 文本装进 WAD lump，`ZDoomTranslated` 命名空间；`--format vanilla` 出旧二进制），并对照 IWAD 校验纹理名 |
+| `gen_font.py` | `game/fonts/fzfont*`（按实际上屏文案增量生成的预着色汉字图集） |
 | `gen_menu_patches.py` | `game/graphics/M_*.png`（中文主菜单按钮） |
 | `gen_panel.py` | `game/graphics/FZPANEL.png`（HUD 底栏 320×48） |
-| `gen_titlepic.py` | `game/graphics/TITLEPIC.png` |
-| `gen_intermission.py` | `game/graphics/FZBKGRD1-3.png`（章节卷宗背景，预留） |
-| `import_voice.py` | 把配音素材（默认 `配音大赏/`）规整成 `game/sounds/voice/FZ<角色>_<槽位>.wav`：44.1k/单声道、裁头尾静音、压内部长停顿、轻提速、`speechnorm` 拉齐响度；原始素材备份到 `assets_src/voice/`。`--dry-run` 只出报告 |
+| `gen_title.py` | 标题页 / 轮播页 / 片尾背景等 `game/graphics/` 图形 |
+| `gen_intermission.py` | 章节卷宗背景等 `game/graphics/` 图形 |
+| `import_voice.py` | 把配音素材（默认 `配音大赏/`）规整成 `game/sounds/voice/FZ<角色>_<槽位>.wav`；`--radio` 走周队无线电；44.1k/单声道、裁头尾静音、压内部长停顿、轻提速、响度归一；`--dry-run` 只出报告。当前状态见 `docs/音频与配音.md` |
 
 ## 检查
 

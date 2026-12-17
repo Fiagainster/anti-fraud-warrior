@@ -44,4 +44,4 @@ build_music.py   渲染 + 环境层 + 循环折叠 + −16 LUFS 归一 + OGG q5 
 （imageio-ffmpeg 的静态二进制即可）。改完乐谱后把 `build_music.py` 产出的
 `out/*.ogg` 拷回 `game/music/`，再 `python tools\build.py`。
 
-格式细则与每首的编排说明见 `docs/音频设计.md` §4 与 §4.1。
+格式细则见本文件；游戏内音频资产总览见 `docs/音频与配音.md`。

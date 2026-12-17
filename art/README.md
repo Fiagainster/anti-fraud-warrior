@@ -53,8 +53,7 @@ game/sprites/<精灵名><帧>0.png    引擎文件：4 字符名 + 帧字母 + �
 > `FZShotgun/` 是那轮 AI 草稿（56×68 的枪的侧视图，没有手、没有透视），
 > 贴到屏幕底部会读成"枪口朝左"，不是能用的成品，别拿它们当参考。
 > 现在 `game/sprites/` 里没有 `PISG*` / `SHTG*`，玩家手上直接用 Freedoom 原版帧。
-> 重画时先跑 `python tools\weapon_ref.py` 看原版每帧的真实占位（画布各不相同），
-> 规则见 `docs/角色美术设计.md` §4.2 与 `docs/剩余事项-v1.0.md`。
+> 重画时先跑 `python tools\weapon_ref.py` 看原版每帧的真实占位（画布各不相同）。
 
 ### 贴图（墙面 / 地面 / 天花 / 天空）
 

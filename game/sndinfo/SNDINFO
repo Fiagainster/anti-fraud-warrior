@@ -27,7 +27,7 @@ $sound menu/cursor        sounds/fz_menu_move.wav
 $sound menu/choose        sounds/fz_menu_ok.wav
 $sound menu/backup        sounds/fz_menu_back.wav
 
-// ---- 敌人语音（18 条，规范见 docs/配音设计.md）----
+// ---- 敌人语音（36 条；导入与限频见 docs/音频与配音.md）----
 // 素材经 tools/import_voice.py 处理：44.1k/单声道/16-bit、裁头尾静音、
 // 内部长停顿压到 0.28 s、speechnorm 拉齐到 -16 LUFS 附近。
 $sound fz/voice/shill_sight     sounds/voice/FZSHL_SIGHT.wav
