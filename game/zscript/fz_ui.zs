@@ -280,7 +280,7 @@ class FZIntroMenu : Menu
 		String tt = PageTitle(mPage);
 		VT(title, 24, oy + 8, tt, 2.0);
 
-		String pg = String.Format("%d / %d", mPage + 1, Pages());
+		String pg = String.Format("第%d章  %d / %d", mChapter, mPage + 1, Pages());
 		int pw = mFont.StringWidth(pg);
 		VT(mFont, 376 - pw, oy + 14, pg);
 
@@ -302,7 +302,9 @@ class FZIntroMenu : Menu
 			y += fh + 2;
 		}
 
-		String hint = "[回车 / 鼠标左键] 继续    [ESC] 跳过";
+		String hint = mArchive
+			? "[←/→] 切换章节   [回车 / 鼠标左键] 继续   [ESC] 关闭"
+			: "[回车 / 鼠标左键] 继续    [ESC] 跳过";
 		int hw = mFont.StringWidth(hint);
 		VT(mFont, 200 - hw / 2.0, oy + kDesignH - fh - 2, hint);
 	}
@@ -344,6 +346,14 @@ class FZIntroMenu : Menu
 		Commit();
 	}
 
+	// 只在回看模式生效：四章开场说明轮着看，默认从第一章（操作指引）开始。
+	private void SwitchChapter(int delta)
+	{
+		mChapter = ((mChapter - 1 + delta + 4) % 4) + 1;
+		LoadPage(0);
+		MenuSound("menu/cursor");
+	}
+
 	private void Commit()
 	{
 		// FZIntroDone 在 Open() 里就已经发过（防止 CheckIntro 反复弹），
@@ -368,6 +378,20 @@ class FZIntroMenu : Menu
 			case MKEY_Back:
 				Commit();
 				return true;
+			case MKEY_Left:
+				if (mArchive)
+				{
+					SwitchChapter(-1);
+					return true;
+				}
+				break;
+			case MKEY_Right:
+				if (mArchive)
+				{
+					SwitchChapter(1);
+					return true;
+				}
+				break;
 		}
 		return Super.MenuEvent(mkey, fromcontroller);
 	}
@@ -545,7 +569,9 @@ class FZGlobal : StaticEventHandler
 		if (e.Name == 'fz_intro')
 		{
 			let cur = FZIntroMenu(Menu.GetCurrentMenu());
-			if (cur == null) FZIntroMenu.Open(FZIntroMenu.ChapterFor(level.mapname), true);
+			// 回看固定从第一章开始：打完终章回标题后 level.mapname 还停在 FZ04，
+			// 之前照着它开就成了“终章前引导”，没有操作指引。四章可在里面用 ←/→ 切换。
+			if (cur == null) FZIntroMenu.Open(1, true);
 		}
 		else if (e.Name == 'fz_gallery')
 		{

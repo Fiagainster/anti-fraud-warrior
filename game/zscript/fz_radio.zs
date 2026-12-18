@@ -250,6 +250,15 @@ class FZRadioHandler : EventHandler
 		if (h != null) h.Say(id, pri);
 	}
 
+	// 终端提示 / 答题反馈：必须"此刻就说"，顶掉正在播的那句并清空排队。
+	// 终端挨得近、玩家答得快时，按普通优先级排队只会让上一题的话晚到，
+	// 所以这三类（靠近 / 答对 / 答错）不走 Say() 的排队。
+	static void SayNowGlobal(int id, int pri = 0)
+	{
+		let h = FZRadioHandler(EventHandler.Find('FZRadioHandler'));
+		if (h != null) h.SayNow(id, pri);
+	}
+
 	static void ReplayGlobal()
 	{
 		let h = FZRadioHandler(EventHandler.Find('FZRadioHandler'));
@@ -365,6 +374,15 @@ class FZRadioHandler : EventHandler
 			mPend = id;
 			mPendPri = pri;
 		}
+	}
+
+	// 立即开口：不排到当前那句后面，也不把被打断的旧话留进排队位。
+	void SayNow(int id, int pri)
+	{
+		if (id <= 0) return;
+		mPend = 0;
+		mPendPri = 0;
+		Start(id, pri);
 	}
 
 	void Replay()

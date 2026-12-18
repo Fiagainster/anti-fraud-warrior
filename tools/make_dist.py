@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the distributable demo folder (and zip) from the repo.
 
-Layout of dist/fanzha-demo-v1.4:
+Layout of dist/fanzha-demo-v1.5:
   uzdoom.exe + engine pk3s/dlls   (vendor/uzdoom-5.0.3)
   freedoom1.wad                   (vendor/freedoom-0.13.0, BSD)
   fanzha-demo.pk3                 (build/, our content)
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-NAME = "fanzha-demo-v1.4"
+NAME = "fanzha-demo-v1.5"
 PKG = DIST / NAME
 
 ENGINE = ROOT / "vendor/uzdoom-5.0.3"
@@ -121,11 +121,11 @@ FREE_BAT = RUN_BAT.replace(
     "+set vid_defwidth 1280 +set vid_defheight 720",
 )
 
-README = """反诈战士 · 四章完整演示 v1.4
+README = """反诈战士 · 四章完整演示 v1.5
 =================================
 
 一款用 DOOM 引擎制作的反诈宣传 FPS（公安 / 社区 / 校园向）。
-（v1.4：净网脉冲伤害、HUD 下一步目标、开场说明、红包诱饵落点与若干文字口径的修订版）
+（v1.5：净网脉冲保底拾取、周队电台即时播报、巡礼必定出声、开场回看修正）
 
 启动
 ----

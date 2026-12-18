@@ -1689,6 +1689,9 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     # 终章补给：终章没有普通补给点，选关/弹尽时会变成资源墙。
     # 放在起点/蓝区/红区/脊背，三塔与 Boss 弹道之外，玩家顺路就能拿。
     m.thing(330, 320, STIMPACK)      # 起点→脊背
+    # 净网脉冲在第二章黄门后的摊位只有一把（(1350,450)），很多人打完整局都没看见。
+    # 终章起点→脊背的主干道上放一把保底：没拿过的现在拿，拿过的补能量。
+    m.thing(380, 128, 2004)
     m.thing(700, 720, SHELLS)        # 蓝区
     m.thing(1200, 320, 2007)         # 脊背，靠近红门
     m.thing(1560, 300, 2012)         # 红区，Boss 房入口前
@@ -2497,4 +2500,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
-

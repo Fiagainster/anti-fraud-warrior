@@ -1039,7 +1039,7 @@ class FZPlayEvents : EventHandler
 			FZAch.OnCorrect(pl);
 			FZAch.OnGateCorrect(pl, gid);
 			FZGallery.UnlockQuestion(pl, gid);
-			FZRadioHandler.SayGlobal(FZRadioData.Correct(gid), 1);
+			FZRadioHandler.SayNowGlobal(FZRadioData.Correct(gid), 1);
 			pl.A_StartSound("fz/gate_close", CHAN_AUTO);
 			pl.GiveInventory(GateStage(gid), 1);
 			pl.GiveInventory("ArmorBonus", 10); // 防骗盾 +10
@@ -1062,7 +1062,7 @@ class FZPlayEvents : EventHandler
 		else
 		{
 			FZAch.OnWrong(pl);
-			FZRadioHandler.SayGlobal(FZRadioData.Wrong(gid), 2);
+			FZRadioHandler.SayNowGlobal(FZRadioData.Wrong(gid), 2);
 			pl.A_StartSound("fz/alarm", CHAN_AUTO);
 			pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');
 			Ambush(pl, gid);

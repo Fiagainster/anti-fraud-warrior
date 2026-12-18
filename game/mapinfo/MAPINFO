@@ -36,17 +36,18 @@ intermission FZ_END
 	// 怪物巡礼：一只一屏，按一下键让当前这只倒下；Boss 压轴。
 // 顺序：杂兵 → 精英 → 三章主谋 → 织网人；每只配一张专属背景
 // （名字 + 现实映射 + 一句背景故事，见 tools/gen_cast_bg.py）。
-	cast { CastClass = "FZShill" CastName = " " Background = "FZBGFR" }
-	cast { CastClass = "FZRunner" CastName = " " Background = "FZBGRN" }
-	cast { CastClass = "FZScalper" CastName = " " Background = "FZBGSC" }
-	cast { CastClass = "FZBroker" CastName = " " Background = "FZBGBK" }
-	cast { CastClass = "FZLinker" CastName = " " Background = "FZBGLN" }
-	cast { CastClass = "FZCarder" CastName = " " Background = "FZBGCD" }
-	cast { CastClass = "FZLedger" CastName = " " Background = "FZBGLG" }
-	cast { CastClass = "FZUnsealer" CastName = " " Background = "FZBGUZ" }
-	cast { CastClass = "FZFakeCop" CastName = " " Background = "FZBGCP" }
-	cast { CastClass = "FZChairman" CastName = " " Background = "FZBGCH" }
-	cast { CastClass = "FZWeaver" CastName = " " Background = "FZBGWV" }
+	// 巡礼专用子类（fz_cast.zs）：登场 / 按键倒下都必定说台词。
+	cast { CastClass = "FZCastShill" CastName = " " Background = "FZBGFR" }
+	cast { CastClass = "FZCastRunner" CastName = " " Background = "FZBGRN" }
+	cast { CastClass = "FZCastScalper" CastName = " " Background = "FZBGSC" }
+	cast { CastClass = "FZCastBroker" CastName = " " Background = "FZBGBK" }
+	cast { CastClass = "FZCastLinker" CastName = " " Background = "FZBGLN" }
+	cast { CastClass = "FZCastCarder" CastName = " " Background = "FZBGCD" }
+	cast { CastClass = "FZCastLedger" CastName = " " Background = "FZBGLG" }
+	cast { CastClass = "FZCastUnsealer" CastName = " " Background = "FZBGUZ" }
+	cast { CastClass = "FZCastFakeCop" CastName = " " Background = "FZBGCP" }
+	cast { CastClass = "FZCastChairman" CastName = " " Background = "FZBGCH" }
+	cast { CastClass = "FZCastWeaver" CastName = " " Background = "FZBGWV" }
 	cast { CastClass = "FZCaseCard1" Background = "FZCASTBG" }
 	cast { CastClass = "FZCaseCard2" Background = "FZCASTBG" }
 	cast { CastClass = "FZCaseCard3" Background = "FZCASTBG" }
@@ -126,4 +127,3 @@ map FZ01 "第一章：刷单深渊" { Next = "FZ02" Sky1 = "SKY1" Music = "music
 map FZ02 "第二章：装备黑市" { Next = "FZ03" Sky1 = "SKY2" Music = "music/ch2.ogg" }
 map FZ03 "第三章：警服幻影" { Next = "FZ04" Sky1 = "SKY3" Music = "music/ch3.ogg" }
 map FZ04 "终局：织网人" { Sky1 = "SKY4" Music = "music/boss.ogg" }
-

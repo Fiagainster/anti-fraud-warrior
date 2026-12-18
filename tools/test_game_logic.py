@@ -461,6 +461,10 @@ def test_thing_numbers(chapters, doomed, zs):
         baits = [t for t in w["things"] if t[3] == gen_maps.ED_BAIT]
         check("%s: 至少 1 只红包诱饵" % ch["name"], len(baits) >= 1,
               "bait=%d" % len(baits))
+        if ch["name"] in ("FZ02", "FZ04"):
+            check("%s: 有净网脉冲拾取（2004）" % ch["name"],
+                  counts.get(2004, 0) >= 1,
+                  "plasma=%d" % counts.get(2004, 0))
 
     check("四只新怪都在至少一章落图（不能只建类）",
           seen_new == {gen_maps.ED_LINKER, gen_maps.ED_CARDER,
@@ -1179,9 +1183,18 @@ def test_r1_ui(zs: str) -> None:
                           "FZCaseCard7", "FZCaseCard8", "FZCaseCard9",
                           "FZCaseCard10")]
     check("巡礼有 11 只怪，Boss 压轴",
-          len(monsters) == 11 and monsters[-1][0] == "FZWeaver"
-          and monsters[-2][0] == "FZChairman",
+          len(monsters) == 11 and monsters[-1][0] == "FZCastWeaver"
+          and monsters[-2][0] == "FZCastChairman",
           "%d 只，末尾 %s" % (len(monsters), [m[0] for m in monsters[-3:]]))
+    cast_zs = strip_comments(read(ZSCRIPT / "fz_cast.zs"))
+    cast_classes = dict(re.findall(
+        r"class\s+(FZCast\w+)\s*:\s*\w+\s*\{(.*?)\n\}", cast_zs, re.S))
+    check("巡礼用专用演员类：11 只怪登场 / 倒下都必定有台词",
+          "fz_cast.zs" in read(GAME / "zscript.txt")
+          and all(c in cast_classes
+                  and re.search(r'SeeSound\s+"fz/voice/', cast_classes[c])
+                  and re.search(r'DeathSound\s+"fz/voice/', cast_classes[c])
+                  for c, _n, _b in monsters))
     check("每只怪都有专属背景 + 中文名",
           bool(monsters) and all(n and b != "FZCASTBG" for _c, n, b in monsters))
     missing_bg = [b for _c, _n, b in monsters
@@ -1201,6 +1214,10 @@ def test_r1_ui(zs: str) -> None:
     check("FZGlobal 接住 fz_intro 回看事件",
           re.search(r"class\s+FZGlobal\s*:\s*StaticEventHandler", ui)
           is not None and "fz_intro" in ui)
+    check("行动简报回看固定从第一章开始，档案里可 ←/→ 换章",
+          "FZIntroMenu.Open(1, true)" in ui
+          and "SwitchChapter" in ui and "MKEY_Left" in ui
+          and "MKEY_Right" in ui)
     check("MAPINFO 注册 FZGlobal",
           'addeventhandlers = "FZGlobal"' in mapinfo)
     check("卷宗称号与改造计划一致（五档）",
@@ -1269,6 +1286,11 @@ def test_r2_ui(zs: str) -> None:
           r.returncode == 0, (r.stdout or r.stderr).strip()[:120])
     check("LineTics 会取音频时长与字数估算的较大者",
           "FZRadioDur.Tics(id)" in radio and "max(real + 12, est)" in radio)
+    check("终端提示 / 答题反馈即时抢占旧台词（SayNowGlobal）",
+          "void SayNow(" in radio and "SayNowGlobal" in radio
+          and "SayNowGlobal(FZRadioData.Approach" in zs
+          and "SayNowGlobal(FZRadioData.Correct" in gates
+          and "SayNowGlobal(FZRadioData.Wrong" in gates)
 
     # 开场说明（4 页）和本章引导抢屏的问题：WorldLoaded 不许直接 Say，
     # 必须等 FZIntroMenu 关掉（FZIntroClosed）再播。

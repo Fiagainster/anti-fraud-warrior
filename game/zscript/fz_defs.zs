@@ -333,7 +333,7 @@ class FZGateTerminal : Inventory abstract
 		if (!mSaidApproach)
 		{
 			mSaidApproach = true;
-			FZRadioHandler.SayGlobal(FZRadioData.Approach(GateId()), 1);
+			FZRadioHandler.SayNowGlobal(FZRadioData.Approach(GateId()), 1);
 		}
 
 		let lock = FZGateLock(Actor.Spawn("FZGateLock"));
