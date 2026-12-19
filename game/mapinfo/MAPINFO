@@ -110,6 +110,21 @@ doomednums
 	3974 = FZSealProp
 	3975 = FZScriptProp
 	3976 = FZRedPacketBait
+	3977 = FZTrainLight
+	3978 = FZVictimPhone
+	3979 = FZAuction1
+	3980 = FZAuction2
+	3981 = FZAuction3
+	3982 = FZAuction4
+	3983 = FZStageCamProp
+	3984 = FZUniformRackProp
+	3985 = FZCashBoxProp
+	3986 = FZFloorBtn1
+	3987 = FZFloorBtn2
+	3988 = FZLiftBUp
+	3989 = FZLiftBDown
+	3990 = FZLiftCUp
+	3991 = FZLiftCDown
 }
 
 clearepisodes

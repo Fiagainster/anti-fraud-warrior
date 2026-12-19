@@ -104,6 +104,28 @@ class FZRadioDur
 			case 1703: return 133;   // 3.79s
 			case 1710: return 132;   // 3.76s
 			case 1720: return 145;   // 4.14s
+			case 1731: return 196;   // 5.60s
+			case 1801: return 182;   // 5.20s
+			case 1802: return 228;   // 6.50s
+			case 1803: return 147;   // 4.20s
+			case 1804: return 210;   // 6.00s
+			case 1805: return 217;   // 6.20s
+			case 1806: return 203;   // 5.80s
+			case 1807: return 217;   // 6.20s
+			case 2811: return 189;   // 5.40s
+			case 2812: return 175;   // 5.00s
+			case 2813: return 168;   // 4.80s
+			case 2814: return 182;   // 5.20s
+			case 3811: return 182;   // 5.20s
+			case 3812: return 175;   // 5.00s
+			case 3813: return 189;   // 5.40s
+			case 3814: return 203;   // 5.80s
+			case 3815: return 210;   // 6.00s
+			case 4810: return 105;   // 3.00s
+			case 4811: return 161;   // 4.60s
+			case 4812: return 175;   // 5.00s
+			case 4813: return 175;   // 5.00s
+			case 4814: return 168;   // 4.80s
 		}
 		return 0;
 	}

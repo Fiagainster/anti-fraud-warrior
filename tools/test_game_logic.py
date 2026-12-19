@@ -726,16 +726,73 @@ def seg_cross(p1, p2, p3, p4) -> bool:
 
 
 def test_verticality(chapters):
-    """FZ02 must have a walkable two-storey wing, not just 16-unit daises."""
-    print("\n== 竖向空间（FZ02 双层侧翼） ==")
+    """FZ02 and the Chapter-1 remake must have real walkable height layers."""
+    print("\n== 竖向空间（FZ02 双层侧翼 / FZ01 四层大厅） ==")
     ch = next(c for c in chapters if c["name"] == "FZ02")
-    _m, w = chapter_map(ch)
+    m, w = chapter_map(ch)
     floors = [s["floor"] for s in w["sectors"]]
     check("FZ02 有 64 高上层扇区", any(f >= 64 for f in floors),
           "floors=%s" % sorted(set(floors)))
     check("FZ02 有 16/32/48 三级楼梯扇区",
           all(any(f == h for f in floors) for h in (16, 32, 48)),
           "floors=%s" % sorted(set(floors)))
+    check("FZ02 有交易坑 -16", -16 in floors,
+          "floors=%s" % sorted(set(floors)))
+    for key, want, label in (
+            ("trade_pit", -16, "交易坑 -16"),
+            ("loft_high", 64, "西边廊高层 +64"),
+            ("bridge", 64, "新栈桥 +64"),
+            ("landing", 16, "北摊下行落点 +16"),
+            ("boss_dais", 32, "拍卖台 Boss +32"),
+            ("boss_anchor", 0, "拍卖台地面落点 0")):
+        sec = sector_at(w, *m.marks[key])
+        check("FZ02 %s 的扇区地面正确" % label,
+              w["sectors"][sec]["floor"] == want,
+              "got %s want %s" % (w["sectors"][sec]["floor"], want))
+
+    ch3 = next(c for c in chapters if c["name"] == "FZ03")
+    m3, w3 = chapter_map(ch3)
+    floors3 = {s["floor"] for s in w3["sectors"]}
+    check("FZ03 有 +64 观察台与 -16 档案销毁坑",
+          64 in floors3 and -16 in floors3,
+          "floors=%s" % sorted(floors3))
+    for key, want, label in (
+            ("gallery3", 64, "大厅观察台 +64"),
+            ("case_counter", 16, "受理台 +16"),
+            ("archive_pit", -16, "档案销毁坑 -16"),
+            ("boss_dais", 16, "指挥棚台 +16")):
+        sec = sector_at(w3, *m3.marks[key])
+        check("FZ03 %s 的扇区地面正确" % label,
+              w3["sectors"][sec]["floor"] == want,
+              "got %s want %s" % (w3["sectors"][sec]["floor"], want))
+    check("FZ03 可选观察台路线有独立的 15 个路点",
+          len(getattr(m3, "route_loop", ())) >= 15,
+          "route_loop=%d" % len(getattr(m3, "route_loop", ())))
+
+    ch1 = next(c for c in chapters if c["name"] == "FZ01")
+    m1, w1 = chapter_map(ch1)
+    floors1 = {s["floor"] for s in w1["sectors"]}
+    for h in (-32, 0, 16, 32, 48, 96):
+        check("FZ01 有 %+d 高度的可走扇区" % h, h in floors1,
+              "floors=%s" % sorted(floors1))
+    for key, want, label in (
+            ("qc_deck", 48, "L1 质检台 +48"),
+            ("gallery", 96, "L2 钢格回廊 +96"),
+            ("b_stage", 32, "B 晒单舞台 +32"),
+            ("b_bridge", 96, "B 后场天桥 +96"),
+            ("boss_dais", 32, "Boss 分红台 +32"),
+            ("pit", -32, "B1 下沉流水线槽 -32"),
+            ("pit_ramp", -16, "下沉槽坡道 -16")):
+        sec = sector_at(w1, *m1.marks[key])
+        check("FZ01 %s 的扇区地面正确" % label,
+              w1["sectors"][sec]["floor"] == want,
+              "got %s want %s" % (w1["sectors"][sec]["floor"], want))
+    door_sec = sector_at(w1, *m1.marks["return_door"])
+    check("FZ01 +96 回访蓝门门扇与两端同高",
+          w1["sectors"][door_sec]["floor"] == 96
+          and w1["sectors"][door_sec]["ceil"] == 96,
+          "floor=%s ceil=%s" % (w1["sectors"][door_sec]["floor"],
+                                w1["sectors"][door_sec]["ceil"]))
 
 
 def test_route(chapters):

@@ -29,6 +29,13 @@ class FZBotEvents : EventHandler
 	double sideDir;
 	int stuckSameWp;
 	int stuckWpIdx;
+	int liftGoal;
+	int liftWait;
+	// Per-waypoint watchdog: if a leg cannot finish within 5 s the bot does
+	// an alternating strafe; at 12 s it exits with STUCK-EXIT so the outer
+	// driver cannot sit on a closed door until the full timeout.
+	int wpTicks;
+	double backDir;
 
 	// ---- route waypoints -----------------------------------------------
 	// The coordinates live in fzbot_routes.zs, generated from the same
@@ -40,9 +47,27 @@ class FZBotEvents : EventHandler
 	// index comes from the generated table too - the retry seam rewinds
 	// there, and a hard-coded index pointed at an evidence crate the last
 	// time the layout changed.
-	double Wpx(int i) { return FZBotRoutes.X(level.mapname, i); }
-	double Wpy(int i) { return FZBotRoutes.Y(level.mapname, i); }
-	int WpCount() { return FZBotRoutes.Count(level.mapname); }
+	bool LoopMode()
+	{
+		CVar lp = CVar.FindCVar("fz_bot_loop");
+		return lp != null && lp.GetInt() == 1
+			&& FZBotRoutes.LoopCount(level.mapname) > 0;
+	}
+	double Wpx(int i)
+	{
+		if (LoopMode()) return FZBotRoutes.LoopX(level.mapname, i);
+		return FZBotRoutes.X(level.mapname, i);
+	}
+	double Wpy(int i)
+	{
+		if (LoopMode()) return FZBotRoutes.LoopY(level.mapname, i);
+		return FZBotRoutes.Y(level.mapname, i);
+	}
+	int WpCount()
+	{
+		if (LoopMode()) return FZBotRoutes.LoopCount(level.mapname);
+		return FZBotRoutes.Count(level.mapname);
+	}
 
 	override void WorldLoaded(WorldEvent e)
 	{
@@ -54,6 +79,10 @@ class FZBotEvents : EventHandler
 		stuckSameWp = 0;
 		stuckWpIdx = -1;
 		sideTicks = 0;
+		wpTicks = 0;
+		backDir = 0.0;
+		liftGoal = -1;
+		liftWait = 0;
 		retries = 0;
 		// a level restart (death without a save) re-arms the route, so the
 		// one-shot markers must be cleared or later chapters stay silent
@@ -144,7 +173,6 @@ class FZBotEvents : EventHandler
 	// range instead of relying on the waypoint line to graze it.
 	Actor SeekGate(Actor pl)
 	{
-		if (pl.CountInv("FZGateCool") > 0) return null;
 		Actor best = null;
 		double bestD = 128.0 * 128.0;
 		ActorIterator it = level.CreateActorIterator(3942);
@@ -158,6 +186,23 @@ class FZBotEvents : EventHandler
 			if (d2 < bestD) { bestD = d2; best = a; }
 		}
 		return best;
+	}
+
+	// Once the chapter boss drops the master proof, walk to it before the
+	// exit.  In FZ02 the boss teleports, so the proof can lie at any of the
+	// four auction-floor anchors rather than on the fixed route.
+	Actor SeekProof(Actor pl)
+	{
+		if (pl.CountInv("FZStage3") > 0) return null;
+		ThinkerIterator it = ThinkerIterator.Create('Actor');
+		for (let a = Actor(it.Next()); a != null; a = Actor(it.Next()))
+		{
+			if (a.GetClassName() != 'FZMasterProof') continue;
+			double dx = a.Pos.X - pl.Pos.X;
+			double dy = a.Pos.Y - pl.Pos.Y;
+			if (dx * dx + dy * dy < 600.0 * 600.0) return a;
+		}
+		return null;
 	}
 
 	override void WorldTick()
@@ -199,6 +244,67 @@ class FZBotEvents : EventHandler
 		CVar combat = CVar.FindCVar("fz_bot_combat");
 		if (combat != null && combat.GetInt() == 1) BotCombat(pl);
 
+		// Finale has THREE separate cars. Find the real button actor by its
+		// registered class name and invoke its virtual Used() with the real
+		// card in inventory; each car has its own tagged sector/floor.
+		if (level.mapname == "FZ04")
+		{
+			Sector ca = level.PointInSector((1376.0, 1248.0));
+			Sector cb = level.PointInSector((2240.0, 1472.0));
+			Sector cc = level.PointInSector((2464.0, 1056.0));
+			double cfa = ca == null ? 0.0 : ca.CenterFloor();
+			double cfb = cb == null ? 0.0 : cb.CenterFloor();
+			double cfc = cc == null ? 0.0 : cc.CenterFloor();
+			if (liftGoal >= 0)
+			{
+				bool arrived = (liftGoal == 192 && cfa >= 191.0)
+					|| (liftGoal == 384 && cfb >= 383.0)
+					|| (liftGoal == 576 && cfc >= 575.0);
+				if (arrived || liftWait <= 0) liftGoal = -1;
+				else liftWait--;
+			}
+			if (liftGoal < 0)
+			{
+				name btnName = '';
+				int goal = 0;
+				if (cfa < 1.0 && pl.CountInv("BlueCard") > 0)
+				{
+					btnName = 'FZFloorBtn2';
+					goal = 192;
+				}
+				else if (cfb >= 191.0 && cfb < 193.0 && pl.CountInv("YellowCard") > 0)
+				{
+					btnName = 'FZLiftBUp';
+					goal = 384;
+				}
+				else if (cfc >= 383.0 && cfc < 385.0 && pl.CountInv("RedCard") > 0)
+				{
+					btnName = 'FZLiftCUp';
+					goal = 576;
+				}
+				if (btnName != '')
+				{
+					ThinkerIterator bi = ThinkerIterator.Create(btnName);
+					Actor nearBtn = null;
+					double bestD = 90.0;
+					for (Actor a = Actor(bi.Next()); a != null; a = Actor(bi.Next()))
+					{
+						double dxb = a.Pos.X - pl.Pos.X;
+						double dyb = a.Pos.Y - pl.Pos.Y;
+						double db = sqrt(dxb * dxb + dyb * dyb);
+						if (db < bestD) { bestD = db; nearBtn = a; }
+					}
+					if (nearBtn != null && nearBtn.Used(pl))
+					{
+						liftGoal = goal;
+						liftWait = 420;
+						double cfNow = goal == 192 ? cfa : (goal == 384 ? cfb : cfc);
+						Console.Printf("FZBOT: lift press %s floor=%.0f goal=%d", btnName, cfNow, liftGoal);
+					}
+				}
+			}
+		}
+
 		// test seam: drop the chapter boss as soon as the bot is inside the
 		// boss room, so WorldThingDied -> FZMasterProof -> FZStage3 gets
 		// exercised deterministically. This is the same damage path a player
@@ -207,7 +313,11 @@ class FZBotEvents : EventHandler
 		// Wait for wp24, not wp23: the finale's wp23 is the shield-terminal
 		// cluster, and killing the boss there would hit an invulnerable boss
 		// and set bossKilled before the three shield menus are answered.
-		if (kb != null && kb.GetInt() == 1 && !bossKilled && wp >= 24)
+		// Finale: Weaver is shield-locked. The bot MUST collect the three
+		// shield tokens through towers 45 -> 46 -> 47 first; only then is the
+		// seam allowed to finish the boss. Do not try to bypass the lock.
+		bool shieldReady = (level.mapname != "FZ04" || pl.CountInv("FZShield3") > 0);
+		if (kb != null && kb.GetInt() == 1 && !bossKilled && wp >= 24 && shieldReady)
 		{
 			ThinkerIterator bi = ThinkerIterator.Create('BaronOfHell');
 			for (let b = Actor(bi.Next()); b != null; b = Actor(bi.Next()))
@@ -275,10 +385,36 @@ class FZBotEvents : EventHandler
 			return;
 		}
 
+		wpTicks++;
+		if ((wpTicks == 5 * 35 || wpTicks == 8 * 35) && sideTicks == 0)
+		{
+			backDir = (backDir < 0.0) ? 1.0 : -1.0;
+			sideDir = backDir;
+			sideTicks = 24;
+			Console.Printf("FZBOT: evade at wp %d (%.0f, %.0f)",
+				wp, pl.Pos.X, pl.Pos.Y);
+		}
+		if (wpTicks >= 12 * 35)
+		{
+			if (!routeDone)
+			{
+				routeDone = true;
+				Console.Printf("FZBOT: STUCK-EXIT at wp %d (%.0f, %.0f) st1=%d red=%d",
+					wp, pl.Pos.X, pl.Pos.Y, pl.CountInv("FZStage1"),
+					pl.CountInv("RedCard"));
+				LevelLocals.MakeScreenShot();
+			}
+			return;
+		}
+
 		double dx = Wpx(wp) - pl.Pos.X;
 		double dy = Wpy(wp) - pl.Pos.Y;
 		double dist = sqrt(dx * dx + dy * dy);
-		if (dist < 20)
+		// FZ01 door approaches are narrow: accept a tighter radius so an
+		// off-centre arrival cannot count as "reached" and then send the bot
+		// diagonally into the wall beside a 64-wide doorway.
+		double reach = (level.mapname == "FZ01") ? 10.0 : 20.0;
+		if (dist < reach)
 		{
 			Console.Printf("FZBOT: reached wp %d (%.0f, %.0f) ev=%d red=%d st1=%d st2=%d st3=%d",
 				wp, pl.Pos.X, pl.Pos.Y, pl.CountInv("FZEvidence"),
@@ -286,6 +422,8 @@ class FZBotEvents : EventHandler
 				pl.CountInv("FZStage2"), pl.CountInv("FZStage3"));
 			LevelLocals.MakeScreenShot();
 			wp++;
+			wpTicks = 0;
+			sideTicks = 0;
 			stuckTicks = 0;
 			lastX = pl.Pos.X;
 			lastY = pl.Pos.Y;
@@ -311,6 +449,8 @@ class FZBotEvents : EventHandler
 			// to the mouth and back is still a real second visit.
 			wp = FZBotRoutes.GateA(level.mapname) - 1;
 			if (wp < 0) wp = 0;
+			wpTicks = 0;
+			sideTicks = 0;
 			Console.Printf("FZBOT: retry gate A (#%d)", retries);
 			return;
 		}
@@ -324,6 +464,19 @@ class FZBotEvents : EventHandler
 			{
 				pl.angle = atan2(gdy, gdx);
 				pl.vel = (gdx / gd * 5.0, gdy / gd * 5.0, pl.vel.z);
+			}
+			return;
+		}
+		let proof = SeekProof(pl);
+		if (proof != null)
+		{
+			double pdx = proof.Pos.X - pl.Pos.X;
+			double pdy = proof.Pos.Y - pl.Pos.Y;
+			double pd = sqrt(pdx * pdx + pdy * pdy);
+			if (pd > 0.1)
+			{
+				pl.angle = atan2(pdy, pdx);
+				pl.vel = (pdx / pd * 5.0, pdy / pd * 5.0, pl.vel.z);
 			}
 			return;
 		}
@@ -381,6 +534,8 @@ class FZBotEvents : EventHandler
 				if (stuckSameWp >= 3 && wp > 0)
 				{
 					wp--;
+					wpTicks = 0;
+					sideTicks = 0;
 					stuckSameWp = 0;
 					Console.Printf("FZBOT: backtrack to wp %d", wp);
 				}
@@ -465,6 +620,7 @@ class FZBotEvents : EventHandler
 			}
 			// 选项在屏幕上是打乱的：按语义找行（0 = 正确项，1 = 第一个错误项）
 			cm.mSelection = cm.SlotFor(mode == 2 ? 1 : 0);
+			cm.mAutoCommit = true;
 			m.MenuEvent(Menu.MKEY_Enter, false);
 		}
 	}

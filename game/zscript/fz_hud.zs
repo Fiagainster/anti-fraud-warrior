@@ -79,7 +79,7 @@ class FZStatusBar : BaseStatusBar
 		bool closed = CaseClosed();
 		if (level.mapname == "FZ01")
 		{
-			if (c == 0) return "调查刷单群";
+			if (c == 0) return "答题拿蓝卡";
 			if (c == 1) return "识破共享屏幕陷阱";
 			if (c == 2) return "追查解冻金骗局";
 			if (!closed) return "击败群主闪电哥";

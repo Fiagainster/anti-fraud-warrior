@@ -357,3 +357,98 @@ $sound fz/radio_static sounds/fz_radio_static.wav
 $limit fz/achievement 1
 $limit fz/radio_static 1
 // ---- 通用音效覆盖结束 ----
+
+// ---- 第一章垂直化重制新增：周队文本已就绪，以下为静音占位 WAV ----
+// 配音完成后直接替换同名文件即可；不要改 ID，脚本/字幕按 ID 绑定。
+$sound fz/radio/1801 sounds/radio/FZRADIO_1801.wav
+$limit fz/radio/1801 1
+$sound fz/radio/1802 sounds/radio/FZRADIO_1802.wav
+$limit fz/radio/1802 1
+$sound fz/radio/1803 sounds/radio/FZRADIO_1803.wav
+$limit fz/radio/1803 1
+$sound fz/radio/1731 sounds/radio/FZRADIO_1731.wav
+$limit fz/radio/1731 1
+$sound fz/radio/1804 sounds/radio/FZRADIO_1804.wav
+$limit fz/radio/1804 1
+$sound fz/radio/1805 sounds/radio/FZRADIO_1805.wav
+$limit fz/radio/1805 1
+$sound fz/radio/1806 sounds/radio/FZRADIO_1806.wav
+$limit fz/radio/1806 1
+$sound fz/radio/1807 sounds/radio/FZRADIO_1807.wav
+$limit fz/radio/1807 1
+
+// ---- 第二章新周队文本：静音占位 WAV，等补录 ----
+$sound fz/radio/2811 sounds/radio/FZRADIO_2811.wav
+$limit fz/radio/2811 1
+$sound fz/radio/2812 sounds/radio/FZRADIO_2812.wav
+$limit fz/radio/2812 1
+$sound fz/radio/2813 sounds/radio/FZRADIO_2813.wav
+$limit fz/radio/2813 1
+$sound fz/radio/2814 sounds/radio/FZRADIO_2814.wav
+$limit fz/radio/2814 1
+
+// ---- 第三章新周队文本：静音占位 WAV，等补录 ----
+$sound fz/radio/3811 sounds/radio/FZRADIO_3811.wav
+$limit fz/radio/3811 1
+$sound fz/radio/3812 sounds/radio/FZRADIO_3812.wav
+$limit fz/radio/3812 1
+$sound fz/radio/3813 sounds/radio/FZRADIO_3813.wav
+$limit fz/radio/3813 1
+$sound fz/radio/3814 sounds/radio/FZRADIO_3814.wav
+$limit fz/radio/3814 1
+$sound fz/radio/3815 sounds/radio/FZRADIO_3815.wav
+$limit fz/radio/3815 1
+
+// ---- 第四章新周队文本：静音占位 WAV，等补录 ----
+$sound fz/radio/4810 sounds/radio/FZRADIO_4810.wav
+$limit fz/radio/4810 1
+$sound fz/radio/4811 sounds/radio/FZRADIO_4811.wav
+$limit fz/radio/4811 1
+$sound fz/radio/4812 sounds/radio/FZRADIO_4812.wav
+$limit fz/radio/4812 1
+$sound fz/radio/4813 sounds/radio/FZRADIO_4813.wav
+$limit fz/radio/4813 1
+$sound fz/radio/4814 sounds/radio/FZRADIO_4814.wav
+$limit fz/radio/4814 1
+
+// ---- 第一章垂直化重制：环境音 / 假到账 / 灯泡碎 ----
+$sound fz/conveyor sounds/fz_conveyor.wav
+$limit fz/conveyor 1
+$sound fz/chat_ping sounds/fz_chat_ping.wav
+$limit fz/chat_ping 1
+$sound fz/fake_pay sounds/fz_fake_pay.wav
+$limit fz/fake_pay 1
+$sound fz/lamp_break sounds/fz_lamp_break.wav
+$limit fz/lamp_break 1
+
+// ---- 第二章「装备黑市」：夜市广播 / 高处嗡鸣 / 假掉宝 / 拍卖槌 ----
+$sound fz/market_pa sounds/fz_market_pa.wav
+$limit fz/market_pa 1
+$sound fz/holo_drone sounds/fz_holo_drone.wav
+$limit fz/holo_drone 1
+$sound fz/fake_drop sounds/fz_fake_drop.wav
+$limit fz/fake_drop 1
+$sound fz/auction_bell sounds/fz_auction_bell.wav
+$limit fz/auction_bell 1
+
+// ---- 第三章「警服幻影」：假警局广播 / 补光灯电流 / 纸页 / 布景崩裂 ----
+$sound fz/station_pa sounds/fz_station_pa.wav
+$limit fz/station_pa 1
+$sound fz/ring_light sounds/fz_ring_light.wav
+$limit fz/ring_light 1
+$sound fz/paper_drop sounds/fz_paper_drop.wav
+$limit fz/paper_drop 1
+$sound fz/stage_break sounds/fz_stage_break.wav
+$limit fz/stage_break 1
+
+// ---- 第四章升降台 / 根核底噪 ----
+$sound fz/lift_start sounds/fz_lift_start.wav
+$limit fz/lift_start 1
+$sound fz/lift_loop sounds/fz_lift_loop.wav
+$limit fz/lift_loop 1
+$sound fz/lift_stop sounds/fz_lift_stop.wav
+$limit fz/lift_stop 1
+$sound fz/lift_deny sounds/fz_lift_deny.wav
+$limit fz/lift_deny 1
+$sound fz/root_hum sounds/fz_root_hum.wav
+$limit fz/root_hum 1

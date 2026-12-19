@@ -233,11 +233,16 @@ class FZGateTerminal : Inventory abstract
 	{
 		Super.Tick();
 		if (mCool > 0) mCool--;
-		if (!mArmed && mCool == 0)
+		if (!mArmed)
 		{
 			Actor p = players[0].mo;
-			// Re-arm only after the player has stepped clear (56 units is a
-			// little outside the 16-unit terminal radius + 48-unit height).
+			// Stepping clear re-arms the terminal even while the 4 s cooldown
+			// is still running.  mCool separately blocks TryPickup until the
+			// cooldown ends, so returning early is safe; it no longer leaves
+			// the terminal permanently asleep if the player leaves and comes
+			// back before the cooldown expires (caught by the retry robot:
+			// it left, returned within 4 s, then stood at a dead terminal
+			// without a BlueCard and could never open the first blue door).
 			if (p == null || Distance3D(p) > 56.0) mArmed = true;
 		}
 		UpdateTowerLight();
@@ -582,6 +587,215 @@ class FZScriptProp : Actor
 {
 	Default { Radius 12; Height 18; +SOLID; ProjectilePassHeight -16; }
 	States { Spawn: FZSB A -1; Stop; }
+}
+
+// P1 第一章培训室：补光灯可以打灭，三盏全灭只会触发一次周队提示。
+// 外形沿用 FZLS，不新增美术；死亡帧用引擎隐形占位，让灯直接消失。
+class FZTrainLight : FZLightProp
+{
+	Default
+	{
+		Health 18;
+		+SHOOTABLE
+		+NOBLOOD
+	}
+	States
+	{
+	Spawn:
+		FZLS A -1 Bright;
+		Stop;
+	Death:
+		TNT1 A 0;
+		Stop;
+	}
+}
+
+class FZLightDown : Inventory
+{
+	Default { Inventory.MaxAmount 3; +INVENTORY.UNDROPPABLE; }
+}
+
+// 第二章拍卖台 Boss 房：四个换位落点的全息地灯/号牌。
+// 不参与碰撞、不受重力，Boss/玩家/Boss 证据都能直接站在落点上。
+class FZAuctionLamp : Actor
+{
+	Default
+	{
+		Radius 10;
+		Height 48;
+		+NOBLOCKMAP
+		+NOGRAVITY
+		RenderStyle "Normal";
+	}
+}
+class FZAuction1 : FZAuctionLamp
+{
+	States { Spawn: FZTA A -1 Bright; Stop; }
+}
+class FZAuction2 : FZAuctionLamp
+{
+	States { Spawn: FZTB A -1 Bright; Stop; }
+}
+class FZAuction3 : FZAuctionLamp
+{
+	States { Spawn: FZTC A -1 Bright; Stop; }
+}
+class FZAuction4 : FZAuctionLamp
+{
+	States { Spawn: FZTD A -1 Bright; Stop; }
+}
+
+// 第三章假警局布景道具：三脚架摄像机、无徽章的道具制服架、现金快递箱。
+class FZStageCamProp : Actor
+{
+	Default { Radius 9; Height 44; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZCM A -1; Stop; }
+}
+class FZUniformRackProp : Actor
+{
+	Default { Radius 14; Height 52; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZUR A -1; Stop; }
+}
+class FZCashBoxProp : Actor
+{
+	Default { Radius 14; Height 24; +SOLID; ProjectilePassHeight -16; }
+	States { Spawn: FZCB A -1; Stop; }
+}
+
+// 第四章：三台独立升降台（A: L1<->L2, B: L2<->L3, C: L3<->根核 576）。
+// 按钮都是车台内的可交互实体，各自跟随自己的车台地板；移动用原版
+// Doom 的 Floor_MoveToValue（A_CallSpecial 37，速度 12），不是传送。
+class FZElevatorButton : Actor
+{
+	Default
+	{
+		Radius 8;
+		Height 28;
+		+SOLID
+		+NOBLOOD
+		+NOGRAVITY
+		+NOTELEPORT
+	}
+	virtual int TargetFloor() const { return 0; }
+	virtual name NeedCard() const { return ''; }
+	virtual int LiftTag() const { return 4041; }
+	virtual double LiftX() const { return 1376.0; }
+	virtual double LiftY() const { return 1248.0; }
+
+	override void Tick()
+	{
+		Super.Tick();
+		Sector car = level.PointInSector((LiftX(), LiftY()));
+		if (car != null && abs(Z - car.CenterFloor()) > 0.5)
+			SetZ(car.CenterFloor());
+	}
+
+	override bool Used(Actor user)
+	{
+		if (user == null || user.player == null) return false;
+		name need = NeedCard();
+		if (need != '' && user.CountInv(need) == 0)
+		{
+			user.A_StartSound("fz/lift_deny", CHAN_AUTO, 0, 0.7);
+			FZRadioHandler.SayNowGlobal(4810, 2);
+			Console.Printf("FZDBG: lift deny need=%s", need);
+			return true;
+		}
+		int target = TargetFloor();
+		Sector car = level.PointInSector((LiftX(), LiftY()));
+		if (car == null) return true;
+		double cur = car.CenterFloor();
+		if (abs(cur - target) < 1.0)
+		{
+			Console.Printf("FZDBG: lift already floor=%d", target);
+			return true;
+		}
+		bool ok = A_CallSpecial(37, LiftTag(), 12, target, 0, 0);
+		Console.Printf("FZDBG: lift request tag=%d target=%d from=%.0f ok=%d", LiftTag(), target, cur, ok ? 1 : 0);
+		if (ok) user.A_StartSound("fz/lift_start", CHAN_AUTO, 0, 0.8);
+		return true;
+	}
+}
+class FZFloorBtn1 : FZElevatorButton
+{
+	override int TargetFloor() const { return 0; }
+	States { Spawn: FZBT A -1 Bright; Stop; }
+}
+class FZFloorBtn2 : FZElevatorButton
+{
+	override int TargetFloor() const { return 192; }
+	override name NeedCard() const { return 'BlueCard'; }
+	States { Spawn: FZBT B -1 Bright; Stop; }
+}
+class FZLiftBUp : FZElevatorButton
+{
+	override int TargetFloor() const { return 384; }
+	override name NeedCard() const { return 'YellowCard'; }
+	override int LiftTag() const { return 4042; }
+	override double LiftX() const { return 2240.0; }
+	override double LiftY() const { return 1472.0; }
+	States { Spawn: FZBT C -1 Bright; Stop; }
+}
+class FZLiftBDown : FZElevatorButton
+{
+	override int TargetFloor() const { return 192; }
+	override int LiftTag() const { return 4042; }
+	override double LiftX() const { return 2240.0; }
+	override double LiftY() const { return 1472.0; }
+	States { Spawn: FZBT E -1 Bright; Stop; }
+}
+class FZLiftCUp : FZElevatorButton
+{
+	override int TargetFloor() const { return 576; }
+	override name NeedCard() const { return 'RedCard'; }
+	override int LiftTag() const { return 4043; }
+	override double LiftX() const { return 2464.0; }
+	override double LiftY() const { return 1056.0; }
+	States { Spawn: FZBT D -1 Bright; Stop; }
+}
+class FZLiftCDown : FZElevatorButton
+{
+	override int TargetFloor() const { return 384; }
+	override int LiftTag() const { return 4043; }
+	override double LiftX() const { return 2464.0; }
+	override double LiftY() const { return 1056.0; }
+	States { Spawn: FZBT E -1 Bright; Stop; }
+}
+
+class FZPhoneRead : Inventory
+{
+	Default { Inventory.MaxAmount 1; +INVENTORY.UNDROPPABLE; }
+}
+
+// 小陈留下的手机：可选拾取，拿到的只是只读线索和三条周队旁白，
+// 不加货币、不改分、不参与三道门禁。
+class FZVictimPhone : Inventory
+{
+	Default
+	{
+		Radius 12;
+		Height 10;
+		+FLOORCLIP
+		+INVENTORY.UNDROPPABLE
+		Inventory.PickupSound "fz/keycard";
+	}
+	States
+	{
+	Spawn:
+		FZPH A -1 Bright;
+		Stop;
+	}
+
+	override bool TryPickup(in out Actor toucher)
+	{
+		if (toucher == null || toucher.player == null) return false;
+		toucher.GiveInventory("FZPhoneRead", 1);
+		FZRadioHandler.SayGlobal(1804, 0);
+		FZRadioHandler.SayGlobal(1805, 0);
+		FZRadioHandler.SayGlobal(1806, 0);
+		GoAwayAndDie();
+		return true;
+	}
 }
 
 // 地上的"红包"诱饵：捡了不是白捡 —— 身后立刻冒出两只伏击的刷手，不掉血。

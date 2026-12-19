@@ -19,6 +19,32 @@ class FZRadioData
 			// ---- 章节开场 ----
 			case 1001: return "小陈的案子从刷单广告开始。先看清话术。";
 			case 1002: return "走近数据终端，它会给出三条判断；选错可以退开再想。";
+			// 第一章垂直化重制新增（文本已定，WAV 是静音占位，等周队补录）。
+			case 1801: return "看这条流水线：前面给甜头，后面催加码。换的是单，不是套路。";
+			case 1802: return "真正的受害者不会在群里晒收益。培训室里的小陈手机，才值得你停下来看一眼。";
+			case 1803: return "提现失败还要你交钱？这不是解冻，是第二次收割。";
+			case 1731: return "蓝卡拿到了。大厅南边的培训室，讲的就是这套晒单戏怎么演。";
+			case 1804: return "这是小陈的手机。群里那些收益截图，全是反复彩排出来的。";
+			case 1805: return "她说要先垫付时犹豫过。对方用“最后一单”把她推了下去。";
+			case 1806: return "把手机留在证物袋里。这个故事不是她贪，是骗子够懂她。";
+			case 1807: return "灯一灭，台上就只剩证据。截图里的“爆单”，原来是一盏灯加一叠道具拍出来的。";
+			// 第二章垂直化重制新增（静音占位 WAV，等周队补录）。
+			case 2811: return "先别急着打。抬头看上层，引流客会不断叫人来。";
+			case 2812: return "只走官方担保。加微信便宜，是把你从担保里骗出去。";
+			case 2813: return "短链接、要账号密码，两个凑在一起就是钓鱼。";
+			case 2814: return "暗影会换位。他会出现在四个亮着的落点，别追着背影跑。";
+			// 第三章假警局主题新增（静音占位 WAV，等周队补录）。
+			case 3811: return "别被这身皮唬住。先看它后面是不是布景。";
+			case 3812: return "公检法没有安全账户。挂断，拨 96110。";
+			case 3813: return "不让你告诉家人，就是怕有人把你劝醒。";
+			case 3814: return "能报出身份证号、会发通缉令，都不等于他是警察。";
+			case 3815: return "视频里的警服和通缉令都是搭出来的。绕开柱子，别让追踪咬住。";
+			// 第四章终章升降台（静音占位 WAV，等周队补录）。
+			case 4810: return "楼层权限不足：先拿到对应的门卡。";
+			case 4811: return "三条线，三个壳。顺着发光的线往上找。";
+			case 4812: return "这一层是账本和卡。每一笔流水都在往同一个地方走。";
+			case 4813: return "视频里的权威是戏，可钱和卡的流向不会演。";
+			case 4814: return "三条线都到了同一处。推门，上面就是织网人。";
 			case 1011: return "黑市只认转账。脱离平台，一律当诈骗。";
 			case 1012: return "低价皮肤是饵；官方活动不会私聊要密码。";
 			case 1021: return "假警察最怕挂电话。公检法不电话办案。";
@@ -156,9 +182,9 @@ class FZRadioData
 			case 22: return 1104;
 			case 31: return 1105;
 			case 32: return 1106;
-			case 13: return 1107;
-			case 14: return 1108;
-			case 23: return 1109;
+			case 13: return 1803;
+			case 14: return 1802;
+			case 23: return 2814;
 			case 24: return 1110;
 			case 33: return 1111;
 			case 34: return 1112;
@@ -276,16 +302,23 @@ class FZRadioHandler : EventHandler
 		{
 			SayGlobal(1001, 0);
 			SayGlobal(1002, 0);
+			SayGlobal(1801, 0);
 		}
 		else if (level.mapname == "FZ02")
 		{
 			SayGlobal(1011, 0);
 			SayGlobal(1012, 0);
+			SayGlobal(2811, 0);
 		}
 		else if (level.mapname == "FZ03")
 		{
 			SayGlobal(1021, 0);
 			SayGlobal(1022, 0);
+			SayGlobal(3811, 0);
+		}
+		else if (level.mapname == "FZ04")
+		{
+			SayGlobal(4811, 0);
 		}
 	}
 

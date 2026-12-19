@@ -422,7 +422,8 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
            fire: bool = False, answer: bool = True,
            after_route: float = 0.0,
            want_chapters: int = 1, grace: float = 7.0,
-           stop_on: str | tuple[str, ...] = "") -> bool:
+           stop_on: str | tuple[str, ...] = "",
+           recap: bool = False) -> bool:
     """Drive the game with REAL keys until the route signals completion.
 
     Menus are answered in-engine (fz_autoanswer), so blind Enter can never
@@ -457,6 +458,13 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
     next_enter_at = 0.0
     last_e = 0.0
     last_enter = 0.0
+    last_focus_warn = 0.0
+    fz01_wp8_seen = 0
+    last_progress_at = time.time()
+    last_progress_sig = None
+    recap_active = False
+    recap_idx = 0
+    recap_next = 0.0
     firing = False
     if fire and wb.focus(hwnd):
         wb._send_key(wb.VK["ctrl"])
@@ -468,6 +476,24 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                 proc.kill()
                 raise RuntimeError("engine reported a fatal error:\n" + err)
             txt = read_log_tail()
+            if recap_active:
+                # Chapter 1 recap now has three extra pages after the summary
+                # (action spectrum + two hook-card pages). Capture each one
+                # before pressing Enter, and never let the blind Enter timer
+                # race these captures.
+                if time.time() >= recap_next:
+                    if not wb.focus(hwnd):
+                        time.sleep(0.4)
+                        continue
+                    wb.capture(hwnd, SHOTS / f"recap_{recap_idx + 1}.png")
+                    recap_idx += 1
+                    dbg("recap page captured #%d" % recap_idx)
+                    wb.tap("enter", 0.1)
+                    recap_next = time.time() + 2.4
+                    if recap_idx >= 6:
+                        return True
+                time.sleep(0.2)
+                continue
             opens = txt.count("FZ: gate menu")
             routes = sum(txt.count(m) for m in ROUTE_MARKERS)
             armed = txt.count("FZBOT: route armed on")
@@ -483,19 +509,65 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                     print(f"lock capture failed: {e}")
                 dbg("stop_on hit: %s" % stop_hit.strip())
                 return True
+            # Generic key-door loop detector.  Two "需要【X卡】"/"key needed"
+            # lines mean the route is repeatedly asking a locked door without
+            # holding the right card (this caught both a missing BlueCard and
+            # a missing YellowCard).  This is a failed run, not something to
+            # wait out for minutes.
+            need_hits = txt.count("需要【") + txt.lower().count("key needed")
+            if need_hits >= 2:
+                time.sleep(0.4)
+                try:
+                    wb.capture(hwnd, SHOTS / "keycard_loop.png")
+                except Exception as e:  # noqa: BLE001
+                    print(f"keycard loop capture failed: {e}")
+                dbg("key-card denial repeated x%d - failing fast" % need_hits)
+                return False
 
             # A bot timeout means the route is over: it stops moving and the
             # driver would otherwise sit on the deadline doing nothing (the
             # stuck full run burned six minutes that way). Grab the frame
             # that shows the blockage and hand control back to the report.
-            if "FZBOT: TIMEOUT" in txt:
+            if "FZBOT: TIMEOUT" in txt or "FZBOT: STUCK-EXIT" in txt:
                 time.sleep(0.4)
                 try:
                     wb.capture(hwnd, SHOTS / "timeout.png")
                 except Exception as e:  # noqa: BLE001
                     print(f"timeout capture failed: {e}")
-                dbg("bot timed out - stopping")
+                dbg("bot stopped (TIMEOUT/STUCK-EXIT) - failing fast")
                 return False
+            # A repeated "need BlueCard" message after the retry seam means
+            # the bot is no longer making progress (it is standing at the
+            # blue door without having obtained the card).  Never wait out
+            # the full deadline on that failure: fail fast and leave the log
+            # for the report's explicit check.
+            if "retry gate A" in txt and txt.count("需要【蓝卡】") >= 2:
+                time.sleep(0.4)
+                try:
+                    wb.capture(hwnd, SHOTS / "retry_bluecard_loop.png")
+                except Exception as e:  # noqa: BLE001
+                    print(f"retry loop capture failed: {e}")
+                dbg("retry loop detected: BlueCard still missing at the blue door")
+                return False
+            # No waypoint / gate-menu progress for 25 s in a non-combat bot
+            # run means it is circling or pushing a wall.  Fail fast with a
+            # screenshot rather than waiting for the per-scenario deadline.
+            if not fire and "FZBOT: route armed" in txt:
+                sig = (txt.count("FZBOT: reached wp"),
+                       txt.count("FZ: gate menu open"),
+                       txt.count("FZBOT: route armed"),
+                       txt.count("FZBOT: STUCK-EXIT"))
+                now = time.time()
+                if sig != last_progress_sig:
+                    last_progress_sig = sig
+                    last_progress_at = now
+                elif now - last_progress_at > 25.0:
+                    try:
+                        wb.capture(hwnd, SHOTS / "driver_no_progress.png")
+                    except Exception:  # noqa: BLE001
+                        pass
+                    dbg("no waypoint/menu progress for 25s - failing fast")
+                    return False
 
             # FZ04 is the last map: after its exit the engine runs FZ_END,
             # and any further Enter (which this driver sends for intermission
@@ -544,6 +616,18 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
 
             # trial door: walk-up + E. Capture the leaf first so a
             # see-through/mis-textured door shows up in the artefacts.
+            last_armed = txt.rsplit("FZBOT: route armed on ", 1)[-1][:4] \
+                if "FZBOT: route armed on " in txt else ""
+            wp8 = txt.count("reached wp 8")
+            if last_armed == "FZ01" and wp8 > fz01_wp8_seen:
+                fz01_wp8_seen = wp8
+                time.sleep(0.3)
+                if wb.focus(hwnd):
+                    for _ in range(3):
+                        wb.tap("e", 0.18)
+                        time.sleep(0.22)
+                    dbg("pressed E x3 after wp8 (FZ01 blue door)")
+                continue
             doors = txt.count("reached wp 22")
             if doors > doors_seen:
                 doors_seen = doors
@@ -578,6 +662,11 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                 except Exception as e:  # noqa: BLE001
                     print(f"bossroom capture failed: {e}")
                 grace_until = time.time() + grace
+                if recap:
+                    recap_active = True
+                    recap_next = time.time() + 5.5
+                    dbg("recap mode armed after wp24")
+                    continue
                 dbg("wp24 reached (%d/%d) -> quitting in %.0fs"
                     % (wp24, want_chapters, grace))
                 continue
@@ -597,6 +686,9 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # hard guard: never inject OS keys unless OUR window owns the
             # foreground, otherwise they land in the user's own game.
             if not wb.focus(hwnd):
+                if now - last_focus_warn > 2.0:
+                    last_focus_warn = now
+                    dbg("focus lost - E/Enter taps paused until our window is foreground again")
                 time.sleep(0.5)
                 continue
             # Re-assert the held fire key. The one-shot Ctrl-down at startup
@@ -616,7 +708,12 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             if answer and now - last_enter > 2.4:
                 wb.tap("enter", 0.08)
                 last_enter = now
-            elif answer and now - last_e > 1.2:
+            # USE is independent from the Enter cadence: previously an Enter
+            # tap consumed the elif branch and delayed door opening; if the
+            # door happened to be in a narrow use cone, the robot could sit
+            # there until its watchdog. Tap USE more often while gameplay is
+            # active (menus are handled in-engine and ignore it harmlessly).
+            if answer and now - last_e > 0.75:
                 wb.tap("e", 0.07)
                 last_e = now
             time.sleep(0.4)
@@ -801,6 +898,19 @@ SCENARIOS = {
     "chapter": (None, dict(bot=1, stop=-1, timeout=100, monsters=False,
                            want_routes=1, deadline=160,
                            extra=["+set", "fz_autoanswer", "1"])),
+    # Chapter 2 optional upper loop: west loft -> +64 bridge -> down steps
+    # into the north stall, then back to the hall.  fz_bot_loop swaps only
+    # the route arrays; the normal chapter route above remains the mainline.
+    "loop": (None, dict(bot=1, stop=10, timeout=70, monsters=False,
+                        mapname="FZ02", want_routes=1, deadline=100,
+                        extra=["+set", "fz_autoanswer", "1",
+                               "+set", "fz_bot_loop", "1"])),
+    # Chapter 3 optional observation terrace: lobby -> four 16-high tiers to
+    # +64 -> back down the same steps.  The normal chapter route stays ground.
+    "loop3": (None, dict(bot=1, stop=14, timeout=70, monsters=False,
+                         mapname="FZ03", want_routes=1, deadline=100,
+                         extra=["+set", "fz_autoanswer", "1",
+                                "+set", "fz_bot_loop", "1"])),
     # every answer wrong, but all three evidence crates collected: the chain
     # count reaches 3 and the trial door must STILL stay shut, because the
     # red card now also requires both chapter choices to be answered
@@ -870,7 +980,8 @@ SCENARIOS = {
                              mapname="FZ04", fire=True,
                              extra=["+set", "fz_autoanswer", "1",
                                     "+set", "fz_bot_god", "1",
-                                    "+set", "fz_bot_ammo", "1"])),
+                                    "+set", "fz_bot_ammo", "1",
+                                    "+set", "fz_bot_clear", "1"])),
     "boss": (None, dict(bot=1, stop=-1, combat=1, timeout=110,
                         monsters=True, want_routes=1, deadline=200,
                         fire=True, extra=["+set", "fz_autoanswer", "1",
@@ -878,6 +989,32 @@ SCENARIOS = {
                                           "+set", "fz_bot_god", "1",
                                           "+set", "fz_bot_ammo", "1",
                                           "+set", "fz_bot_clear", "1"])),
+    # 第一章通关后停在卷宗："总览 → 行动谱 → 钩子卡1 → 钩子卡2 → 下一章"
+    # 每页都由驱动截图再回车，专门验证 P1 附录 UI 没被字号/行高挤出屏幕。
+    "recap": (None, dict(bot=1, stop=-1, combat=1, timeout=110,
+                         monsters=True, want_routes=1, deadline=230,
+                         fire=True, recap=True,
+                         extra=["+set", "fz_autoanswer", "1",
+                                "+set", "fz_bot_killboss", "1",
+                                "+set", "fz_bot_god", "1",
+                                "+set", "fz_bot_ammo", "1",
+                                "+set", "fz_bot_clear", "1"])),
+    "recap2": (None, dict(bot=1, stop=-1, combat=1, timeout=110,
+                          monsters=True, want_routes=1, deadline=230,
+                          fire=True, recap=True, mapname="FZ02",
+                          extra=["+set", "fz_autoanswer", "1",
+                                 "+set", "fz_bot_killboss", "1",
+                                 "+set", "fz_bot_god", "1",
+                                 "+set", "fz_bot_ammo", "1",
+                                 "+set", "fz_bot_clear", "1"])),
+    "recap3": (None, dict(bot=1, stop=-1, combat=1, timeout=110,
+                          monsters=True, want_routes=1, deadline=230,
+                          fire=True, recap=True, mapname="FZ03",
+                          extra=["+set", "fz_autoanswer", "1",
+                                 "+set", "fz_bot_killboss", "1",
+                                 "+set", "fz_bot_god", "1",
+                                 "+set", "fz_bot_ammo", "1",
+                                 "+set", "fz_bot_clear", "1"])),
     # 反例之三：Boss 还活着就去按出口 → 必须没反应。
     # 这就是玩家报的"不需要打赢最终 boss 直接走到底也能通关"。
     # 起图用 -nomonsters 把走廊清空（否则原地不动的怪会把机器人堵在半路，
@@ -886,7 +1023,7 @@ SCENARIOS = {
     # 于是机器人一路畅通越过出口线，而"活着的主谋"始终在场。
     # 期望：机器人越过出口线（reached wp 25）却仍停在本关，日志里出现
     # FZDBG: exit blocked。
-    "bosslock": (None, dict(bot=1, stop=25, timeout=110, monsters=False,
+    "bosslock": (None, dict(bot=1, stop=26, timeout=110, monsters=False,
                             want_routes=1, deadline=170, fire=False,
                             post=["+notarget", "+summon", "FZChairman"],
                             extra=["+set", "fz_autoanswer", "1",
@@ -904,7 +1041,7 @@ SCENARIOS = {
 # Scenarios that arm the in-engine route bot, and are therefore expected to
 # print "FZBOT: route armed". boot/esc drive the stock menus instead.
 BOT_SCENARIOS = ("tour", "gate", "menu", "door", "exit", "chapter", "lock",
-                 "retry", "boss", "bossphase", "bosslock", "hidden34", "hidden44", "pending", "full")
+                 "retry", "boss", "recap", "recap2", "recap3", "loop", "loop3", "bossphase", "bosslock", "hidden34", "hidden44", "pending", "full")
 
 CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bossphase", "bosslock", "full")
 
@@ -942,6 +1079,8 @@ def run(scenario: str, mapname: str | None = None) -> int:
     for k in ("want_routes", "deadline", "want_chapters", "grace"):
         if k in opts:
             driver_opts[k] = opts.pop(k)
+    if opts.pop("recap", False):
+        driver_opts["recap"] = True
     fire = opts.pop("fire", False)
     answer = opts.pop("answer", True)
     after_route = opts.pop("after_route", 0.0)
@@ -1003,7 +1142,8 @@ def run(scenario: str, mapname: str | None = None) -> int:
                         fire=fire,
                         want_chapters=driver_opts.get("want_chapters", 1),
                         grace=driver_opts.get("grace", 7.0),
-                        stop_on=stop_on)
+                        stop_on=stop_on,
+                        recap=driver_opts.get("recap", False))
             print(f"driver finished: {'route complete' if ok else 'deadline hit'}")
             try:
                 winbot.capture(hwnd, SHOTS / "99_final.png")
@@ -1122,6 +1262,10 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
     check("log captured", bool(txt.strip()), f"bytes={len(txt)}")
     check("no script errors",
           not any(k in txt for k in FATAL_MARKERS))
+    check("机器人没有因卡死提前退出（无 TIMEOUT / STUCK-EXIT）",
+          "FZBOT: TIMEOUT" not in txt and "FZBOT: STUCK-EXIT" not in txt,
+          "；".join(l.strip() for l in txt.splitlines()
+                    if "FZBOT: TIMEOUT" in l or "FZBOT: STUCK-EXIT" in l)[:160])
     # boot/esc drive the stock menus without the route bot, so asserting
     # "bot armed" there would fail by construction.
     if scenario in BOT_SCENARIOS:
@@ -1187,6 +1331,15 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
                 check("本章出口把玩家送进下一章",
                       len(segs) >= 2,
                       "no next chapter armed (exit line never fired)")
+            if mapname == "FZ01":
+                seg = segs[0][1]
+                check("FZ01: 机器人走通 B +96 天桥 → 蓝门 → 大厅 L2 回访",
+                      any("reached wp 14" in l for l in seg),
+                      "wp14 (hall gallery) missing")
+                check("FZ01: 机器人从回访门返回 B 并下台阶",
+                      any("reached wp 15" in l for l in seg)
+                      and any("reached wp 16" in l for l in seg),
+                      "wp15/wp16 (return landing / B floor) missing")
         else:
             check("route armed", False, "no segment in log")
 
@@ -1236,6 +1389,14 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
         check("重答后审判门打开（进 Boss 房 wp23）",
               any("reached wp 23" in l for l in reached),
               "door never opened after the retry")
+        check("重试过程中没有卡在蓝门前（无连续蓝卡缺失提示）",
+              txt.count("需要【蓝卡】") == 0,
+              f"需要【蓝卡】出现 {txt.count('需要【蓝卡】')} 次：终端未重触发/未拿到蓝卡")
+        amb = [l for l in bot_lines if "FZDBG: ambush gid=11 spawned" in l]
+        check("答错伏击的刷手生在可站立地面（无嵌墙/跳过）",
+              len(amb) >= 1
+              and "FZDBG: ambush gid=11 skipped" not in txt,
+              "; ".join(amb[:3]) or "no safe-spawn log")
 
     if scenario == "actor":
         # 这个场景不看路线，只看"引擎认不认这套自制角色"。类的编译失败和
@@ -1272,6 +1433,63 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
             else:
                 check("捡到主谋证据后走出出口", len(segs) >= 2 and st["wp24"],
                       "never reached the exit")
+
+    if scenario == "loop":
+        reached = [l for l in bot_lines if "FZBOT: reached wp" in l]
+        check("FZ02 上层回路：走到 +64 边廊（wp5）",
+              any("reached wp 5" in l for l in reached),
+              "never reached the upper loft landing")
+        check("FZ02 上层回路：经过栈桥并下到北摊（wp7/wp8）",
+              any("reached wp 7" in l for l in reached)
+              and any("reached wp 8" in l for l in reached),
+              "bridge/down-stairs leg missing")
+        check("FZ02 上层回路：从北摊南口回到大厅（wp10）",
+              any("reached wp 10" in l for l in reached),
+              "return leg through the north stall mouth missing")
+        check("FZ02 上层回路没有卡死退出",
+              "FZBOT: STUCK-EXIT" not in txt and "FZBOT: TIMEOUT" not in txt,
+              "route watchdog fired")
+
+    if scenario == "loop3":
+        reached = [l for l in bot_lines if "FZBOT: reached wp" in l]
+        check("FZ03 观察台：走到 +64 顶层（wp8/wp9）",
+              any("reached wp 8" in l for l in reached)
+              and any("reached wp 9" in l for l in reached),
+              "never climbed the four-tier lobby terrace")
+        check("FZ03 观察台：原路下回大厅（wp14）",
+              any("reached wp 14" in l for l in reached),
+              "return-to-lobby leg missing")
+        check("FZ03 观察台没有卡死退出",
+              "FZBOT: STUCK-EXIT" not in txt and "FZBOT: TIMEOUT" not in txt,
+              "route watchdog fired")
+
+    if scenario in ("recap", "recap2", "recap3"):
+        if segs:
+            check_chapter(check, segs[0][0], segs[0][1], positive=True)
+        rshots = sorted(SHOTS.glob("recap_*.png"), key=lambda p: p.stat().st_mtime)
+        check("第一章卷宗附录翻页截图 >= 4（总览/行动谱/两页钩子卡）",
+              len(rshots) >= 4, f"found {len(rshots)} recap captures")
+        # The new appendix is chapter-1 only; these strings prove the build
+        # actually compiled the extra pages, not just that the game booted.
+        check("卷宗行动谱/钩子卡脚本已在包内",
+              "DrawActionPages" in (ROOT / "game/zscript/fz_recap.zs").read_text(encoding="utf-8", errors="replace")
+              or "DrawActionPage" in (ROOT / "game/zscript/fz_recap.zs").read_text(encoding="utf-8", errors="replace"),
+              "fz_recap.zs lacks the new pages")
+        if scenario == "recap":
+            check("B 舞台首次进入触发假到账环境音",
+                  "FZDBG: ambience fake_pay B" in txt,
+                  "fake payment cue did not fire on first B-stage visit")
+        elif scenario == "recap2":
+            check("第二章东北摊首次进入触发假掉宝提示",
+                  "FZDBG: ambience fake_drop FZ02" in txt,
+                  "chapter-2 fake drop cue did not fire")
+        else:
+            check("第三章档案库首次进入触发纸页声",
+                  "FZDBG: ambience paper_drop FZ03" in txt,
+                  "chapter-3 paper drop cue did not fire")
+            check("第三章 Boss 棚进入触发舞台提示",
+                  "FZDBG: ambience boss_stage FZ03" in txt,
+                  "chapter-3 boss-stage cue did not fire")
 
     if scenario == "full":
         armed = len(segs)

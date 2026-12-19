@@ -41,6 +41,7 @@ class FZRecapScreen : StatusScreen
 	FZPlayEvents mEv;
 	int mCh;
 	int mReveal;
+	int mExtraPage;   // 第一/二章：0=总览，1=行动谱，2/3=钩子卡上下页
 	int mScore;
 	String mRating;
 	String mTime;
@@ -51,6 +52,7 @@ class FZRecapScreen : StatusScreen
 		acceleratestage = 0;
 		cnt = 0;
 		mReveal = 0;
+		mExtraPage = 0;
 
 		mEv = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
 		// During the statscreen wbs.current can already point at the NEXT map
@@ -244,6 +246,13 @@ class FZRecapScreen : StatusScreen
 			if (FirstTryOf(46) != 1 && ry + 18 < 200) ry = PushReview(46, ry);
 			if (FirstTryOf(47) != 1 && ry + 18 < 200) ry = PushReview(47, ry);
 		}
+		// 前三章钩子卡：只加一句可带走的行动口诀，不改任何计分字段。
+		if (mCh == 1 && ry + 13 < 200)
+			Push(mAccent, 24, ry + 2, 0.65, "钩子卡：先停手 · 先核实 · 先留证");
+		if (mCh == 2 && ry + 13 < 200)
+			Push(mAccent, 24, ry + 2, 0.65, "钩子卡：走担保 · 不点陌生链接 · 先告诉家长");
+		if (mCh == 3 && ry + 13 < 200)
+			Push(mAccent, 24, ry + 2, 0.65, "钩子卡：挂断 · 告诉家人 · 拨 96110 核实");
 	}
 
 	private void Push(Font f, int x, int y, double s, String t)
@@ -273,6 +282,27 @@ class FZRecapScreen : StatusScreen
 		if (acceleratestage)
 		{
 			acceleratestage = 0;
+			if (mCh == 1 || mCh == 2 || mCh == 3)
+			{
+				if (mExtraPage > 0)
+				{
+					if (mExtraPage < 3)
+					{
+						mExtraPage++;
+						return;
+					}
+					mExtraPage = 0;
+					initShowNextLoc();
+					return;
+				}
+				if (mReveal < mItemT.Size())
+				{
+					mReveal = mItemT.Size();
+					return;
+				}
+				mExtraPage = 1;
+				return;
+			}
 			if (mReveal < mItemT.Size())
 			{
 				mReveal = mItemT.Size();
@@ -281,6 +311,7 @@ class FZRecapScreen : StatusScreen
 			initShowNextLoc();
 			return;
 		}
+		if ((mCh == 1 || mCh == 2 || mCh == 3) && mExtraPage > 0) return;
 		cnt++;
 		if (cnt % 5 == 0 && mReveal < mItemT.Size()) mReveal++;
 	}
@@ -346,8 +377,209 @@ class FZRecapScreen : StatusScreen
 		Rule(24, 40, 352, AccentRGB());
 	}
 
+	// ---- 前三章 P1：行动谱与钩子卡（不改分，只陈述首答记录） --------
+	private int CatIndex(int gid)
+	{
+		// Chapter 3 follows the existing FZGateData.Category mapping:
+		// 31/32 = 行动, 33 = 识别, 34 = 处置.
+		if (mCh == 3)
+		{
+			if (gid % 10 == 1 || gid % 10 == 2) return 0;
+			if (gid % 10 == 3) return 1;
+			return 2;
+		}
+		if (gid % 10 == 1) return 0; // 行动：11/21
+		if (gid % 10 == 3) return 2; // 处置：13/23
+		return 1;                    // 识别：12、14、22、24
+	}
+
+	private String CatName(int gid)
+	{
+		switch (CatIndex(gid))
+		{
+			case 0: return "行动";
+			case 2: return "处置";
+		}
+		return "识别";
+	}
+
+	private String HookTitle(int gid)
+	{
+		switch (gid)
+		{
+			case 11: return "先返小利，是为了让你相信下一笔大的。";
+			case 12: return "共享屏幕时，短信验证码会直接跳到他眼前。";
+			case 13: return "提现失败还要再交钱，是第二次收割。";
+			case 14: return "群里晒收益的，多半是写好的剧本。";
+			case 21: return "加微信更便宜，是把你从平台担保里骗出去。";
+			case 22: return "短链接 + 要账号密码，两个凑在一起就是钓鱼。";
+			case 23: return "“起诉你父母”是吓唬未成年人的话术。";
+			case 24: return "出借收款码/银行卡走流水，可能涉嫌帮信罪。";
+			case 31: return "公检法没有安全账户，也不会电话办案。";
+			case 32: return "“不许告诉家人”是怕你被劝醒。";
+			case 33: return "能报出身份证号，不等于他是警察。";
+			case 34: return "现金一旦寄出，就很难再追回。";
+		}
+		return "先停一下，再核实。";
+	}
+
+	private String DoText(int gid)
+	{
+		switch (gid)
+		{
+			case 11: return "所有要求先垫付的刷单，都是诈骗。";
+			case 12: return "让你开共享屏幕“核验”的，先挂断。";
+			case 13: return "已转账就立刻停手、留证、拨 96110。";
+			case 14: return "别信群里截图，先看小陈手机的原始记录。";
+			case 21: return "只走官方担保交易，脱离平台不转账。";
+			case 22: return "不点陌生短链，不在站外输入账号密码。";
+			case 23: return "退出，先告诉家长，再举报。";
+			case 24: return "不出租、不出借、不出售自己的卡和收款码。";
+			case 31: return "挂断，拨 96110 核实；不向任何安全账户转账。";
+			case 32: return "不下载、不共享屏幕，先把这事告诉家人。";
+			case 33: return "别信视频里的警服和通缉令，挂断后独立核实。";
+			case 34: return "取消快递订单，拨 110 报案，别让司机先送走。";
+		}
+		return "先挂断，再通过官方渠道核实。";
+	}
+
+	private String DecisionLine(int gid)
+	{
+		String head = String.Format("%d %s｜", gid, CatName(gid));
+		let d = FZGateData.Get(gid);
+		if (FirstTryOf(gid) == 1) return head .. "首答正确｜一次通过";
+		if (WrongOf(gid) > 0)
+		{
+			String msg = "首答错选“" .. d.OptText(WrongChoiceOf(gid)) .. "”";
+			if (SolvedOf(gid)) msg = msg .. "｜重答成功";
+			else msg = msg .. "｜未解决";
+			return head .. msg;
+		}
+		if (SolvedOf(gid)) return head .. "首答记录缺失｜已解决";
+		return head .. "未作答";
+	}
+
+	private void DrawExtraFrame(String title, String sub, String hint)
+	{
+		DrawBG();
+		// Appendix pages carry more text than the summary: knock the busy
+		// desk photo back one more step so small type stays readable.
+		screen.Dim(0, 0.22, 0, 0, int(screen.GetWidth()), int(screen.GetHeight()));
+		VT(mAccent, 24, 4, title, 1.7);
+		Rule(24, 32, 352, AccentRGB());
+		if (sub != "") VT(mGray, 24, 38, sub, 0.68);
+		int fh = mWhite.GetHeight();
+		int w = mGray.StringWidth(hint);
+		VT(mGray, 200 - w / 2.0, VH() - fh - 6, hint);
+	}
+
+	private void DrawActionPage()
+	{
+		String cn = mCh == 1 ? "第一章" : (mCh == 2 ? "第二章" : "第三章");
+		int g1 = mCh * 10 + 1;
+		DrawExtraFrame(cn .. " · 行动谱",
+			String.Format("我的决定：按题 %d → %d → %d → %d（首答不回改 · 不计分）",
+				g1, g1 + 1, g1 + 2, g1 + 3),
+			"[回车] 翻到钩子卡");
+		for (int i = 0; i < 4; i++)
+			VT(mWhite, 24, 55 + i * 15, DecisionLine(g1 + i), 0.64);
+
+		int nA = 0;
+		int nR = 0;
+		int nH = 0;
+		int a = 0;
+		int rec = 0;
+		int res = 0;
+		for (int i = 0; i < 4; i++)
+		{
+			int cat = CatIndex(g1 + i);
+			int ok = FirstTryOf(g1 + i) == 1 ? 1 : 0;
+			if (cat == 0) { nA++; a += ok; }
+			else if (cat == 1) { nR++; rec += ok; }
+			else { nH++; res += ok; }
+		}
+
+		VT(mAccent, 24, 117, "行动谱 · 首答正确率（不是分数）", 0.76);
+		VT(mWhite, 24, 131, String.Format("行动  %d 题：首答 %d/%d 对", nA, a, nA), 0.72);
+		VT(mWhite, 24, 145, String.Format("识别  %d 题：首答 %d/%d 对", nR, rec, nR), 0.72);
+		VT(mWhite, 24, 159, String.Format("处置  %d 题：首答 %d/%d 对", nH, res, nH), 0.72);
+
+		String tip;
+		int missA = nA - a;
+		int missR = nR - rec;
+		int missH = nH - res;
+		if (missA == 0 && missR == 0 && missH == 0)
+		{
+			if (mCh == 1) tip = "四题首答全对：把“先核实，再转钱”带出这一章。";
+			else if (mCh == 2) tip = "四题首答全对：走担保、不点陌生链接，把动作带走。";
+			else tip = "四题首答全对：挂断、告诉家人、拨 96110，别怕假权威。";
+		}
+		else if (missA >= missR && missA >= missH)
+		{
+			if (mCh == 1) tip = "再练行动：看到“先垫小额”，题 11 的动作是停手。";
+			else if (mCh == 2) tip = "再练行动：看到“加微信便宜”，题 21 的动作是只走官方担保。";
+			else tip = "再练行动：听到“安全账户/协查 APP”，题 31、32 的动作是挂断、告诉家人。";
+		}
+		else if (missH >= missR)
+		{
+			if (mCh == 1) tip = "再练处置：已转账或交了保证金，题 13 的动作是停手留证。";
+			else if (mCh == 2) tip = "再练处置：被拿“起诉父母”吓住，题 23 的动作是退出、先告诉家长。";
+			else tip = "再练处置：现金已装车，题 34 的动作是取消订单、拨 110 报案。";
+		}
+		else
+		{
+			if (mCh == 1) tip = "再练识别：陌生链接、共享屏幕、晒单群，先练题 12、14。";
+			else if (mCh == 2) tip = "再练识别：陌生短链、3 折皮肤、跑分，先练题 22、24。";
+			else tip = "再练识别：视频里的警服和通缉令都能伪造，先练题 33。";
+		}
+		VT(mGold, 24, 176, tip, 0.63);
+	}
+
+	private void DrawHookCard(int gid, int y)
+	{
+		bool clean = FirstTryOf(gid) == 1;
+		bool unseen = FirstTryOf(gid) == 0 && WrongOf(gid) == 0;
+		String title;
+		if (clean)
+			title = String.Format("%d %s｜首答正确 · 本局没有在这题被带节奏", gid, CatName(gid));
+		else if (unseen)
+			title = String.Format("%d %s｜未作答 · 这张钩子卡留给下次", gid, CatName(gid));
+		else
+			title = String.Format("%d %s｜钩子卡 · 首答被带节奏", gid, CatName(gid));
+		VT(clean ? mGreen : mRed, 24, y, title, 0.77);
+		VT(mWhite, 24, y + 13, "钩子：" .. HookTitle(gid), 0.67);
+		if (!clean && WrongOf(gid) > 0)
+			VT(mGray, 24, y + 25,
+				"错选：“" .. FZGateData.Get(gid).OptText(WrongChoiceOf(gid)) .. "”", 0.62);
+		else if (clean)
+			VT(mGray, 24, y + 25, "把动作带走：下次先停一下，再核实。", 0.62);
+		else
+			VT(mGray, 24, y + 25, "本局未作答；下次遇到这组信号，先把钩子认出来。", 0.62);
+		VT(mGreen, 24, y + 37, "该做：" .. DoText(gid), 0.64);
+	}
+
+	private void DrawHooksPage(int page)
+	{
+		String cn = mCh == 1 ? "第一章" : (mCh == 2 ? "第二章" : "第三章");
+		int first = mCh * 10 + 1 + (page - 2) * 2;
+		String head = String.Format("%s · 钩子卡 %d/2", cn, page == 2 ? 1 : 2);
+		String hint = page == 2 ? "[回车] 下一页钩子卡" : "[回车] 进入下一章";
+		DrawExtraFrame(head, "所有首答错题都回看；答对题也给一句可带走的动作。", hint);
+		DrawHookCard(first, 53);
+		DrawHookCard(first + 1, 111);
+		if (page == 3)
+			VT(mGray, 24, 169,
+				"来源/口径：教学情景改编，非个案原文；首答正确率不参与 0–100 分。", 0.52);
+	}
+
 	override void drawStats()
 	{
+		if ((mCh == 1 || mCh == 2 || mCh == 3) && mExtraPage > 0)
+		{
+			if (mExtraPage == 1) DrawActionPage();
+			else DrawHooksPage(mExtraPage);
+			return;
+		}
 		DrawBG();
 		DrawHeader();
 
@@ -359,8 +591,9 @@ class FZRecapScreen : StatusScreen
 		}
 
 		int fh = mWhite.GetHeight();
-		int hintW = mGray.StringWidth(kHintContinue);
-		VT(mGray, 200 - hintW / 2.0, VH() - fh - 6, kHintContinue);
+		String hint = (mCh == 1 || mCh == 2 || mCh == 3) ? "[回车] 查看行动谱" : kHintContinue;
+		int hintW = mGray.StringWidth(hint);
+		VT(mGray, 200 - hintW / 2.0, VH() - fh - 6, hint);
 	}
 
 	// “进入下一关”那一屏也换成中文：底图照旧，中间写下一章的名字。

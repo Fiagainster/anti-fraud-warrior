@@ -81,6 +81,21 @@ ED_LIGHT = 3973      # 补光灯 + 手机架
 ED_SEAL = 3974       # 封条
 ED_SCRIPT = 3975     # 话术本
 ED_BAIT = 3976       # 地上的红包（诱饵，捡了刷伏击）
+ED_TRAINLIGHT = 3977 # 第一章培训室可打灭补光灯
+ED_PHONE = 3978      # 第一章可选：小陈手机
+ED_AUC1 = 3979       # 第二章拍卖台换位落点 1 地灯
+ED_AUC2 = 3980
+ED_AUC3 = 3981
+ED_AUC4 = 3982
+ED_CAM3 = 3983       # 第三章：三脚架摄像机（假视频办案棚）
+ED_RACK3 = 3984      # 第三章：道具制服架
+ED_BOX3 = 3985       # 第三章：现金快递箱
+ED_LIFT1 = 3986      # 第四章：升降台 1F 按钮（永久可用）
+ED_LIFT2 = 3987      # 第四章：升降台 2F 按钮（需蓝卡）
+ED_LIFT3 = 3988      # 第四章：黄梯 B 上行至 3F（需黄卡）
+ED_LIFT4 = 3989      # 第四章：黄梯 B 下行回 L2
+ED_LIFT5 = 3990      # 第四章：红梯 C 上行至根核 576（需红卡）
+ED_LIFT6 = 3991      # 第四章：红梯 C 下行回 L3
 
 # Engine ednums we place. Keep names explicit: 4 is "player 4 start" and 8
 # is "Backpack", both of which load without a single warning and quietly
@@ -233,6 +248,14 @@ class MapBuilder:
         self.used_names.add(middle)
         idx = len(self.sides)
         self.sides.append((0, 0, pad8(upper), pad8("-"), pad8(middle), sector))
+        return idx
+
+    def side_upper_lower(self, sector, upper, lower):
+        """Upper leaf + lower trim (for doors on raised landings)."""
+        self.used_names.add(upper)
+        self.used_names.add(lower)
+        idx = len(self.sides)
+        self.sides.append((0, 0, pad8(upper), pad8(lower), pad8("-"), sector))
         return idx
 
     def sector(self, floor_h, ceil_h, floor, ceil, light, special=0, tag=0):
@@ -546,7 +569,7 @@ class MapBuilder:
         special = self.DR_DOOR[lock]
         if face is None:
             face = "DOORBLU" if lock in (0, 3) else ("DOORYEL" if lock == 2 else "DOORRED")
-        fh = self.sectors[sec_west][0]
+        fh = max(self.sectors[sec_west][0], self.sectors[sec_east][0])
         sec = self.sector(fh, fh, "FLOOR4_8", "FLOOR4_8", 170, special=0, tag=0)
         sd = self.side(sec, "DOORTRAK")
         self.line(x1, y2, x2, y2, front=sd, blocking=True)
@@ -555,12 +578,12 @@ class MapBuilder:
         # NOTE: two-sided door leaves must NOT have ML_BLOCKING (flag 1) -
         # that bit makes the line impassable even when the door is open.
         # A closed door blocks via its zero-height sector, nothing else.
-        sd_f = self.side_upper(sec_west, face)
-        sd_b = self.side_upper(sec, face)
+        sd_f = self.side_upper_lower(sec_west, face, "DOORTRAK")
+        sd_b = self.side_upper_lower(sec, face, "DOORTRAK")
         self.line(x1, y2, x1, y1, front=sd_f, back=sd_b, blocking=False,
                   special=special, tag=0)
-        sd_f = self.side_upper(sec_east, face)
-        sd_b = self.side_upper(sec, face)
+        sd_f = self.side_upper_lower(sec_east, face, "DOORTRAK")
+        sd_b = self.side_upper_lower(sec, face, "DOORTRAK")
         self.line(x2, y1, x2, y2, front=sd_f, back=sd_b, blocking=False,
                   special=special, tag=0)
 
@@ -573,7 +596,7 @@ class MapBuilder:
         special = self.DR_DOOR[lock]
         if face is None:
             face = "DOORBLU" if lock in (0, 3) else ("DOORYEL" if lock == 2 else "DOORRED")
-        fh = self.sectors[sec_west][0]
+        fh = max(self.sectors[sec_west][0], self.sectors[sec_east][0])
         sec = self.sector(fh, fh, "FLOOR4_8", "FLOOR4_8", 170, special=0, tag=0)
         sd = self.side(sec, "DOORTRAK")
         self.line(x1, y1, x1, y2, front=sd, blocking=True)
@@ -581,15 +604,47 @@ class MapBuilder:
         self.line(x2, y2, x2, y1, front=sd, blocking=True)
         # North face (towards sec_west, the plaza). Winding matters: from
         # x2->x1 the right-hand side is north, so the plaza is the FRONT.
-        sd_f = self.side_upper(sec_west, face)
-        sd_b = self.side_upper(sec, face)
+        sd_f = self.side_upper_lower(sec_west, face, "DOORTRAK")
+        sd_b = self.side_upper_lower(sec, face, "DOORTRAK")
         self.line(x2, y2, x1, y2, front=sd_f, back=sd_b, blocking=False,
                   special=special, tag=0)
         # South face (towards sec_east): x1->x2 puts the front south.
-        sd_f = self.side_upper(sec_east, face)
-        sd_b = self.side_upper(sec, face)
+        sd_f = self.side_upper_lower(sec_east, face, "DOORTRAK")
+        sd_b = self.side_upper_lower(sec, face, "DOORTRAK")
         self.line(x1, y1, x2, y1, front=sd_f, back=sd_b, blocking=False,
                   special=special, tag=0)
+
+    def door_wide(self, x1, y1, x2, y2, split_y, lock, sec_west, sec_east,
+                  face=None, sec_west_hi=None, sec_east_hi=None):
+        """One wide east-west door drawn as two leaf segments per face.
+
+        Unlike placing two separate `door()` calls side by side, both leaf
+        halves belong to the SAME door sector: pressing USE on either half
+        raises that sector once, so both halves always open together and the
+        leaf never shows as half blue slab / half open hole.
+        """
+        special = self.DR_DOOR[lock]
+        if face is None:
+            face = "DOORBLU" if lock in (0, 3) else ("DOORYEL" if lock == 2 else "DOORRED")
+        fh = max(self.sectors[sec_west][0], self.sectors[sec_east][0])
+        sec = self.sector(fh, fh, "FLOOR4_8", "FLOOR4_8", 170, special=0, tag=0)
+        sd = self.side(sec, "DOORTRAK")
+        self.line(x1, y2, x2, y2, front=sd, blocking=True)
+        sd = self.side(sec, "DOORTRAK")
+        self.line(x2, y1, x1, y1, front=sd, blocking=True)
+        sw_hi = sec_west if sec_west_hi is None else sec_west_hi
+        se_hi = sec_east if sec_east_hi is None else sec_east_hi
+        for k, (ya, yb) in enumerate(((y1, split_y), (split_y, y2))):
+            # west face (towards sec_west): right side is west, so y goes down
+            self.line(x1, yb, x1, ya,
+                      front=self.side_upper(sec_west if k == 0 else sw_hi, face),
+                      back=self.side_upper(sec, face), blocking=False,
+                      special=special, tag=0)
+            # east face (towards sec_east): right side is east, so y goes up
+            self.line(x2, ya, x2, yb,
+                      front=self.side_upper(sec_east if k == 0 else se_hi, face),
+                      back=self.side_upper(sec, face), blocking=False,
+                      special=special, tag=0)
 
     def udmf_text(self):
         """Serialize to a UDMF TEXTMAP.
@@ -1428,319 +1483,698 @@ LAYOUTS.update({"pipeline": layout_pipeline, "market": layout_market,
 # waypoints: 22 = trial-door face, 23 = inside boss room, 24 = boss centre,
 # 25 = exit. The drive tests key off those indices.
 
+def _tile_spec(floor, ceil, ft, ct, light, wall):
+    return dict(floor=floor, ceil=ceil, floor_tex=ft, ceil_tex=ct,
+                light=light, wall=wall)
+
+
+def connect_open(m, ra, rb, axis, coord, lo, hi, special=0, front_west=False,
+                 special_at=None):
+    """Open a boundary between two TiledRegions, cell pair by cell pair.
+
+    A single long two-sided line is NOT enough when either side has several
+    grid cells along the opening: only one cell would own the line, leaving
+    the others with an open polygon.  Split at both regions' breakpoints and
+    draw one line per pair of adjacent cells.  axis='v': ra is west, rb east;
+    axis='h': ra is south, rb north.
+    """
+    if axis == "v":
+        cuts = sorted({lo, hi} |
+                      {v for v in ra.ys if lo < v < hi} |
+                      {v for v in rb.ys if lo < v < hi})
+        for a, b in zip(cuts, cuts[1:]):
+            mid = (a + b) / 2.0
+            ca, cb = ra.cell_at(coord - 1, mid), rb.cell_at(coord + 1, mid)
+            if front_west:
+                m.line(coord, b, coord, a, front=ra._side(ca, cb),
+                       back=rb._side(cb, ca), blocking=False,
+                       special=special if (special_at is None or (a, b) == tuple(special_at)) else 0)
+            else:
+                m.line(coord, a, coord, b, front=rb._side(cb, ca),
+                       back=ra._side(ca, cb), blocking=False,
+                       special=special if (special_at is None or (a, b) == tuple(special_at)) else 0)
+    else:
+        cuts = sorted({lo, hi} |
+                      {v for v in ra.xs if lo < v < hi} |
+                      {v for v in rb.xs if lo < v < hi})
+        for a, b in zip(cuts, cuts[1:]):
+            mid = (a + b) / 2.0
+            ca, cb = ra.cell_at(mid, coord - 1), rb.cell_at(mid, coord + 1)
+            # westward line: right side is north (rb)
+            m.line(b, coord, a, coord, front=rb._side(cb, ca),
+                   back=ra._side(ca, cb), blocking=False,
+                   special=special if (special_at is None or (a, b) == tuple(special_at)) else 0)
+
+
+class TiledRegion:
+    """A rectangular room split into a grid of walkable sectors.
+
+    FZ01's vertical blockout is much easier to keep watertight this way: every
+    adjacent pair shares exactly one two-sided line, every outer edge is a
+    one-sided wall unless listed in `openings`, and a height change is just a
+    cell property (Doom fills the riser from the lower texture on the taller
+    side).  `openings` are (side, fixed coordinate, lo, hi) tuples in region
+    coordinates: side is w/e/s/n, e.g. ("n", 512, 480, 544).
+    """
+
+    def __init__(self, m, bounds, xs, ys, cell_fn, openings=()):
+        self.m = m
+        self.bounds = tuple(bounds)
+        x1, y1, x2, y2 = bounds
+        self.xs = sorted(set([x1, x2] + [v for v in xs if x1 <= v <= x2]))
+        self.ys = sorted(set([y1, y2] + [v for v in ys if y1 <= v <= y2]))
+        self.openings = list(openings)
+        self.cells = {}
+        for i in range(len(self.xs) - 1):
+            for j in range(len(self.ys) - 1):
+                ax, bx = self.xs[i], self.xs[i + 1]
+                ay, by = self.ys[j], self.ys[j + 1]
+                if bx <= ax or by <= ay:
+                    continue
+                spec = cell_fn(ax, ay, bx, by)
+                if spec is None:
+                    continue
+                sec = m.sector(spec["floor"], spec["ceil"], spec["floor_tex"],
+                               spec["ceil_tex"], spec["light"])
+                c = dict(spec)
+                c["sec"] = sec
+                c["rect"] = (ax, ay, bx, by)
+                self.cells[(i, j)] = c
+        self._draw()
+
+    def _open(self, side, fixed, lo, hi):
+        for s, c, a, b in self.openings:
+            if s == side and c == fixed and a <= lo and hi <= b:
+                return True
+        return False
+
+    def _side(self, me, other):
+        # Both sides carry the filler texture: Doom draws the upper/lower
+        # strip from the sidedef that faces the viewer, and which side that
+        # is depends on travel direction.  Supplying it on both sides costs
+        # nothing and avoids black "holes" above/below a step.
+        up = me["wall"] if me["ceil"] != other["ceil"] else "-"
+        low = me["wall"] if me["floor"] != other["floor"] else "-"
+        if up == "-" and low == "-":
+            return self.m.side(me["sec"], "-")
+        return self.m.side3(me["sec"], up, low, "-")
+
+    def _draw(self):
+        m = self.m
+        cells = self.cells
+        for (i, j), c in cells.items():
+            ax, ay, bx, by = c["rect"]
+            # North side: shared boundary faces the cell below; both sides open.
+            nb = cells.get((i, j + 1))
+            if nb is not None:
+                m.line(ax, by, bx, by, front=self._side(c, nb),
+                       back=self._side(nb, c), blocking=False)
+            elif not self._open("n", by, ax, bx):
+                m.line(ax, by, bx, by, front=m.side(c["sec"], c["wall"]), blocking=True)
+            # East side.
+            nb = cells.get((i + 1, j))
+            if nb is not None:
+                m.line(bx, ay, bx, by, front=self._side(nb, c),
+                       back=self._side(c, nb), blocking=False)
+            elif not self._open("e", bx, ay, by):
+                m.line(bx, by, bx, ay, front=m.side(c["sec"], c["wall"]), blocking=True)
+            # West and south outer walls only; shared sides were drawn above.
+            if (i - 1, j) not in cells and not self._open("w", ax, ay, by):
+                m.line(ax, ay, ax, by, front=m.side(c["sec"], c["wall"]), blocking=True)
+            if (i, j - 1) not in cells and not self._open("s", ay, ax, bx):
+                m.line(bx, ay, ax, ay, front=m.side(c["sec"], c["wall"]), blocking=True)
+
+    def cell_at(self, x, y):
+        strict = []
+        loose = []
+        for c in self.cells.values():
+            ax, ay, bx, by = c["rect"]
+            if ax <= x <= bx and ay <= y <= by:
+                loose.append(c)
+                if ax < x < bx and ay < y < by:
+                    strict.append(c)
+        if not loose:
+            raise SystemExit("TiledRegion %s: no cell at (%s,%s)" % (self.bounds, x, y))
+        return strict[0] if strict else loose[0]
+
+    def sec(self, x, y):
+        return self.cell_at(x, y)["sec"]
+
+
 def layout_factory(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                    gate_c, gate_hidden, finale=False):
-    """Chapter 1 - "order-brushing floor": one long production hall, with
-    the three work rooms in a row on its north side. The player walks the
-    length of the floor, so the chapter reads as a shift on a fraud line
-    instead of four rooms around a square."""
+    """Chapter 1 - vertical sorting-floor remake.
+
+    The 896x512 hall is tiled into real walkable height sectors:
+      B1 pit  -32  (two -16 ramps at its east/west ends)
+      L0     0     main floor
+      L1     +48   QC deck reached by 3x16 stairs
+      L2     +96   steel gallery reached by two 6x16 flights
+    Room B adds a +32 show stage and a +96 rear gantry leading to a second
+    blue-locked door back onto L2.  All raised sectors are adjacent plateaus;
+    none sits on top of another walkable sector.
+    """
     m = MapBuilder()
-    wall, cwall = palette["wall"], palette["cwall"]
-    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
-    floor, ceil = palette["floor"], palette["ceil"]
+    wall = palette["wall"]
+    cwall = palette["cwall"]
+    floor = palette["floor"]
+    ceil = palette["ceil"]
 
-    def sec(ceil_h, light, w=wall, fl=floor):
-        return m.sector(0, ceil_h, fl, ceil, light)
+    # ---- palette helpers ---------------------------------------------------
+    ft_floor, ft_grate = "FZ1FLOOR", "FZ1GRATE"
+    ft_deck, ft_steps, ft_gallery = "FLOOR5_3", "FLOOR5_3", "FLOOR4_8"
+    ft_conv = "FZ1CONV"
+    ct = "FZ1CEIL"
 
-    brief = sec(128, 190, fl="FZ1OFF")   # 起始舱地面：办公室油毡
-    hall = sec(224, 205, fl="FZ1GRATE")
-    z1 = sec(160, 200, fl="FZ1FLOOR")
-    z2 = sec(144, 185, fl="FZ1GRATE")
-    z3 = sec(160, 195, fl="FZ1FLOOR")
-    boss = sec(224, 150, w="FZ1HAZ", fl="FZ1GRATE")
-    hidden = sec(112, 140)
-    nook = sec(128, 220, w=cwall)
-    # FZ04 gets a 640x640 core arena; the three shared chapters keep the
-    # compact 416x480 boss room. The extra space is for three shield pylons,
-    # cover pillars and a boss that actually moves between phases.
-    boss_rect = (1664, 256, 2304, 896) if finale else (1664, 384, 2080, 864)
-    nook_rect = (2304, 576, 2464, 704) if finale else (2080, 576, 2240, 704)
-    boss_exit_x = 2464 if finale else 2240
-    boss_x, boss_y = (1984, 640) if finale else (1880, 700)
-    rooms = [
-        dict(sec=brief, rect=(0, 0, 256, 256), wall=ads),
-        dict(sec=hall, rect=(256, 0, 1152, 512), wall=wall,
-             extra_opens={"s": [(480, 544)]}),
-        dict(sec=z1, rect=(320, 512, 736, 864), wall=wall,
-             extra_opens={"e": [(640, 704)]}),
-        dict(sec=z2, rect=(768, 512, 1184, 864), wall=cwall,
-             extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
-        dict(sec=z3, rect=(1216, 512, 1632, 864), wall=wall,
-             extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
-        dict(sec=boss, rect=boss_rect, wall=wall,
-             extra_opens={"w": [(640, 704)]}),
-        dict(sec=hidden, rect=(384, -320, 704, -32), wall=cwall,
-             extra_opens={"n": [(480, 544)]}),
-        dict(sec=nook, rect=nook_rect, wall=cwall,
-             extra_opens={"e": [(576, 704)]}),
-    ]
-    conns = [
-        (brief, hall, "v", 256, 96, 160, 0),
-        (hall, z1, "h", 512, 480, 544, 0),
-        (boss, nook, "v", nook_rect[0], 576, 704, 52),
-    ]
-    build_rooms(m, rooms, conns)
+    # =====================================================================
+    # 1) Hall: axis-aligned partition into exact height sectors
+    # =====================================================================
+    hx = [256, 280, 336, 432, 456, 464, 480, 496, 544, 576, 624, 720,
+          880, 912, 1040, 1104, 1152]
+    hy = [0, 64, 88, 96, 112, 136, 160, 184, 208, 220, 256, 288, 320,
+          324, 352, 368, 384, 400, 416, 432, 448, 496, 512]
 
-    m.door(736, 640, 768, 704, 0, z1, z2)
-    m.door(1184, 640, 1216, 704, 2, z2, z3)
-    m.door(1632, 640, 1664, 704, 1, z3, boss)
-    m.door_h(480, -32, 544, 0, 0, hall, hidden)
-    sd = m.side(nook, "SW1EXIT")
-    m.line(boss_exit_x, 704, boss_exit_x, 576, front=sd, blocking=True, special=11)
+    def hall_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        # east flight of L2: six 24-deep strips climbing east from y=64 to 208
+        if 1040 <= mx < 1104 and 64 <= my < 208:
+            k = int((my - 64) // 24) + 1
+            return _tile_spec(16 * k, 288, ft_steps, ct, 190, "FZ1SERV")
+        # L2 gallery: north leg (x 576..1104, y 448..512) + east leg
+        if (576 <= mx < 1104 and 448 <= my < 512) or \
+           (1040 <= mx < 1104 and 208 <= my < 448):
+            return _tile_spec(96, 288, ft_gallery, ct, 210, "FZ1CABL")
+        # north flight of L2: 6x16, x 624..720, y 352..448
+        if 624 <= mx < 720 and 352 <= my < 448:
+            k = int((my - 352) // 16) + 1
+            return _tile_spec(16 * k, 288, ft_steps, ct, 195, "FZ1SERV")
+        # L1 QC deck x 280..456, y 352..496 (+48)
+        if 280 <= mx < 456 and 352 <= my < 496:
+            return _tile_spec(48, 288, ft_deck, ct, 220, "FZ1SERV")
+        # L1 stairs x 336..432, y 256..352: three 32-deep strips, 16 each
+        if 336 <= mx < 432 and 256 <= my < 352:
+            k = int((my - 256) // 32) + 1
+            return _tile_spec(16 * k, 288, ft_steps, ct, 200, "FZ1SERV")
+        # conveyor trench: ramps at both ends are -16, main bed -32
+        if 464 <= mx < 496 and 220 <= my < 324:
+            return _tile_spec(-16, 288, ft_conv, ct, 175, "FZ1CABL")
+        if 496 <= mx < 880 and 220 <= my < 324:
+            return _tile_spec(-32, 288, ft_conv, ct, 170, "FZ1CABL")
+        if 880 <= mx < 912 and 220 <= my < 324:
+            return _tile_spec(-16, 288, ft_conv, ct, 175, "FZ1CABL")
+        # main floor 0
+        return _tile_spec(0, 288, ft_grate, ct, 200, "FZ1SERV")
 
-    # the fraud floor: low conveyor islands down the middle, with a raised
-    # "refund platform" at the west end
-    refund = m.sector(16, 224, "FZ1GRATE", "FZ1CEIL", 215)
-    m.platform(400, 150, 720, 390, hall, refund, cwall)
-    for x, y in ((650, 210), (650, 330)):
-        m.solid_block(x, y, x + 24, y + 24, refund, cwall)
-    for box in ((900, 120, 960, 180), (1040, 120, 1100, 180)):
-        m.solid_block(*box, hall, wall)
-    for box in ((340, 560, 380, 600), (660, 800, 700, 840),
-                (820, 560, 860, 600), (1120, 800, 1160, 840),
-                (1250, 560, 1290, 600), (1560, 800, 1600, 840)):
-        m.solid_block(*box, z1 if box[0] < 768 else (z2 if box[0] < 1216 else z3),
-                      cwall)
+    hall = TiledRegion(m, (256, 0, 1152, 512), hx, hy, hall_cell, openings=[
+        ("w", 256, 96, 160),      # from briefing room
+        ("n", 512, 480, 544),     # open mouth into room A (L0)
+        ("n", 512, 1040, 1104),   # +96 blue return door from B
+        ("s", 0, 336, 432),       # blue door to training room (96 wide)
+    ])
 
-    # ---- terrain: a conveyor catwalk, a data trench and a stepped corner ----
-    catwalk = m.sector(16, 224, "FLOOR5_3", ceil, 215)
-    m.platform(300, 20, 1100, 80, hall, catwalk, cwall)
-    trench = m.sector(-16, 224, "FZF3FLR", ceil, 155)
-    m.platform(1000, 300, 1140, 500, hall, trench, cwall)
-    t1 = m.sector(16, 160, "FLOOR5_3", "CEIL1_2", 210)
-    t2 = m.sector(32, 160, "FLOOR5_3", "CEIL1_2", 220)
-    t3 = m.sector(48, 160, "FLOOR4_8", "CEIL1_2", 235)
-    m.platform(340, 700, 520, 850, z1, t1, cwall)
-    m.platform(380, 740, 480, 810, t1, t2, cwall)
-    m.platform(400, 760, 460, 790, t2, t3, cwall)
+    # =====================================================================
+    # 2) Briefing room
+    # =====================================================================
+    start = TiledRegion(
+        m, (0, 0, 256, 256), [0, 256], [0, 96, 160, 256],
+        lambda ax, ay, bx, by: _tile_spec(0, 128, "FZ1OFF", ct, 190, "FZ1ADS"),
+        openings=[("e", 256, 96, 160)])
+    connect_open(m, start, hall, "v", 256, 96, 160)
 
-    # ---- 房间叙事：流水线工位 ----
-    # 补光灯是拍"收益截图"那套；海报把人拉进群；POS 机是当场收钱；
-    # 摊开的话术本说明"亲，在吗"是照本念的。沿用旧摆件的坐标，不动几何。
-    for x, y, t in ((360, 55, ED_LIGHT), (980, 55, ED_LIGHT),
-                    (300, 130, ED_POSTER), (1120, 240, ED_POS),
-                    (600, 440, ED_SCRIPT), (1250, 730, ED_AD)):
-        m.thing(x, y, t, angle=180)
-    # 诱饵：藏在工位区的墙角，走主路不会碰到（静态检查要求离路点 >= 96）。
-    # 坐标必须落在扇区内：2026-12-17 审计发现旧坐标 (250,640)/(1180,470) 在虚空里。
-    for bx, by in ((352, 644), (1152, 540)):
-        m.thing(bx, by, ED_BAIT)
+    # =====================================================================
+    # 3) Room A: order desk (+16 dais), safe nook, covers
+    # =====================================================================
+    axs = [320, 344, 464, 480, 512, 544, 592, 624, 656, 688, 736]
+    # Keep two 64-high rows free at y=640..768: the A->B blue door is 128 wide
+    # (two adjacent blue door leaves) so neither players nor the bot need to
+    # thread a single 32-unit centre line.
+    ays = [512, 600, 604, 632, 640, 704, 768, 800, 864]
+
+    def a_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        # partition nook beside the north wall: a void cell, not a solid_block
+        if 592 <= mx < 624 and 800 <= my < 864:
+            return None
+        # The terminal's back wall is the pinned task board (not plain metal).
+        if 624 <= mx < 736 and 800 <= my < 864:
+            return _tile_spec(0, 160, ft_floor, ct, 205, "FZ1BOARD")
+        if 344 <= mx < 464 and 604 <= my < 640:
+            return _tile_spec(16, 160, ft_deck, ct, 210, "FZ1SERV")
+        return _tile_spec(0, 160, ft_floor, ct, 195, "FZ1SERV")
+
+    room_a = TiledRegion(m, (320, 512, 736, 864), axs, ays, a_cell, openings=[
+        ("s", 512, 480, 544),     # from hall, open
+        ("e", 736, 640, 704),     # blue door to B, lower leaf
+        ("e", 736, 704, 768),     # blue door to B, upper leaf (128 total)
+    ])
+    # open mouth: hall is south, A north; split where either grid splits
+    connect_open(m, hall, room_a, "h", 512, 480, 544)
+    # cover blocks sit strictly inside one base cell (never on a cell border)
+    m.solid_block(484, 724, 508, 748, room_a.sec(496, 736), cwall)
+    m.solid_block(660, 606, 684, 630, room_a.sec(672, 618), cwall)
+
+    # =====================================================================
+    # 4) Room B: hostess floor, +32 show stage, +96 rear gantry
+    # =====================================================================
+    bxs = [768, 864, 896, 904, 920, 936, 952, 960, 968, 984, 1000, 1040,
+           1104, 1168, 1184]
+    bys = [544, 632, 640, 704, 768, 848, 864]
+
+    def b_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        # partition behind the terminal: void cells reaching the north wall
+        if 864 <= mx < 896 and 768 <= my < 864:
+            return None
+        # rear gantry: x 1000..1104, y 544..632, floor +96
+        if 1000 <= mx < 1104 and 544 <= my < 632:
+            return _tile_spec(96, 224, ft_gallery, ct, 190, "FZ1CABL")
+        # six-step flight to gantry: x 904..1000, 16 deep, 16 rise
+        if 904 <= mx < 1000 and 544 <= my < 632:
+            k = int((mx - 904) // 16) + 1
+            return _tile_spec(16 * k, 224, ft_steps, ct, 185, "FZ1SERV")
+        # show stage: x 960..1168, y 704..848, +32; base ->16 ->32
+        if 960 <= mx < 1168 and 704 <= my < 848:
+            if my < 768:
+                return _tile_spec(16, 224, ft_steps, ct, 215, "FZ1SERV")
+            return _tile_spec(32, 224, ft_deck, ct, 225, "FZ1SERV")
+        # east wall behind the show stage: the wall of over-bright payouts
+        if 1168 <= mx < 1184 and 704 <= my < 848:
+            return _tile_spec(0, 224, ft_grate, ct, 205, "FZ1WIN")
+        return _tile_spec(0, 224, ft_grate, ct, 190, "FZ1SERV")
+
+    room_b = TiledRegion(m, (768, 544, 1184, 864), bxs, bys, b_cell, openings=[
+        ("w", 768, 640, 704),     # blue door from A, lower leaf
+        ("w", 768, 704, 768),     # blue door from A, upper leaf (128 total)
+        ("e", 1184, 640, 704),    # yellow door to C
+        ("s", 544, 1040, 1104),   # +96 blue return door to the hall gallery
+    ])
+
+    # =====================================================================
+    # 5) Room C: frozen-withdrawal floor (+16 counter), safe nook
+    # =====================================================================
+    cxs = [1216, 1260, 1360, 1496, 1528, 1632]
+    cys = [512, 640, 704, 720, 740, 800, 820, 864]
+
+    def c_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        if 1496 <= mx < 1528 and 800 <= my < 864:
+            return None
+        # terminal nook backed by the frozen-withdrawal screen wall
+        if 1528 <= mx < 1632 and 800 <= my < 864:
+            return _tile_spec(0, 160, ft_floor, ct, 195, "FZ1FRZ")
+        if 1260 <= mx < 1360 and 740 <= my < 820:
+            return _tile_spec(16, 160, ft_deck, ct, 195, "FZ1SERV")
+        return _tile_spec(0, 160, ft_floor, ct, 180, "FZ1SERV")
+
+    room_c = TiledRegion(m, (1216, 512, 1632, 864), cxs, cys, c_cell, openings=[
+        ("w", 1216, 640, 704),    # yellow door from B
+        ("e", 1632, 640, 704),    # red trial door to boss
+    ])
+
+    # =====================================================================
+    # 6) Boss room: +32 dividend dais with two-step stairs, four pillars
+    # =====================================================================
+    bxs2 = [1664, 1740, 1772, 1792, 1808, 1824, 1984, 2000, 2016, 2048, 2080]
+    bys2 = [384, 520, 552, 576, 608, 640, 704, 736, 768, 792, 824, 864]
+
+    def boss_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        # four cover pillars are void cells at the corners of the dais
+        if (1740 <= mx < 1772 or 2016 <= mx < 2048) and \
+           ((520 <= my < 552) or (792 <= my < 824)):
+            return None
+        if 1824 <= mx < 1984 and 576 <= my < 768:
+            return _tile_spec(32, 256, ft_deck, ct, 200, "FZ1SERV")
+        # west stair: floor rises 0 -> 16 (x1792..1808) -> 32 (x1808..1824)
+        if 1792 <= mx < 1808 and 608 <= my < 736:
+            return _tile_spec(16, 256, ft_steps, ct, 185, "FZ1SERV")
+        if 1808 <= mx < 1824 and 608 <= my < 736:
+            return _tile_spec(32, 256, ft_deck, ct, 195, "FZ1SERV")
+        # east stair: floor drops 32 (x1984..2000) -> 16 (x2000..2016) -> 0
+        if 1984 <= mx < 2000 and 608 <= my < 736:
+            return _tile_spec(32, 256, ft_deck, ct, 195, "FZ1SERV")
+        if 2000 <= mx < 2016 and 608 <= my < 736:
+            return _tile_spec(16, 256, ft_steps, ct, 185, "FZ1SERV")
+        return _tile_spec(0, 256, ft_grate, ct, 165, "FZ1SERV")
+
+    boss = TiledRegion(m, (1664, 384, 2080, 864), bxs2, bys2, boss_cell, openings=[
+        ("w", 1664, 640, 704),    # red trial door
+        ("e", 2080, 576, 704),    # W1 exit line into nook
+    ])
+
+    # =====================================================================
+    # 7) Exit nook, training room
+    # =====================================================================
+    nook = TiledRegion(
+        m, (2080, 576, 2240, 704), [2080, 2240], [576, 704],
+        lambda ax, ay, bx, by: _tile_spec(0, 128, ft_floor, ct, 220, "FZ1CABL"),
+        openings=[("w", 2080, 576, 704), ("e", 2240, 576, 704)])
+    # Special 52 is the W1 exit line; WorldLinePreActivated sees it as
+    # Exit_Normal after xlat.  Direction copied from the old build: downward
+    # line, front=boss on the west, back=nook on the east.
+    # One W1 exit trigger across the middle of the 128-high opening (the
+    # other pieces are ordinary open boundaries); the exit switch remains
+    # the always-available trigger, also gated by WorldLinePreActivated.
+    connect_open(m, boss, nook, "v", 2080, 576, 704, special=52, front_west=True,
+                 special_at=(640, 704))
+    m.line(2240, 704, 2240, 576, front=m.side(nook.sec(2200, 672), "SW1EXIT"),
+           blocking=True, special=11)
+
+    txs = [320, 336, 432, 470, 520, 560, 586, 600, 640]
+    tys = [-320, -304, -176, -160, -144, -32]
+
+    def train_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        if 432 <= mx < 640 and -320 <= my < -176:
+            if 600 <= mx < 640:
+                return _tile_spec(32, 160, ft_deck, ct, 205, "FZ1WIN")
+            return _tile_spec(32, 160, ft_deck, ct, 190, "FZ1SERV")
+        if 470 <= mx < 586 and -176 <= my < -160:
+            return _tile_spec(32, 160, ft_steps, ct, 185, "FZ1SERV")
+        if 470 <= mx < 586 and -160 <= my < -144:
+            return _tile_spec(16, 160, ft_steps, ct, 175, "FZ1SERV")
+        return _tile_spec(0, 160, ft_floor, ct, 150, "FZ1CABL")
+
+    training = TiledRegion(m, (320, -320, 640, -32), txs, tys, train_cell, openings=[
+        ("n", -32, 336, 432)])
+
+    # =====================================================================
+    # 8) Doors (the two room boundaries both leave matching gaps)
+    # =====================================================================
+    # A->B is one 128-wide blue door: a single door sector owns both leaf
+    # halves, so USE opens the whole gate at once (two independent narrow
+    # doors left the second half looking like a stuck blue slab).
+    m.door_wide(736, 640, 768, 768, 704, 0,
+                room_a.sec(720, 672), room_b.sec(780, 672),
+                sec_west_hi=room_a.sec(720, 736),
+                sec_east_hi=room_b.sec(780, 736))
+    m.door(1184, 640, 1216, 704, 2, room_b.sec(1176, 672), room_c.sec(1230, 672))
+    m.door(1632, 640, 1664, 704, 1, room_c.sec(1600, 672), boss.sec(1680, 672))
+    # return: hall is south (y<512), B is north (y>544); both at +96
+    m.door_h(1040, 512, 1104, 544, 0, room_b.sec(1072, 560), hall.sec(1072, 505))
+    # training room: room is south, hall is north; both at 0.  The opening is
+    # 96 wide and aligns with one grid cell on each side (no split leaf lines).
+    m.door_h(336, -32, 432, 0, 0, hall.sec(384, 10), training.sec(384, -40))
+
+    # =====================================================================
+    # 9) Things, player start, enemies, pickups, terminals, evidence
+    # =====================================================================
+    gate_pos = {gate_a: (680, 808), gate_b: (820, 752),
+                gate_c: (1560, 808), gate_hidden: (620, -100)}
+    for gid, (x, y) in gate_pos.items():
+        m.thing(x, y, GATE_EDNUM[gid])
 
     m.thing(128, 128, PLAYER1_START, angle=0)
     m.thing(180, 128, ED_BRIEF)
-    m.thing(560, 640, GATE_EDNUM[gate_a])
-    m.thing(900, 640, GATE_EDNUM[gate_b])
-    m.thing(1360, 640, GATE_EDNUM[gate_c])
-    m.thing(544, -176, GATE_EDNUM[gate_hidden])
 
-    crates = [(640, 780), (980, 780), (1450, 780)]
-    for cx, cy in crates:
-        m.thing(cx, cy, ED_EVIDENCE)
-    m.thing(300, 300, SHOTGUN)
-    m.thing(340, 300, SHELLS)
-    m.thing(340, 250, SHELLS)
-    # 第一幕后半：蓝门后的工位 2 给连环举报与线索弹
-    m.thing(820, 760, 2002)
-    m.thing(640, 700, 3965)   # knowledge card: advance-fee scam
-    m.thing(820, 720, 2007)
-    m.thing(860, 720, 2007)
-    m.thing(760, 300, 2012)
-    m.thing(980, 220, 2018)
-    m.thing(500, -240, STIMPACK)
-    m.thing(500, -120, STIMPACK)
-    m.thing(620, -240, ED_APP)
-    m.thing(boss_x, boss_y, ED_WEAVER if finale else BARON, angle=180)
-    m.thing(1700, 672, 3965)  # finale knowledge card
+    # hall: shotgun on the +48 QC deck; two shills on L0, linker on L2
+    m.thing(350, 420, SHOTGUN)
+    m.thing(385, 430, SHELLS)
+    m.thing(415, 430, SHELLS)
+    m.thing(960, 392, 2012)
+    m.thing(600, 30, 2018)
+    m.thing(700, 40, ED_BAIT)
+    m.thing(540, 120, enemies1[0])
+    m.thing(760, 120, enemies1[1])
+    m.thing(800, 480, enemies1[5])     # linker, on the +96 north gallery
+    for x, y, t, ang in ((300, 60, ED_POSTER, 0), (420, 390, ED_LIGHT, 180),
+                         (960, 390, ED_POS, 180), (900, 330, ED_SCRIPT, 180)):
+        m.thing(x, y, t, angle=ang)
+
+    # A: two yellow cows on the floor, one shill; evidence 1 by the desk
+    for x, y, t in ((390, 740, enemies1[3]), (690, 740, enemies1[4]),
+                    (500, 580, enemies1[2])):
+        m.thing(x, y, t, angle=180)
+    m.thing(650, 760, ED_EVIDENCE)
+    m.thing(400, 620, ED_SCRIPT)
+    m.thing(660, 790, ED_POS)
+
+    # B: runner on stage, runner on L0, yellow cow in the middle; chaingun
+    m.thing(1090, 780, enemies2[0])
+    m.thing(940, 748, enemies2[1])
+    m.thing(1024, 656, enemies2[2])
+    m.thing(912, 744, ED_EVIDENCE)
+    m.thing(800, 608, 2002)        # chaingun
+    m.thing(840, 606, 2007)
+    m.thing(860, 606, 2007)
+    m.thing(1100, 820, ED_LIGHT, angle=180)
+    m.thing(1140, 800, ED_AD, angle=180)
+
+    # C: yellow cow, carder behind the side screen; evidence 3; bait in corner
+    m.thing(1340, 696, enemies2[3])
+    m.thing(1240, 760, enemies2[4])
+    m.thing(1420, 770, ED_EVIDENCE)
+    m.thing(1240, 840, ED_BAIT)
+    m.thing(1460, 550, ED_POSTER, angle=180)
+    m.thing(1320, 832, ED_SCRIPT, angle=180)
+    m.thing(600, 780, ED_SEAL, angle=180)   # A: sealed desk near the nook
+
+    # training / hidden: stage props, hidden terminal, APP, supplies
+    m.thing(350, -100, ED_APP)
+    m.thing(570, -250, STIMPACK)
+    m.thing(500, -250, STIMPACK)
+    for x, y in ((450, -240), (510, -240), (570, -240)):
+        m.thing(x, y, ED_TRAINLIGHT)
+    m.thing(530, -280, ED_PHONE)
+    m.thing(610, -210, ED_SCRIPT)
+
+    # Boss: chairman on the +32 dais; two initial yellow cows on L0
+    boss_x, boss_y = 1880, 672
+    m.thing(boss_x, boss_y, BARON, angle=180)
     for i, t in enumerate(boss_adds):
-        m.thing(1720 + i * 150, 430, t, angle=180)
+        m.thing(1750 + i * 270, 730, t, angle=180)
 
-    slots = [(420, 300), (620, 280), (860, 300), (1000, 280),
-             (420, 760), (900, 760), (1300, 760), (1500, 760),
-             (700, 200), (800, 420), (1080, 260)]
-    for i, t in enumerate(enemies1):
-        x, y = slots[i]
-        m.thing(x, y, t, angle=180)
-    for i, t in enumerate(enemies2):
-        x, y = slots[len(enemies1) + i]
-        m.thing(x, y, t, angle=180)
+    # exit proof (FZStage3) is spawned on death, as before; no static actor
 
-    if finale:
-        # 三道护盾塔分散到西/东/南三个角，不再是“站中间连点三次”。
-        # 45/46/47 各自只在对应阶段通电；塔之间留出跑位和卡视线的空间。
-        tower_spots = ((1770, 460), (2200, 460), (1985, 820))
-        for i, (tx, ty) in enumerate(tower_spots):
-            m.thing(tx, ty, GATE_EDNUM[45 + i])
-        # 两根半高掩体，给追踪弹/冲撞提供绕柱空间；不挡三座塔与 Boss 的连线。
-        for px, py in ((1860, 560), (2100, 560)):
-            m.solid_block(px - 16, py - 16, px + 16, py + 16, boss, cwall)
-
+    # =====================================================================
+    # 10) Landmarks and the 27-point bot route
+    # =====================================================================
     m.marks = {
         "start": (128, 128),
-        "gate_a": (560, 640), "gate_b": (900, 640),
-        "gate_c": (1360, 640), "gate_hidden": (544, -176),
-        "boss": (boss_x, boss_y), "exit": (2160, 700) if not finale else (2400, 650),
-        "evidence": crates,
+        "gate_a": (680, 808), "gate_b": (820, 752),
+        "gate_c": (1560, 808), "gate_hidden": (620, -100),
+        "boss": (1700, 672),          # adjacent to the trial door; test contract
+        "boss_actor": (boss_x, boss_y),
+        "exit": (2160, 672),
+        "evidence": [(650, 760), (912, 744), (1420, 770)],
         "door_blue": (752, 672), "door_yellow": (1200, 672),
-        "door_red": (1648, 672), "door_hidden": (512, -16),
+        "door_red": (1648, 672), "door_hidden": (384, -16),
+        "return_door": (1072, 528),
+        "qc_deck": (350, 420), "gallery": (800, 480),
+        "pit": (700, 270), "pit_ramp": (488, 270),
+        "b_stage": (1090, 780), "b_bridge": (1072, 576),
+        "boss_dais": (1880, 672),
     }
-    if finale:
-        m.marks["shield1"] = (1770, 460)
-        m.marks["shield2"] = (2200, 460)
-        m.marks["shield3"] = (1985, 820)
     m.route = [
-        (128, 128), (230, 128), (330, 128), (400, 160), (480, 300),
-        (480, 480), (560, 640), (640, 780), (640, 700), (700, 672),
-        (720, 672), (790, 672), (900, 640), (980, 780), (980, 700),
-        (1160, 672), (1235, 672), (1450, 780), (1400, 720), (1360, 640),
-        (1450, 700), (1550, 680), (1600, 672), (1620, 672),
-        (1700, 672) if not finale else (1664, 672),
-        (1880, 700) if not finale else (1700, 620),
-    ] + ([(1770, 460), (1984, 560), (2200, 460), (2200, 700), (1985, 820),
-          (1984, 640), (2100, 690), (2250, 690), (2400, 650), (2464, 650)]
-         if finale else [(2160, 700)])
+        (128, 128),            # 0  start
+        (230, 128),            # 1
+        (330, 128),            # 2  hall mouth
+        (384, 230),            # 3  L1 stair foot
+        (384, 420),            # 4  L1 QC deck / shotgun
+        (550, 552),            # 5  drop into room A through its mouth
+        (680, 800),            # 6  gate 11 approach (GateA, within pickup reach)
+        (650, 760),            # 7  evidence 1 (just outside the A nook)
+        (704, 672),            # 8  line up for the blue door (near-side centre)
+        (800, 672),            # 9  inside B
+        (820, 748),            # 10 gate 12 approach
+        (912, 744),            # 11 evidence 2 (south of B partition)
+        (904, 588),            # 12 B gantry stair foot
+        (1072, 576),           # 13 landing (+96)
+        (1072, 480),           # 14 through return blue door onto hall L2
+        (1072, 576),           # 15 back through door into B (loop)
+        (904, 588),            # 16 down stairs to B floor
+        (1220, 672),           # 17 through yellow door into C
+        (1440, 770),           # 18 evidence 3
+        (1560, 780),           # 19 gate 13 approach
+        (1580, 700),           # 20
+        (1600, 672),           # 21 trial-door line-up
+        (1616, 672),           # 22 trial-door face (driver taps E)
+        (1690, 672),           # 23 inside boss room
+        (1760, 672),           # 24 before the dais (kill-boss seam)
+        (1900, 672),           # 25 dais / Boss center (picks up FZMasterProof)
+        (2160, 672),           # 26 exit nook (past the W1 exit line)
+        (2210, 672),           # 27 exit switch face
+    ]
     return m
 
 
 def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                 gate_c, gate_hidden):
-    """Finale - "core data tower": a cross-shaped core hall with three wings
-    and a 640x640 octagonal boss chamber. Deliberately not a recolour of the
-    factory: the spine is a raised data bridge, the wings hang off it, and the
-    boss room is a four-corner-cut arena with three shield pylons."""
+    """Finale - three floors, three separate lifts, one root core.
+
+    L1 (floor 0) blue wiring hall; Lift A (tag 4041) -> L2 floor 192,
+    yellow ledger/clearing counters; Lift B (tag 4042) -> L3 floor 384,
+    red root corridor; Lift C (tag 4043) -> Weaver core floor 576.
+    Each lift is a tagged sector moved by Floor_MoveToValue via
+    FZElevatorButton.Used (BlueCard/YellowCard/RedCard gates). No teleport.
+    """
     m = MapBuilder()
     wall, cwall = palette["wall"], palette["cwall"]
-    ads = palette.get("ads", wall)   # 广告墙：起始舱用，玩家一进门就看见
+    ads = palette.get("ads", wall)
     floor, ceil = palette["floor"], palette["ceil"]
 
     def sec(ceil_h, light, w=wall, fl=floor):
         return m.sector(0, ceil_h, fl, ceil, light)
 
-    start = sec(128, 200, fl="FZ4OFF")   # 起始舱地面：机房抗静电地板
-    spine = sec(224, 190, fl="FZ4FLOOR")
-    blue = sec(160, 210, w="FZ4PANEL")
-    yellow = sec(160, 180, w="FZ4PANEL")
-    red = sec(160, 175, w="FZ4PANEL")
-    boss = sec(224, 150, w="FZ4CORE", fl="FZ4FLOOR")
-    nook = sec(128, 220, w=cwall)
-    hidden = sec(112, 140, w="FZ4PANEL")
+    start = sec(160, 200, fl="FZ4OFF")
+    hidden = sec(160, 150, w="FZ4PANEL")
+    cor = sec(128, 180, w="FZ4PANEL")
+    hall = sec(256, 200, w="FZ4CORE", fl="FZ4L1F")
+    blue = sec(160, 210, w="FZ4CORE", fl="FZ4L1F")
+    lift_a = m.sector(0, 608, "FZ4LIFT", ceil, 225, tag=4041)
+    l2 = m.sector(192, 384, "FZ4L2F", "FZ4L2C", 224)
+    lift_b = m.sector(192, 800, "FZ4LIFT", ceil, 225, tag=4042)
+    annex = m.sector(384, 608, "FZ4L3F", "FZ4L3C", 202)
+    red = m.sector(384, 544, "FZ4L3F", "FZ4L3C", 188)
+    lift_c = m.sector(384, 800, "FZ4LIFT", "FZ4L3C", 224, tag=4043)
+    core = m.sector(576, 800, "FZ4L3F", "FZ4L3C", 160)
+    nook = m.sector(576, 720, "FZ4L3F", "FZ4L3C", 214)
 
     rooms = [
-        dict(sec=start, rect=(0, 0, 256, 256), wall=ads,
+        # L1 - blue wiring floor.
+        dict(sec=start, rect=(0, 640, 256, 896), wall=ads,
              extra_opens={"s": [(64, 192)]}),
-        dict(sec=spine, rect=(256, 0, 1408, 384), wall=wall,
-             extra_opens={
-                 "s": [(640, 1024)],
-                 "e": [(64, 320)],
-             }),
-        dict(sec=blue, rect=(640, 384, 1024, 768), wall="FZ4PANEL"),
-        dict(sec=yellow, rect=(640, -384, 1024, -32), wall="FZ4PANEL",
-             extra_opens={"n": [(640, 1024)]}),
-        dict(sec=red, rect=(1472, 0, 1856, 384), wall="FZ4PANEL",
-             extra_opens={"w": [(64, 320)], "e": [(64, 320)]}),
-        dict(sec=boss, rect=(1920, 0, 2560, 640), wall="FZ4CORE",
-             chamfer=48, extra_opens={"w": [(64, 320)]}),
-        dict(sec=nook, rect=(2560, 200, 2720, 440), wall=cwall,
-             extra_opens={"e": [(200, 440)]}),
-        dict(sec=hidden, rect=(0, -384, 256, -32), wall="FZ4PANEL",
+        dict(sec=hidden, rect=(0, 352, 256, 608), wall="FZ4W1",
              extra_opens={"n": [(64, 192)]}),
+        dict(sec=cor, rect=(256, 704, 640, 832), wall="FZ4W1"),
+        dict(sec=hall, rect=(640, 640, 1472, 1152), wall="FZ4W1"),
+        dict(sec=blue, rect=(832, 1152, 1248, 1536), wall="FZ4W1"),
+        # Lift A: L1 <-> L2 (blue card unlocks its 2F button).
+        dict(sec=lift_a, rect=(1280, 1152, 1472, 1344), wall="FZ4W1",
+             extra_opens={"n": [(1280, 1472)]}),
+        # L2 - yellow ledger/clearing floor (blue landing door on south).
+        dict(sec=l2, rect=(1280, 1376, 2112, 1760), wall="FZ4W2",
+             extra_opens={"s": [(1280, 1472)], "e": [(1392, 1520)]}),
+        # Lift B: L2 <-> L3 (separate car, yellow card for its 3F button).
+        dict(sec=lift_b, rect=(2144, 1376, 2336, 1568), wall="FZ4W2",
+             extra_opens={"w": [(1392, 1520)]}),
+        # L3 arrival annex and red root corridor.
+        dict(sec=annex, rect=(2144, 1216, 2336, 1376), wall="FZ4W3"),
+        dict(sec=red, rect=(1824, 832, 2368, 1216), wall="FZ4W3"),
+        # Lift C: L3 <-> root core (third car, red card; red trial door at top).
+        dict(sec=lift_c, rect=(2368, 960, 2560, 1152), wall="FZ4W3",
+             extra_opens={"e": [(960, 1152)]}),
+        dict(sec=core, rect=(2592, 672, 3232, 1312), wall="FZ4W3",
+             chamfer=64, extra_opens={"w": [(960, 1152)]}),
+        dict(sec=nook, rect=(3232, 960, 3392, 1120), wall="FZ4W3",
+             extra_opens={"e": [(960, 1120)]}),
     ]
     conns = [
-        (start, spine, "v", 256, 64, 192, 0),
-        (spine, blue, "h", 384, 640, 1024, 0),
-        (boss, nook, "v", 2560, 200, 440, 52),
+        (start, cor, "v", 256, 704, 832, 0),
+        (cor, hall, "v", 640, 720, 816, 0),
+        (hall, blue, "h", 1152, 960, 1120, 0),
+        (hall, lift_a, "h", 1152, 1280, 1472, 0),
+        (red, annex, "h", 1216, 2176, 2320, 0),
+        (annex, lift_b, "h", 1376, 2144, 2336, 0),
+        (red, lift_c, "v", 2368, 960, 1152, 0),
+        (core, nook, "v", 3232, 960, 1120, 52),
     ]
     build_rooms(m, rooms, conns)
-    m.door_h(64, -32, 192, 0, 0, start, hidden)     # hidden wing, blue key
-    m.door_h(640, -32, 1024, 0, 0, spine, yellow)   # yellow wing behind blue door
-    m.door(1408, 64, 1472, 320, 2, spine, red)      # red wing behind yellow door
-    m.door(1856, 64, 1920, 320, 1, red, boss)       # boss behind red door
+    # Hide44 (blue door, L1). Lift A has a blue landing door at L2; Lift B has
+    # a yellow landing door at its L2 boarding side; Lift C's trial red door
+    # sits at its top landing between the car and the Weaver core.
+    m.door_h(64, 608, 192, 640, 0, start, hidden)
+    m.door_h(1280, 1344, 1472, 1376, 0, l2, lift_a)
+    m.door(2112, 1392, 2144, 1520, 2, l2, lift_b)
+    m.door(2560, 960, 2592, 1152, 1, lift_c, core)
     sd = m.side(nook, "SW1EXIT")
-    m.line(2720, 440, 2720, 200, front=sd, blocking=True, special=11)
+    m.line(3392, 1120, 3392, 960, front=sd, blocking=True, special=11)
 
-    # The core spine is left open so the two doors and the blue wing read as
-    # one continuous space. Decorative server/neon props give it scale without
-    # adding nested sectors (nested platforms made the audit treat the spine
-    # and the bridge as overlapping).
-    # 终章是"金主的服务器房"：机柜/霓虹照留，只在路上插三件现实物件——
-    # 摊开的话术本、封条、"境外客服"招聘广告，提醒这是同一门生意。
+    # L1 wiring hall: two blue server-rack islands make real cover lanes.
+    m.solid_block(900, 840, 980, 900, hall, "FZ4W1")
+    m.solid_block(1040, 780, 1120, 840, hall, "FZ4W1")
+    # L2 clearing floor: two staggered ledger counters = distinct yellow
+    # zig-zag lane around the yellow terminal.
+    m.solid_block(1520, 1600, 1700, 1640, l2, "FZ4LEDG")
+    m.solid_block(1770, 1450, 1950, 1490, l2, "FZ4LEDG")
+    # L3 root corridor: two root buttress pillars narrow the three-thread path.
+    m.solid_block(1930, 900, 1980, 960, red, "FZ4ROOT")
+    m.solid_block(1930, 1080, 1980, 1140, red, "FZ4ROOT")
+
+    # Lift buttons: A has 1F/2F; B and C each have Up and Down so return
+    # trips are possible without the car ever being called away.
+    m.thing(1296, 1320, ED_LIFT1, angle=0)   # A: 1F down/always (away from 2F)
+    m.thing(1296, 1248, ED_LIFT2, angle=0)   # A: 2F up/BlueCard
+    m.thing(2316, 1424, ED_LIFT3, angle=0)   # B: up to 3F / YellowCard
+    m.thing(2316, 1512, ED_LIFT4, angle=0)   # B: down to 2F / always
+    m.thing(2548, 1024, ED_LIFT5, angle=0)   # C: up to core 576 / RedCard
+    m.thing(2548, 1130, ED_LIFT6, angle=0)   # C: down to L3 / always
+
+    # Narrative props, one visual motif per floor.
     for px, py, t in (
-        (420, 220, 3960), (620, 220, ED_SEAL), (1120, 220, 3960),
-        (1320, 100, 3961), (420, 100, 3961),
-        (740, 660, ED_SCRIPT), (760, -280, 3961),
-        (1560, 300, 3960), (1700, 90, ED_AD),
-        (2160, 500, 3960), (2340, 180, 3961),
+        (760, 1040, 3960), (820, 1080, 3961), (700, 720, ED_SEAL),
+        (1380, 1590, 3960), (1990, 1420, 3961), (2000, 1680, ED_AD),
+        (2040, 880, 3960), (2310, 870, ED_SEAL), (1900, 1140, 3961),
+        (2720, 1200, 3960), (3040, 820, 3961),
     ):
         m.thing(px, py, t)
-    # 诱饵：核心塔的四个死角（离路点 >= 96，静态检查守着）
-    # 旧坐标 (520,720)/(1300,480) 在扇区外；这里换到两处室内墙角。
-    for bx, by in ((672, 684), (1296, 356)):
+
+    # Bait: off-route dead corners (>=96 from the main route).
+    for bx, by in ((1180, 720), (856, 1500), (1310, 1700), (1870, 900)):
         m.thing(bx, by, ED_BAIT)
 
-    # terminals / evidence / APP
-    m.thing(832, 576, GATE_EDNUM[gate_a], angle=180)
-    m.thing(832, -208, GATE_EDNUM[gate_b], angle=180)
-    m.thing(1664, 192, GATE_EDNUM[gate_c], angle=180)
-    m.thing(128, -208, GATE_EDNUM[gate_hidden], angle=180)
-    crates = [(900, 690), (900, -300), (1760, 300)]
+    # Terminals, evidence, APP and supplies.
+    m.thing(1030, 1360, GATE_EDNUM[gate_a], angle=180)
+    m.thing(1880, 1540, GATE_EDNUM[gate_b], angle=180)
+    m.thing(2100, 1000, GATE_EDNUM[gate_c], angle=180)
+    m.thing(128, 480, GATE_EDNUM[gate_hidden], angle=180)
+    crates = [(1150, 1450), (2050, 1560), (2220, 1080)]
     for x, y in crates:
         m.thing(x, y, ED_EVIDENCE)
-    m.thing(160, -280, ED_APP)
-    m.thing(1200, 192, 3965)
-    # 终章补给：终章没有普通补给点，选关/弹尽时会变成资源墙。
-    # 放在起点/蓝区/红区/脊背，三塔与 Boss 弹道之外，玩家顺路就能拿。
-    m.thing(330, 320, STIMPACK)      # 起点→脊背
-    # 净网脉冲在第二章黄门后的摊位只有一把（(1350,450)），很多人打完整局都没看见。
-    # 终章起点→脊背的主干道上放一把保底：没拿过的现在拿，拿过的补能量。
-    m.thing(380, 128, 2004)
-    m.thing(700, 720, SHELLS)        # 蓝区
-    m.thing(1200, 320, 2007)         # 脊背，靠近红门
-    m.thing(1560, 300, 2012)         # 红区，Boss 房入口前
-    m.thing(120, 120, PLAYER1_START, angle=0)
-    m.thing(2240, 320, ED_WEAVER, angle=180)
-    m.thing(2100, 320, ED_BRIEF)
+    m.thing(180, 400, ED_APP)
+    m.thing(330, 768, STIMPACK)
+    m.thing(400, 768, 2004)          # 净网脉冲保底 on L1
+    m.thing(760, 720, SHELLS)
+    m.thing(1450, 1440, 2007)
+    m.thing(2040, 1700, 2012)
+    m.thing(2300, 1120, 2007)
+    m.thing(2240, 920, 2012)
+    m.thing(120, 768, PLAYER1_START, angle=0)
+    m.thing(2912, 992, ED_WEAVER, angle=180)
+    m.thing(2640, 1180, ED_BRIEF)
 
-    slots1 = [(500, 200), (700, 300), (1100, 200), (832, 620),
-              (800, -250), (1600, 220), (1200, 100)]
-    for i, t in enumerate(enemies1):
-        x, y = slots1[i % len(slots1)]
+    # Field roster (11, same budget): L1 3, L2 4, L3 4.
+    foes4 = [
+        (ED_LEDGER, 900, 1030), (ED_LINKER, 1160, 1040), (DEMON, 1060, 1260),
+        (ED_CARDER, 1580, 1560), (ED_UNSEALER, 1650, 1400),
+        (SHOTGUNNER, 1980, 1580), (SHOTGUNNER, 1360, 1660),
+        (ED_LINKER, 1880, 880), (ED_LEDGER, 2240, 880),
+        (ED_UNSEALER, 2080, 1130), (DEMON, 1870, 1130),
+    ]
+    for t, x, y in foes4:
         m.thing(x, y, t, angle=180)
-    slots2 = [(1120, 300), (1260, 300), (980, -300), (1500, 300),
-              (1700, 100), (520, 100), (832, 480)]
-    for i, t in enumerate(enemies2):
-        x, y = slots2[i % len(slots2)]
-        m.thing(x, y, t, angle=180)
-    for i, t in enumerate(boss_adds):
-        m.thing(2040 + i * 180, 150, t, angle=180)
+    for i, t in enumerate(boss_adds[:2]):
+        m.thing(2700 + i * 380, 1100, t, angle=180)
 
-    tower_spots = ((2040, 140), (2440, 140), (2240, 500))
+    tower_spots = ((2686, 880), (3138, 880), (2912, 1236))
     for i, (tx, ty) in enumerate(tower_spots):
         m.thing(tx, ty, GATE_EDNUM[45 + i])
 
     m.marks = {
-        "start": (120, 120),
-        "gate_a": (832, 576), "gate_b": (832, -208),
-        "gate_c": (1664, 192), "gate_hidden": (128, -208),
-        "boss": (2240, 320), "exit": (2660, 320),
-        "shield1": (2040, 140), "shield2": (2440, 140), "shield3": (2240, 500),
+        "start": (120, 768),
+        "gate_a": (1030, 1360), "gate_b": (1880, 1540),
+        "gate_c": (2100, 1000), "gate_hidden": (128, 480),
+        "boss": (2640, 1024), "boss_actor": (2912, 992),
+        "exit": (3330, 1040),
+        "shield1": (2686, 880), "shield2": (3138, 880), "shield3": (2912, 1236),
         "evidence": crates,
-        "door_blue": (832, -16), "door_yellow": (1440, 192),
-        "door_red": (1888, 192), "door_hidden": (128, -16),
+        "door_blue": (1376, 1360), "door_yellow": (2128, 1456),
+        "door_red": (2576, 1056), "door_hidden": (128, 624),
+        "liftA": (1376, 1248), "liftB": (2240, 1472), "liftC": (2464, 1056),
+        "lift_l2": (1376, 1405), "lift_l3": (2240, 1320),
+        "lift_core": (2700, 1056),
+        "btnA2": (1296, 1248), "btnBup": (2316, 1424), "btnCup": (2548, 1024),
     }
     m.route = [
-        (120, 120), (220, 128), (256, 128), (360, 128), (520, 128),
-        (700, 128), (832, 200), (832, 400), (832, 560), (900, 690),
-        (832, 560), (832, 300), (832, 128), (1000, 128),
-        (832, 0), (832, -120), (832, -210), (900, -300),
-        (832, -120), (832, 0), (832, 128), (1200, 128), (1320, 128),
-        (1440, 192), (1540, 192), (1664, 192), (1760, 300),
-        (1664, 192), (1800, 192), (1888, 192), (2000, 192),
-        (2040, 140), (2160, 220), (2240, 320), (2320, 230),
-        (2440, 300), (2440, 140), (2440, 300), (2240, 500),
-        (2240, 320), (2560, 320),
-        (2660, 320), (2710, 320),
+        (120, 768), (700, 760), (1000, 1165), (1030, 1340), (1150, 1450),
+        (1040, 1165), (1270, 1080), (1330, 1180), (1316, 1248), (1376, 1248),
+        (1376, 1405), (1640, 1540), (1870, 1540), (2050, 1560), (2080, 1460),
+        (2170, 1456), (2270, 1424), (2240, 1320), (2220, 1190), (2100, 1010),
+        (2220, 1080), (2500, 1024), (2540, 1056), (2700, 1056), (2912, 992),
+        (2686, 880), (2912, 992), (3138, 880), (2912, 992), (2912, 1236),
+        (2912, 992), (3280, 1040), (3350, 1040),
     ]
     return m
-
 
 def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                   gate_c, gate_hidden):
@@ -1760,9 +2194,8 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     cor = sec(112, 170, w=cwall)
     # the bazaar is an open-air night market: sky ceiling, taller than the
     # stalls, so the neon sign and the octagonal silhouette read from afar
-    hub = m.sector(0, 256, floor, "F_SKY1", 205)
-    hub_dais = m.sector(16, 256, "FZ2GRATE", "F_SKY1", 215)
-    n1 = sec(160, 200, w=cwall, fl="FZ2GRATE")
+    hub = m.sector(0, 256, floor, "FZ2CANO", 205)
+    hub_dais = m.sector(16, 256, "FZ2GRATE", "FZ2CANO", 215)
     n2 = sec(144, 185, w=cwall, fl="FZ2GRATE")
     e1 = sec(160, 195, fl="FZ2FLOOR")
     back = sec(112, 140, w=cwall)
@@ -1780,17 +2213,15 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         dict(sec=brief, rect=(0, 256, 256, 512), wall=ads),
         dict(sec=cor, rect=(256, 352, 320, 416), wall=cwall),
         dict(sec=hub, rect=(320, 0, 1280, 768), wall="FZ2NEON", chamfer=96,
-             extra_opens={"n": [(880, 944)], "s": [(960, 1024)],
+             extra_opens={"n": [(480, 544), (880, 944)], "s": [(960, 1024)],
                           "e": [(320, 384)], "w": [(530, 590)]}),
-        dict(sec=n1, rect=(352, 768, 704, 1088), wall="FZ2TARP",
-             extra_opens={"s": [(480, 544)]}),
-        dict(sec=n2, rect=(768, 800, 1120, 1088), wall="FZ2TARP",
+        dict(sec=n2, rect=(768, 800, 1120, 1088), wall="FZ2PHISH",
              extra_opens={"s": [(880, 944)]}),
-        dict(sec=e1, rect=(1312, 224, 1632, 512), wall="FZ2TARP",
+        dict(sec=e1, rect=(1312, 224, 1632, 512), wall="FZ2LIVE",
              extra_opens={"w": [(320, 384)], "e": [(320, 384)]}),
         dict(sec=back, rect=(832, -352, 1152, -32), wall=cwall,
              extra_opens={"n": [(960, 1024)]}),
-        dict(sec=boss, rect=(1664, 224, 2080, 512), wall=wall,
+        dict(sec=boss, rect=(1664, 224, 2080, 512), wall="FZ2PRICE",
              extra_opens={"w": [(320, 384)]}),
         dict(sec=nook, rect=(2080, 320, 2240, 448), wall=cwall,
              extra_opens={"e": [(320, 448)]}),
@@ -1798,18 +2229,76 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
              extra_opens={"e": [(530, 590)]},
              extra_links={"n": [(64, 256, steps[0], 0)]}),
         dict(sec=loft_up, rect=(0, 760, 320, 900), wall="FZ2NEON",
-             extra_links={"s": [(64, 256, steps[-1], 0)]}),
+             extra_links={"s": [(64, 256, steps[-1], 0)]},
+             extra_opens={"e": [(820, 884)]}),
     ]
     conns = [
         (brief, cor, "v", 256, 352, 416, 0),
         (cor, hub, "v", 320, 352, 416, 0),
-        (hub, n1, "h", 768, 480, 544, 0),
         (boss, nook, "v", 2080, 320, 448, 52),
     ]
     build_rooms(m, rooms, conns)
     m.line(320, 530, 320, 590,
            front=m.side3(hub, "FZ2METL", "FZ2METL", "-"),
            back=m.side3(loft_low, "FZ2METL", "FZ2METL", "-"),
+           blocking=False)
+
+    # ---- north stall rework: a real +64 high landing, three descending
+    # steps and the raised +16 booth no longer overlap.  The old full-room
+    # raised platform n1p is replaced by one tiled region so the bridge can
+    # land inside the stall's own footprint (no 3D-floor trick).
+    n1xs = [320, 352, 370, 480, 512, 544, 576, 608, 690, 704]
+    n1ys = [768, 790, 820, 884, 1070, 1088]
+
+    def n1_cell(ax, ay, bx, by):
+        mx, my = (ax + bx) / 2.0, (ay + by) / 2.0
+        if 820 <= my < 884:
+            if mx < 512:
+                return _tile_spec(64, 160, "FZ2GRATE", "CEIL3_4", 218, "FZ2METL")
+            if mx < 544:
+                return _tile_spec(48, 160, "FZ2GRATE", "CEIL3_4", 214, "FZ2METL")
+            if mx < 576:
+                return _tile_spec(32, 160, "FZ2GRATE", "CEIL3_4", 210, "FZ2METL")
+            if mx < 608:
+                return _tile_spec(16, 160, "FZ2GRATE", "CEIL3_4", 206, "FZ2METL")
+            if mx < 690:
+                return _tile_spec(16, 160, "FZ2GRATE", "CEIL3_4", 210, "FZ2TARP")
+            return _tile_spec(0, 160, "FZ2GRATE", "CEIL3_4", 200, "FZ2TARP")
+        if 370 <= mx < 690 and 790 <= my < 1070:
+            return _tile_spec(16, 160, "FZ2GRATE", "CEIL3_4", 210, "FZ2TARP")
+        if my >= 1070:
+            return _tile_spec(0, 160, "FZ2GRATE", "CEIL3_4", 195, "FZ2ESCW")
+        return _tile_spec(0, 160, "FZ2GRATE", "CEIL3_4", 200, "FZ2TARP")
+
+    # The strip x=320..352 is only the short bridge link from loft_up; all
+    # other cells in that strip are void and must not be carved out.
+    def n1_visible_cell(ax, ay, bx, by):
+        mx = (ax + bx) / 2.0
+        if mx < 352:
+            if 820 <= (ay + by) / 2.0 < 884:
+                return n1_cell(ax, ay, bx, by)
+            return None
+        return n1_cell(ax, ay, bx, by)
+
+    n1t = TiledRegion(m, (320, 768, 704, 1088), n1xs, n1ys,
+                      n1_visible_cell,
+                      openings=[("s", 768, 480, 544),
+                                ("w", 320, 820, 884)])
+    # Hybrid boundary: hub is still the original chamfered single sector.
+    # Two-sided lines are split at the region grid point x=512.
+    hub_shadow = {"floor": 0, "ceil": 256, "wall": "FZ2NEON"}
+    for a, b in ((480, 512), (512, 544)):
+        c = n1t.cell_at((a + b) / 2.0, 779)
+        m.line(b, 768, a, 768,
+               front=n1t._side(c, hub_shadow),
+               back=m.side3(hub, "FZ2NEON", "-", "-"),
+               blocking=False)
+    # Hybrid boundary: legacy loft_up (floor64, ceil256) meets the new
+    # bridge cell at x=320, y=820..884.
+    c = n1t.cell_at(336, 852)
+    m.line(320, 820, 320, 884,
+           front=n1t._side(c, {"floor": 64, "ceil": 256, "wall": "FZ2NEON"}),
+           back=m.side3(loft_up, "FZ2NEON", "-", "-"),
            blocking=False)
 
     # n2 hangs 32 above the hall for its door; n1 is an open call-booth
@@ -1820,35 +2309,53 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     sd = m.side(nook, "SW1EXIT")
     m.line(2240, 448, 2240, 320, front=sd, blocking=True, special=11)
 
-    # market fixtures: a raised trade dais, crates and booth counters
-    m.platform(700, 240, 1000, 500, hub, hub_dais, cwall)
-    for box in ((640, 120, 700, 180), (930, 120, 990, 180),
+    # market fixtures: the raised trade dais is parked on the south strip,
+    # NOT across the west entrance axis (y≈384). Entering players get a
+    # straight read into the open hall instead of stepping onto a 16-high
+    # ledge/dais edge right in front of them.
+    m.platform(760, 60, 1000, 180, hub, hub_dais, cwall)
+    for box in ((640, 120, 700, 180), (660, 40, 720, 100),
                 (560, 600, 620, 660), (1040, 600, 1100, 660)):
         m.solid_block(*box, hub, wall)
     # ---- terrain: raised stall floors, a stepped hub corner, a trade pit ----
-    n1p = m.sector(16, 160, "FZ2GRATE", "CEIL3_4", 210)
     n2p = m.sector(16, 144, "FZ2GRATE", "CEIL3_4", 205)
     e1p = m.sector(16, 160, "FZ2FLOOR", "CEIL3_1", 205)
-    m.platform(370, 790, 690, 1070, n1, n1p, cwall)
     m.platform(790, 820, 1090, 1070, n2, n2p, cwall)
     m.platform(1330, 240, 1610, 500, e1, e1p, cwall)
 
-    h1 = m.sector(16, 256, "FZ2GRATE", "F_SKY1", 220)
-    h2 = m.sector(32, 256, "FZ2GRATE", "F_SKY1", 230)
-    h3 = m.sector(48, 256, "FZ2FLOOR", "F_SKY1", 240)
+    h1 = m.sector(16, 256, "FZ2GRATE", "FZ2CANO", 220)
+    h2 = m.sector(32, 256, "FZ2GRATE", "FZ2CANO", 230)
+    h3 = m.sector(48, 256, "FZ2FLOOR", "FZ2CANO", 240)
     m.platform(1020, 100, 1200, 300, hub, h1, cwall)
     m.platform(1050, 140, 1170, 260, h1, h2, cwall)
     m.platform(1070, 160, 1150, 240, h2, h3, cwall)
-    pit = m.sector(-16, 256, "FZF3FLR", "F_SKY1", 155)
+    pit = m.sector(-16, 256, "FZF3FLR", "FZ2CANO", 155)
     m.platform(420, 100, 600, 300, hub, pit, cwall)
+    # Auction hall: a two-step +32 dais under the boss, plus four readable
+    # floor anchors (boss teleports there in fz_actors.TeleportBoss) and two
+    # pairs of low cover pillars that do not hide the anchors.
+    boss_step = m.sector(16, 224, "FZ2GRATE", ceil, 222)
+    boss_top = m.sector(32, 224, "FZ2FLOOR", ceil, 232)
+    m.platform(1800, 288, 1960, 448, boss, boss_step, wall)
+    m.platform(1816, 304, 1944, 432, boss_step, boss_top, wall)
+    # Low cover pillars sit just outside the dais corners; they must not cut
+    # the straight read-line from the red door (wp23) to any of the four
+    # teleport anchors (the old positions blocked the bot's proof pickup).
+    for box in ((1680, 240, 1712, 272), (2032, 240, 2064, 272),
+                (1680, 464, 1712, 496), (2032, 464, 2064, 496)):
+        m.solid_block(*box, boss, wall)
+    # Non-blocking floor-lamp / number markers at the four boss teleport
+    # anchors; fz_actors.TeleportBoss uses the same four coordinates.
+    for i, (ax, ay) in enumerate(((1750, 288), (2010, 288),
+                                  (1750, 448), (2010, 448))):
+        m.thing(ax, ay, ED_AUC1 + i, angle=0)
     m.thing(160, 840, 3965)       # knowledge card on the upper floor
     m.thing(120, 840, 3961)       # neon sign
     m.thing(220, 840, ED_AD)      # "境外客服"招聘广告贴在上层出口
 
     # stall shelves sit on the raised floor, so their sidedefs must belong
     # to the raised sector (using the ground sector reads as a back-face)
-    for x, y, sec in ((400, 860, n1p), (600, 860, n1p),
-                      (810, 860, n2p), (1010, 860, n2p),
+    for x, y, sec in ((810, 860, n2p), (1010, 860, n2p),
                       (1360, 260, e1p), (1530, 260, e1p)):
         m.solid_block(x, y, x + 60, y + 60, sec, cwall)
 
@@ -1861,12 +2368,14 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         m.thing(x, y, t, angle=180)
     # 诱饵：两处离主路远的角落（静态检查要求离路点 >= 96）
     # 旧坐标 (300,620)/(1300,900) 在扇区外；这里换到两处室内墙角。
-    for bx, by in ((288, 572), (1168, 740)):
+    # first bait sits down in the −16 trade pit (design v0.1), second stays
+    # at the hall's far south-east corner away from every main waypoint.
+    for bx, by in ((500, 220), (1168, 740)):
         m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 384, PLAYER1_START, angle=0)
     m.thing(180, 384, ED_BRIEF)
-    m.thing(540, 850, GATE_EDNUM[gate_a])
+    m.thing(650, 920, GATE_EDNUM[gate_a])
     m.thing(980, 900, GATE_EDNUM[gate_b])
     m.thing(1480, 350, GATE_EDNUM[gate_c])
     m.thing(992, -176, GATE_EDNUM[gate_hidden])
@@ -1888,36 +2397,56 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(1060, -240, ED_APP)
     m.thing(1880, 368, BARON, angle=180)
     for i, t in enumerate(boss_adds):
-        m.thing(1720 + i * 160, 430, t, angle=180)
+        m.thing(1712 + i * 298, 440, t, angle=180)
 
-    slots = [(600, 500), (800, 600), (500, 900), (900, 1000),
-             (1200, 300), (1400, 450), (700, 200), (1150, 600),
-             (400, 980), (980, 850), (600, 300), (1000, 300),
-             (1500, 300)]
-    for i, t in enumerate(enemies1):
-        x, y = slots[i]
-        m.thing(x, y, t, angle=180)
-    for i, t in enumerate(enemies2):
-        x, y = slots[len(enemies1) + i]
+    # P0 enemy grammar ("choose which target first"):
+    #   L0 hub: 2 runners + 2 scalpers + 1 carder
+    #   +64 bridge/landing: 2 linkers + 1 shill (the optional high-first play)
+    #   n1 platform: 1 ledger; n2 platform: 2 runners; e1 platform: 1 scalper
+    #   boss room: 2 runners at the floor anchors + the boss's half-HP runner
+    foes = [
+        (SHOTGUNNER, 600, 500), (SHOTGUNNER, 800, 600),
+        (DEMON, 650, 620), (DEMON, 960, 560), (ED_CARDER, 480, 400),
+        (ED_LINKER, 410, 852), (ED_LINKER, 485, 852), (ZOMBIE, 430, 900),
+        (ED_LEDGER, 560, 1040),
+        (SHOTGUNNER, 840, 1000), (SHOTGUNNER, 900, 980),
+        (DEMON, 1580, 460),
+    ]
+    for t, x, y in foes:
         m.thing(x, y, t, angle=180)
 
     m.marks = {
         "start": (128, 384),
-        "gate_a": (540, 850), "gate_b": (980, 900),
+        "gate_a": (650, 920), "gate_b": (980, 900),
         "gate_c": (1480, 350), "gate_hidden": (992, -176),
-        "boss": (1880, 368), "exit": (2160, 368),
+        # marks.boss is the trial-door neighbour sector used by static tests;
+        # the actor itself stands on the +32 dais at boss_actor.
+        "boss": (1680, 368), "boss_actor": (1880, 368), "exit": (2160, 368),
         "evidence": crates,
         "door_blue": (912, 784), "door_yellow": (1296, 352),
         "door_red": (1648, 352), "door_hidden": (992, -16),
+        "trade_pit": (500, 220), "loft_high": (160, 790),
+        "bridge": (440, 852), "landing": (620, 852),
+        "boss_dais": (1880, 368), "boss_anchor": (1750, 288),
     }
     m.route = [
         (128, 384), (300, 384), (480, 450), (480, 650),
-        (540, 850), (640, 1020), (520, 800), (520, 720),
+        (512, 790), (640, 900), (640, 1020), (520, 740),
         (800, 650), (912, 750), (912, 840), (980, 900),
         (1040, 1000), (912, 840), (912, 740), (1050, 560),
         (1200, 450), (1260, 350), (1330, 350), (1510, 390),
         (1480, 350), (1580, 380), (1620, 368), (1720, 368),
         (1880, 368), (2160, 368),
+    ]
+    # Optional loop test route (fz_bot_loop=1): hub -> west loft low ->
+    # five-step flight -> +64 loft -> bridge -> descending steps into n1 ->
+    # blue terminal -> back out through the north stall mouth.  The normal
+    # ground route above stays the mainline; this one proves the high road
+    # actually connects both ways.
+    m.route_loop = [
+        (128, 384), (300, 384), (480, 450), (300, 560),
+        (160, 620), (160, 790), (320, 852), (440, 852),
+        (620, 852), (650, 920), (520, 740),
     ]
     return m
 
@@ -1940,13 +2469,13 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     lobby = sec(256, 200)
     case = sec(160, 190, fl="FZ3CARP")
     interro = sec(144, 180, w="FZ3LOCK", fl="FZ3FLOOR")
-    archive = sec(160, 195, w="FZ3LOCK", fl="FZ3FLOOR")
-    boss = sec(224, 140, w="FZ3STONE", fl="FZ3CARP")
+    archive = sec(160, 195, w="FZ3PAPER", fl="FZ3FLOOR")
+    boss = sec(224, 140, w="FZ3STAGE", fl="FZ3CARP")
     # Keep the hidden room the same height as the lobby: the old 112-unit
     # box forced an upper-texture strip over the blue door, and that doorway
     # was the only place the chapter-3 crash reproduced. A normal-height
     # room removes the strip entirely.
-    hidden = sec(256, 135, w=cwall)
+    hidden = sec(256, 135, w="FZ3RAW")
     nook = sec(128, 220, w=cwall)
 
     rooms = [
@@ -1955,16 +2484,16 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         dict(sec=lobby, rect=(256, 0, 1024, 512), wall=wall,
              extra_opens={"n": [(384, 448)]}),
         dict(sec=case, rect=(1024, 128, 1408, 512), wall="FZ3GLASS"),
-        dict(sec=interro, rect=(256, 544, 640, 896), wall=cwall,
+        dict(sec=interro, rect=(256, 544, 640, 896), wall="FZ3LOCK",
              extra_opens={"e": [(640, 704)], "s": [(384, 448)]}),
-        dict(sec=archive, rect=(672, 544, 1056, 896), wall=cwall,
+        dict(sec=archive, rect=(672, 544, 1056, 896), wall="FZ3PAPER",
              extra_opens={"w": [(640, 704)], "e": [(640, 704)]}),
-        dict(sec=boss, rect=(1088, 544, 1504, 896), wall=wall,
+        dict(sec=boss, rect=(1088, 544, 1504, 896), wall="FZ3STAGE",
              extra_opens={"w": [(640, 704)]}),
         # Keep the hidden room on the same pattern as the finale (a simple
         # south alcove off the start room). The old room hung off the lobby's
         # south wall and only crashed when re-entered after a death/restart.
-        dict(sec=hidden, rect=(0, -384, 256, -32), wall=cwall,
+        dict(sec=hidden, rect=(0, -384, 256, -32), wall="FZ3RAW",
              extra_opens={"n": [(64, 192)]}),
         dict(sec=nook, rect=(1504, 640, 1664, 768), wall=cwall,
              extra_opens={"e": [(640, 768)]}),
@@ -1986,9 +2515,9 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
 
     # reception desk, holding-cell bars, archive shelves, director's dais
     reception = m.sector(16, 256, "FLOOR5_3", ceil, 220)
-    m.platform(660, 180, 940, 300, lobby, reception, cwall)
+    m.platform(580, 160, 790, 280, lobby, reception, cwall)
     for box in ((320, 60, 380, 120), (700, 80, 760, 140),
-                (320, 400, 380, 460), (860, 400, 920, 460)):
+                (320, 400, 380, 460)):
         m.solid_block(*box, lobby, wall)
     for box in ((300, 600, 340, 640), (300, 800, 340, 840),
                 (500, 600, 540, 640), (500, 800, 540, 840)):
@@ -1996,21 +2525,38 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     for box in ((700, 580, 760, 640), (700, 820, 760, 880),
                 (990, 580, 1050, 640), (990, 820, 1050, 880)):
         m.solid_block(*box, archive, cwall)
+    # Archive shelves become real lateral cover lanes: a short north shelf
+    # and a south shelf leave a ≥64 middle aisle around the -16 shredder pit.
+    m.solid_block(800, 580, 840, 660, archive, cwall)
+    m.solid_block(908, 800, 968, 840, archive, cwall)
+    # Case intake counter: glass window stays, a +16 writing counter sits
+    # back-left; blue terminal moves behind it to (1320,440).
+    case_counter = m.sector(16, 160, "FLOOR5_3", ceil, 210)
+    m.platform(1120, 300, 1260, 450, case, case_counter, cwall)
     boss_dais = m.sector(16, 224, "FZF3FLR", ceil, 175)
     # keep the boss itself on the outer sector: the trial-door test asks the
     # boss mark's sector to be the door's neighbour
-    m.platform(1320, 760, 1460, 850, boss, boss_dais, wall)
+    m.platform(1310, 730, 1460, 850, boss, boss_dais, wall)
+    # Four low stage-flat / lamp-stand pillars in the fake video command
+    # room: they create绕行 lanes for the homing wanted shots but stay out
+    # of the red-door→boss and boss→exit centre line.
+    for box in ((1124, 800, 1160, 836), (1182, 556, 1218, 592),
+                (1470, 800, 1498, 836), (1470, 574, 1498, 610)):
+        m.solid_block(*box, boss, wall)
 
-    # ---- terrain: stepped lobby balcony, records pit, boss ante-platform ----
-    l1 = m.sector(16, 256, "FLOOR5_3", ceil, 215)
-    l2 = m.sector(32, 256, "FLOOR5_3", ceil, 225)
-    l3 = m.sector(48, 256, "FZF3FLR", ceil, 235)
-    # lobby is 256 tall; the terrace must share that ceiling or the platform
-    # boundary leaves an upper-texture gap (audit C)
-
-    m.platform(820, 40, 1000, 160, lobby, l1, cwall)
-    m.platform(860, 70, 960, 130, l1, l2, cwall)
-    m.platform(880, 85, 940, 115, l2, l3, cwall)
+    # ---- terrain: four-tier +64 lobby observation terrace, records pit ----
+    # The old decorative +16/+32/+48 pyramid at the NE corner is replaced by
+    # a climbable four-tier work terrace. All tiers are nested non-overlapping
+    # sectors (16 high steps), top +64 gives an optional overlook without
+    # making the chapter depend on a second storey.
+    g1 = m.sector(16, 256, "FLOOR5_3", ceil, 215)
+    g2 = m.sector(32, 256, "FLOOR5_3", ceil, 225)
+    g3 = m.sector(48, 256, "FZF3FLR", ceil, 235)
+    g4 = m.sector(64, 256, "FZF3FLR", ceil, 242)
+    m.platform(800, 240, 1000, 480, lobby, g1, cwall)
+    m.platform(820, 256, 984, 464, g1, g2, cwall)
+    m.platform(840, 272, 968, 448, g2, g3, cwall)
+    m.platform(860, 288, 952, 432, g3, g4, cwall)
     pit = m.sector(-16, 160, "FZF3FLR", ceil, 150)
     m.platform(760, 720, 900, 820, archive, pit, cwall)
     b1 = m.sector(16, 224, "FLOOR5_3", ceil, 190)
@@ -2023,18 +2569,24 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
                     (930, 620, 3960), (780, 680, ED_POSTER),
                     (1150, 650, ED_SEAL)):
         m.thing(x, y, t, angle=180)
+    # Backstage props: a camera in the interrogation set and command棚, a
+    # plain-uniform rack and packed cash box in the hidden prop room.
+    m.thing(300, 566, ED_CAM3, angle=0)
+    m.thing(1445, 630, ED_CAM3, angle=0)
+    m.thing(70, -100, ED_RACK3, angle=0)
+    m.thing(195, -95, ED_BOX3, angle=0)
     # 诱饵：档案坑与审讯室的角落（离路点 >= 96）
-    for bx, by in ((700, 800), (1250, 480)):
+    for bx, by in ((700, 800), (1380, 200)):
         m.thing(bx, by, ED_BAIT)
 
     m.thing(128, 128, PLAYER1_START, angle=0)
     m.thing(180, 128, ED_BRIEF)
-    m.thing(1120, 320, GATE_EDNUM[gate_a])
-    m.thing(448, 700, GATE_EDNUM[gate_b])
-    m.thing(850, 700, GATE_EDNUM[gate_c])
+    m.thing(1320, 440, GATE_EDNUM[gate_a])
+    m.thing(575, 760, GATE_EDNUM[gate_b])
+    m.thing(930, 620, GATE_EDNUM[gate_c])
     m.thing(128, -208, GATE_EDNUM[gate_hidden])
 
-    crates = [(1280, 320), (400, 780), (950, 800)]
+    crates = [(1280, 320), (400, 780), (986, 790)]
     for cx, cy in crates:
         m.thing(cx, cy, ED_EVIDENCE)
     m.thing(340, 320, SHOTGUN)
@@ -2051,32 +2603,48 @@ def layout_precinct3(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     for i, t in enumerate(boss_adds):
         m.thing(1140 + i * 130, 600, t, angle=180)
 
-    slots = [(500, 200), (700, 300), (900, 200), (1200, 260),
-             (380, 650), (560, 700), (800, 700), (820, 860),
-             (1150, 780), (1200, 620), (600, 220), (1000, 220)]
-    for i, t in enumerate(enemies1):
-        x, y = slots[i]
-        m.thing(x, y, t, angle=180)
-    for i, t in enumerate(enemies2):
-        x, y = slots[len(enemies1) + i]
+    # P0 enemy grammar (12 field enemies, same budget as before):
+    # Lobby ground: FakeCop×2 + Runner×2 + Scalper×2; optional +64 terrace:
+    # Unsealer×1; case desk: Ledger×1; interrogation: Unsealer+Runner;
+    # archive lanes: Broker×2 + Shill. Boss initial adds stay 2 FakeCops +
+    # 1 Unsealer; half-HP add (FZFakeCop) unchanged via fz_actors.
+    foes3 = [
+        (CACO, 500, 200), (CACO, 900, 180),
+        (SHOTGUNNER, 520, 360), (SHOTGUNNER, 400, 400),
+        (3001, 560, 80), (3001, 600, 380),
+        (ED_UNSEALER, 920, 390),
+        (ED_LEDGER, 1350, 220),
+        (ED_UNSEALER, 580, 600), (SHOTGUNNER, 380, 660),
+        (3002, 730, 760), (3002, 980, 730), (3004, 730, 700),
+    ]
+    for t, x, y in foes3:
         m.thing(x, y, t, angle=180)
 
     m.marks = {
         "start": (128, 128),
-        "gate_a": (1120, 320), "gate_b": (448, 700),
-        "gate_c": (850, 700), "gate_hidden": (128, -208),
+        "gate_a": (1320, 440), "gate_b": (575, 760),
+        "gate_c": (930, 620), "gate_hidden": (128, -208),
         "boss": (1280, 720), "exit": (1580, 700),
         "evidence": crates,
         "door_blue": (416, 528), "door_yellow": (656, 672),
         "door_red": (1072, 672), "door_hidden": (128, -16),
+        "gallery3": (900, 350), "case_counter": (1180, 370),
+        "archive_pit": (830, 770), "boss_dais": (1380, 790),
     }
     m.route = [
         (128, 128), (230, 128), (330, 128), (400, 160), (900, 320),
-        (1120, 320), (1280, 320), (1000, 320), (700, 320), (500, 480),
-        (416, 490), (416, 580), (448, 700), (400, 780), (520, 780),
-        (620, 672), (690, 672), (950, 800), (850, 700), (950, 700),
-        (1000, 690), (1020, 672), (1040, 672), (1120, 672),
+        (1310, 430), (1280, 320), (1000, 320), (700, 360), (500, 480),
+        (416, 490), (416, 580), (448, 690), (560, 740), (400, 780),
+        (520, 780), (620, 672), (690, 672), (800, 700), (920, 640),
+        (986, 790), (1010, 700), (1040, 672), (1120, 672),
         (1280, 720), (1580, 700),
+    ]
+    # Optional +64 observation-terrace route for regression: four 16-step
+    # tiers in the lobby, top at (880,360), then straight back down.
+    m.route_loop = [
+        (128, 128), (230, 128), (330, 128), (400, 160), (700, 320),
+        (790, 360), (810, 360), (830, 360), (850, 360), (880, 360),
+        (850, 360), (830, 360), (810, 360), (780, 360), (700, 360),
     ]
     return m
 
@@ -2272,7 +2840,7 @@ CHAPTERS = [
          enemies1=[SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, ZOMBIE, ED_CARDER],
          enemies2=[SHOTGUNNER, SHOTGUNNER, SHOTGUNNER, DEMON, DEMON, DEMON,
                    ED_LEDGER],
-         boss_adds=[CACO, ED_UNSEALER],
+         boss_adds=[SHOTGUNNER, SHOTGUNNER],
          gate_a=21, gate_b=22, gate_c=23, gate_hidden=24),
     dict(name="FZ03", layout="precinct3",
          palette=dict(ads="FZ3ADS", wall="FZ3TILE", cwall="FZ3WOOD", floor="FZ3FLOOR",
@@ -2447,6 +3015,15 @@ def bot_routes_zs(built) -> str:
         out.append('\t\tif (map == "%s") return %d;' % (name, len(m.route)))
     out += ["\t\treturn 0;", "\t}", ""]
 
+    # Optional alternate route for the FZ02 upper-loop regression.  Only FZ02
+    # defines route_loop; other chapters return 0 so the bot's normal route
+    # is untouched unless fz_bot_loop is explicitly set on FZ02.
+    out += ["\tstatic int LoopCount(String map)", "\t{"]
+    for name, m in built.items():
+        out.append('\t\tif (map == "%s") return %d;'
+                   % (name, len(getattr(m, "route_loop", ()))))
+    out += ["\t\treturn 0;", "\t}", ""]
+
     out += ["\t// waypoint that stands at gate A: the retry scenario walks",
             "\t// back here after a wrong answer",
             "\tstatic int GateA(String map)",
@@ -2464,6 +3041,24 @@ def bot_routes_zs(built) -> str:
             out.append("\t\t\tswitch (i)")
             out.append("\t\t\t{")
             for i, p in enumerate(m.route):
+                out.append("\t\t\t\tcase %d: return %d;" % (i, p[idx]))
+            out.append("\t\t\t}")
+            out.append("\t\t}")
+        out += ["\t\treturn 0;", "\t}", ""]
+    for fn, idx in (("LoopX", 0), ("LoopY", 1)):
+        out += ["\tstatic double %s(String map, int i)" % fn, "\t{"]
+        first_loop = True
+        for n, (name, m) in enumerate(built.items()):
+            r = getattr(m, "route_loop", ())
+            if not r:
+                continue
+            out.append('\t\t%s (map == "%s")'
+                       % ("if" if first_loop else "else if", name))
+            first_loop = False
+            out.append("\t\t{")
+            out.append("\t\t\tswitch (i)")
+            out.append("\t\t\t{")
+            for i, p in enumerate(r):
                 out.append("\t\t\t\tcase %d: return %d;" % (i, p[idx]))
             out.append("\t\t\t}")
             out.append("\t\t}")

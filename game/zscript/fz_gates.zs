@@ -200,14 +200,14 @@ class FZGateData
 				d.scenario = "群主：新手单 29 返 35，已到账。\n现在垫付 299，十分钟返 380。";
 				d.optA = "拒绝垫付，举报该群";
 				d.optB = "垫付 299，抢下大单";
-				d.optC = "只做小额，大单先观望";
+				d.optC = "先垫 29 元试试水";
 				d.correct = 0;
 				break;
 			case 12:
 				d.title = "刷单深渊 · 抉择二";
 				// 识别题：选项是"骗局信号"，不是行动。压缩题干时把问句删了，
 				// 玩家只看到两句陈述 + 三个信号片段，不知道在问什么 → 补回。
-				d.scenario = "“客服”称系统卡单：\n装会议 APP 共享屏幕就退款。\n哪一处最像诈骗信号？";
+				d.scenario = "“客服”称系统卡单：\n装会议 APP 共享屏幕就退款。\n哪一句是冒充客服的取码信号？";
 				d.optA = "要你装会议 APP 共享屏幕";
 				d.optB = "能报出你的订单和姓名";
 				d.optC = "退款走平台原路返回";
@@ -373,6 +373,10 @@ class FZChoiceMenu : Menu
 	int mSelection;   // 屏幕上的第几行（0..2）
 	int mOrder[3];    // 屏幕第 i 行显示的是第几个语义选项
 	bool mCommitted;
+	// Test seam: the in-engine auto-answer sets this on the one MenuEvent
+	// call it makes, so the driver's blind periodic Enter cannot race it and
+	// submit whichever option the random starting cursor happened to sit on.
+	bool mAutoCommit;
 	FZGateDef mDef;
 	BrokenLines mScenario;
 	Font mFont;
@@ -578,6 +582,11 @@ class FZChoiceMenu : Menu
 				MenuSound("menu/cursor");
 				return true;
 			case MKEY_Enter:
+				{
+					CVar ans = CVar.FindCVar("fz_autoanswer");
+					if (!mAutoCommit && ans != null && ans.GetInt() != 0)
+						return true; // auto-answer mode owns choice commits
+				}
 				MenuSound("menu/choose");
 				Commit(mSelection);
 				return true;
@@ -633,6 +642,11 @@ class FZPlayEvents : EventHandler
 	bool StBossDown;
 	String StLastMap;
 	int mScanTicks;
+	// 第一章 P1 环境音调度：35 tic 扫描里轮询，不依赖墙面环境声类型。
+	int mAmbTicks;
+	int mChatTick;
+	bool mAmbB;
+	bool mAmbC;
 	// Live boss bar for the HUD (ui scope reads the clearscope getters below).
 	int StBossHP;
 	int StBossMax;
@@ -926,6 +940,10 @@ class FZPlayEvents : EventHandler
 	override void WorldLoaded(WorldEvent e)
 	{
 		mEasyStart = false;
+		mAmbTicks = 0;
+		mChatTick = 0;
+		mAmbB = false;
+		mAmbC = false;
 		// 选关菜单从标题页/游戏内都先 StartGameDirect 到 FZ01，再在这里
 		// 跳到目标章。标题页没有 Level，直接 SendNetworkEvent 是无效的。
 		CVar pend = CVar.FindCVar("fz_pending_chapter");
@@ -1040,6 +1058,18 @@ class FZPlayEvents : EventHandler
 			FZAch.OnGateCorrect(pl, gid);
 			FZGallery.UnlockQuestion(pl, gid);
 			FZRadioHandler.SayNowGlobal(FZRadioData.Correct(gid), 1);
+			if (gid == 11 && level.mapname == "FZ01")
+				FZRadioHandler.SayGlobal(1731, 0);
+			if (gid == 21 && level.mapname == "FZ02")
+				FZRadioHandler.SayGlobal(2812, 0);
+			if (gid == 22 && level.mapname == "FZ02")
+				FZRadioHandler.SayGlobal(2813, 0);
+			if (gid == 31 && level.mapname == "FZ03")
+				FZRadioHandler.SayGlobal(3812, 0);
+			if (gid == 32 && level.mapname == "FZ03")
+				FZRadioHandler.SayGlobal(3813, 0);
+			if (gid == 33 && level.mapname == "FZ03")
+				FZRadioHandler.SayGlobal(3814, 0);
 			pl.A_StartSound("fz/gate_close", CHAN_AUTO);
 			pl.GiveInventory(GateStage(gid), 1);
 			pl.GiveInventory("ArmorBonus", 10); // 防骗盾 +10
@@ -1101,18 +1131,58 @@ class FZPlayEvents : EventHandler
 		int count = GateAmbCount(gid);
 		if (IsEasy()) count = max(1, count - 1);
 		int baseang = random(0, 255);
+		CVar dbgAmb = CVar.FindCVar("fz_bot");
 		for (int i = 0; i < count; i++)
 		{
-			double dist = 128 + random(0, 48);
-			double ang = baseang * 1.40625 + i * (360.0 / count);
-			Vector3 pos = pl.Vec3Angle(dist, ang, 8.0);
-			Actor.Spawn(t, pos, NO_REPLACE);
+			double base = baseang * 1.40625 + i * (360.0 / count);
+			bool spawned = false;
+			// Around the terminal there is usually a partition or a wall on
+			// one side. Sweep outward and sideways instead of putting the
+			// first candidate inside that wall (the stuck-Shill report).
+			for (int ring = 0; ring < 5 && !spawned; ring++)
+			{
+				double dist = 128 + ring * 32 + random(0, 16);
+				for (int k = 0; k < 12 && !spawned; k++)
+				{
+					int step = (k + 1) / 2;
+					double off = (k % 2 == 0) ? -step * 20.0 : step * 20.0;
+					double ang = base + off;
+					double x = pl.Pos.X + cos(ang) * dist;
+					double y = pl.Pos.Y + sin(ang) * dist;
+					if (!FZMonsterUtil.IsClearSpot(x, y, 18.0)) continue;
+					Actor m = FZMonsterUtil.SpawnOnGround(t, x, y);
+					if (m == null) continue;
+					spawned = true;
+					if (dbgAmb != null && dbgAmb.GetInt() == 1)
+						Console.Printf("FZDBG: ambush gid=%d spawned at (%.0f, %.0f)",
+							gid, x, y);
+				}
+			}
+			if (!spawned && dbgAmb != null && dbgAmb.GetInt() == 1)
+				Console.Printf("FZDBG: ambush gid=%d skipped (no clear spot)", gid);
 		}
 	}
 
 	override void WorldThingDied(WorldEvent e)
 	{
 		if (e.Thing == null) return;
+		name cls = e.Thing.GetClassName();
+		if (cls == 'FZTrainLight')
+		{
+			// Chapter 1 P1 optional: all three training lights have to be
+			// shot down; only the third one speaks (no farmable reward).
+			Actor p = players[0].mo;
+			e.Thing.A_StartSound("fz/lamp_break", CHAN_AUTO, 0, 0.85);
+			if (p != null)
+			{
+				p.GiveInventory("FZLightDown", 1);
+				CVar dbgLamp = CVar.FindCVar("fz_bot");
+				if (dbgLamp != null && dbgLamp.GetInt() == 1)
+					Console.Printf("FZDBG: lamp break n=%d", p.CountInv("FZLightDown"));
+				if (p.CountInv("FZLightDown") == 3)
+					FZRadioHandler.SayNowGlobal(1807, 2);
+			}
+		}
 		// 章节 Boss 被打倒：掉主谋证据。
 		// 怪物已换成自制类（fz_actors.zs 里 FZChairman replaces BaronOfHell），
 		// 类名不再叫 BaronOfHell，所以两个名字都要认；只删掉旧的判断会让
@@ -1126,7 +1196,6 @@ class FZPlayEvents : EventHandler
 				FZGallery.UnlockMonster(p, e.Thing.GetClassName());
 			}
 		}
-		name cls = e.Thing.GetClassName();
 		if (cls != 'BaronOfHell' && cls != 'FZChairman' && cls != 'FZWeaver') return;
 		Actor killer = players[0].mo;
 		if (killer != null) FZAch.OnBossKill(killer);
@@ -1379,6 +1448,102 @@ class FZPlayEvents : EventHandler
 		mScanTicks++;
 		if (mScanTicks % 10 == 0) UpdateBossBar();
 		if (mScanTicks % 35 != 0) return;
+		if (level.mapname == "FZ01")
+		{
+			Actor mo = players[0].mo;
+			if (mo != null && mo.health > 0)
+			{
+				double px = mo.Pos.X;
+				double py = mo.Pos.Y;
+				mAmbTicks++;
+				if (mAmbTicks % 3 == 1 && px >= 256 && px < 1152 && py >= 0 && py < 512)
+					mo.A_StartSound("fz/conveyor", CHAN_AUTO, 0, 0.42);
+				if (!mAmbB && px >= 800 && px < 1184 && py >= 700 && py < 864)
+				{
+					// First visit to the show-stage floor: one suspiciously
+					// happy "payment received" chime; never replays.
+					mAmbB = true;
+					mo.A_StartSound("fz/fake_pay", CHAN_AUTO, 0, 0.72);
+					CVar dbgAmb = CVar.FindCVar("fz_bot");
+					if (dbgAmb != null && dbgAmb.GetInt() == 1)
+						Console.Printf("FZDBG: ambience fake_pay B");
+				}
+				mChatTick++;
+				if (mChatTick % 6 == 2 && px >= 1216 && px < 1632 && py >= 512 && py < 864)
+					mo.A_StartSound("fz/chat_ping", CHAN_AUTO, 0, 0.44);
+				if (!mAmbC && px >= 320 && px < 640 && py >= -320 && py < -32)
+				{
+					// Training room: one distant ping pulls the player toward
+					// the staged show desk; the phone own lines play on pickup.
+					mAmbC = true;
+					mo.A_StartSound("fz/chat_ping", CHAN_AUTO, 0, 0.5);
+				}
+			}
+		}
+		else if (level.mapname == "FZ02")
+		{
+			Actor mo = players[0].mo;
+			if (mo != null && mo.health > 0)
+			{
+				double px = mo.Pos.X;
+				double py = mo.Pos.Y;
+				mAmbTicks++;
+				// night-market PA/crowd bed, only while in the open hall
+				if (mAmbTicks % 3 == 1 && px >= 320 && px < 1280 && py >= 0 && py < 768)
+					mo.A_StartSound("fz/market_pa", CHAN_AUTO, 0, 0.36);
+				// holo-drone hum marks the high west loft/bridge as a threat
+				if (mAmbTicks % 2 == 1 && px < 704 && py >= 600 && py < 1088)
+					mo.A_StartSound("fz/holo_drone", CHAN_AUTO, 0, 0.32);
+				if (!mAmbB && px >= 768 && px < 1120 && py >= 800 && py < 1088)
+				{
+					mAmbB = true;
+					mo.A_StartSound("fz/fake_drop", CHAN_AUTO, 0, 0.68);
+					CVar dbg2 = CVar.FindCVar("fz_bot");
+					if (dbg2 != null && dbg2.GetInt() == 1)
+						Console.Printf("FZDBG: ambience fake_drop FZ02");
+				}
+				if (!mAmbC && px >= 1664 && px < 2080 && py >= 224 && py < 512)
+				{
+					mAmbC = true;
+					mo.A_StartSound("fz/auction_bell", CHAN_AUTO, 0, 0.66);
+					CVar dbg3 = CVar.FindCVar("fz_bot");
+					if (dbg3 != null && dbg3.GetInt() == 1)
+						Console.Printf("FZDBG: ambience auction_bell FZ02");
+				}
+			}
+		}
+		else if (level.mapname == "FZ03")
+		{
+			Actor mo = players[0].mo;
+			if (mo != null && mo.health > 0)
+			{
+				double px = mo.Pos.X;
+				double py = mo.Pos.Y;
+				mAmbTicks++;
+				if (mAmbTicks % 3 == 1 && px >= 256 && px < 1024 && py >= 0 && py < 512)
+					mo.A_StartSound("fz/station_pa", CHAN_AUTO, 0, 0.36);
+				if (mAmbTicks % 2 == 1
+					&& ((px >= 256 && px < 640 && py >= 544 && py < 896)
+						|| (px >= 1088 && px < 1504 && py >= 544 && py < 896)))
+					mo.A_StartSound("fz/ring_light", CHAN_AUTO, 0, 0.26);
+				if (!mAmbB && px >= 672 && px < 1056 && py >= 544 && py < 896)
+				{
+					mAmbB = true;
+					mo.A_StartSound("fz/paper_drop", CHAN_AUTO, 0, 0.62);
+					CVar dbg3a = CVar.FindCVar("fz_bot");
+					if (dbg3a != null && dbg3a.GetInt() == 1)
+						Console.Printf("FZDBG: ambience paper_drop FZ03");
+				}
+				if (!mAmbC && px >= 1088 && px < 1504 && py >= 544 && py < 896)
+				{
+					mAmbC = true;
+					FZRadioHandler.SayNowGlobal(3815, 1);
+					CVar dbg3b = CVar.FindCVar("fz_bot");
+					if (dbg3b != null && dbg3b.GetInt() == 1)
+						Console.Printf("FZDBG: ambience boss_stage FZ03");
+				}
+			}
+		}
 		for (int i = 0; i < MAXPLAYERS; i++)
 			if (playeringame[i] && players[i].mo != null)
 				FZGallery.Scan(players[i].mo);

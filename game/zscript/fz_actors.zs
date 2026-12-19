@@ -350,6 +350,9 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	bool mHalfDone;
 	int mChapter;
 	int mTeleCool;
+	int mTeleWarn;
+	double mWarnX;
+	double mWarnY;
 
 	override void PostBeginPlay()
 	{
@@ -364,6 +367,17 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	{
 		Super.Tick();
 		if (mTeleCool > 0) mTeleCool--;
+		if (mTeleWarn > 0)
+		{
+			mTeleWarn--;
+			if (mTeleWarn == 0)
+			{
+				SetOrigin((mWarnX, mWarnY, 0), false);
+				mTeleCool = 4 * TICRATE;
+				A_Quake(2.0, 0.5, 0, 0);
+				A_SpawnParticle(0xE0A850, SPF_FULLBRIGHT, 24, 1.8);
+			}
+		}
 		// Same silhouette, three escalating forms for the three case bosses.
 		// The finale (FZ04) is driven by FZWeaver's own phase controller, so
 		// this class must not touch the invulnerability/speed there.
@@ -373,6 +387,7 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 			{
 				mHalfDone = true;
 				A_Quake(2.0, 0.8, 0, 0);
+				if (mChapter == 3) A_StartSound("fz/stage_break", CHAN_AUTO, 0, 0.78);
 				if (mChapter == 2) FZMonsterUtil.SpawnAdds(self, "FZRunner", 1, 96);
 				else if (mChapter == 3) FZMonsterUtil.SpawnAdds(self, "FZFakeCop", 1, 96);
 				else FZMonsterUtil.SpawnAdds(self, "FZShill", 1, 96);
@@ -402,7 +417,7 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 		}
 		else if (c.mChapter == 2)
 		{
-			if (c.mTeleCool <= 0) c.TeleportBoss();
+			if (c.mTeleCool <= 0 && c.mTeleWarn <= 0) c.TeleportBoss();
 			A_SPosAttack();
 			A_SPosAttack();
 		}
@@ -419,16 +434,20 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 
 	void TeleportBoss()
 	{
-		// 黑市 Boss 房的安全点；只在 FZ02 生效。
-		int pick = random(0, 2);
-		double tx = 1780;
-		double ty = 368;
-		if (pick == 1) { tx = 1980; ty = 368; }
-		else if (pick == 2) { tx = 1880; ty = 430; }
-		SetOrigin((tx, ty, pos.z), false);
-		mTeleCool = 4 * TICRATE;
-		A_Quake(2.0, 0.5, 0, 0);
-		A_SpawnParticle(0xE0A850, SPF_FULLBRIGHT, 24, 1.8);
+		// 黑市 Boss 房：拍卖台外四角的可读落点（只在 FZ02 生效）。
+		// 全部在地面0，不写进台面/柱子；四个落点都能从舞台中央看见。
+		int pick = random(0, 3);
+		double tx = 1750;
+		double ty = 288;
+		if (pick == 1) { tx = 2010; ty = 288; }
+		else if (pick == 2) { tx = 1750; ty = 448; }
+		else if (pick == 3) { tx = 2010; ty = 448; }
+		// 先给 10 tic 的落点预警（固定四角 + 警铃），Tic 归零才真正换位。
+		// 玩家能根据“先去哪个角”做走位，而不是被背后零帧开火。
+		mWarnX = tx;
+		mWarnY = ty;
+		mTeleWarn = 10;
+		A_StartSound("fz/alarm", CHAN_AUTO, 0, 0.45);
 	}
 
 	Default
@@ -491,16 +510,62 @@ class FZMonsterUtil : Object play
 		if (m != null) m.tracer = self.target;
 	}
 
-	// Spawn ground adds in a small arc behind the caller. Used by the finale
-	// and by chapter bosses at 50% HP.
+	// A candidate must have head-height floor space all the way round its
+	// 18-unit body.  The map is built from tiled sectors, so the samples
+	// also accept flat neighbouring grid tiles (floor height within 24) but
+	// reject void cells, solid covers/pillars and closed doors.
+	static bool IsClearSpot(double x, double y, double clearance = 18.0)
+	{
+		Sector sec = level.PointInSector((x, y));
+		if (sec == null) return false;
+		double fz = sec.CenterFloor();
+		if (sec.CenterCeiling() - fz < 64.0) return false;
+		for (int i = 0; i < 8; i++)
+		{
+			double a = i * 45.0;
+			double sx = x + cos(a) * clearance;
+			double sy = y + sin(a) * clearance;
+			if (!level.IsPointInLevel((sx, sy, fz + 24.0))) return false;
+			Sector s = level.PointInSector((sx, sy));
+			if (s == null) return false;
+			if (abs(s.CenterFloor() - fz) > 24.0) return false;
+		}
+		return true;
+	}
+
+	static Actor SpawnOnGround(class<Actor> kind, double x, double y)
+	{
+		Sector sec = level.PointInSector((x, y));
+		if (sec == null) return null;
+		return Actor.Spawn(kind, (x, y, sec.CenterFloor() + 4.0), NO_REPLACE);
+	}
+
+	// Spawn ground adds in a small arc behind the caller. Used by the finale,
+	// chapter bosses at 50% HP and the red-packet bait. The old version took
+	// the first point at a fixed radius even when it was inside a wall or a
+	// void cell, which is exactly how a Shill ended up stuck in the FZ01
+	// terminal nook partition. Search outward and sideways for a clear spot.
 	static void SpawnAdds(Actor self, class<Actor> kind, int count, double dist)
 	{
 		if (self == null) return;
 		for (int i = 0; i < count; i++)
 		{
-			double a = self.angle + 180.0 + (i - (count - 1) * 0.5) * 36.0;
-			Actor m = Actor.Spawn(kind,
-				self.pos + (cos(a) * dist, sin(a) * dist, 0), NO_REPLACE);
+			double base = self.angle + 180.0 + (i - (count - 1) * 0.5) * 36.0;
+			Actor m = null;
+			for (int ring = 0; ring < 5 && m == null; ring++)
+			{
+				double d = dist + ring * 32.0;
+				for (int k = 0; k < 10 && m == null; k++)
+				{
+					int step = (k + 1) / 2;
+					double off = (k % 2 == 0) ? -step * 36.0 : step * 36.0;
+					double a = base + off;
+					double x = self.pos.X + cos(a) * d;
+					double y = self.pos.Y + sin(a) * d;
+					if (!IsClearSpot(x, y, 18.0)) continue;
+					m = SpawnOnGround(kind, x, y);
+				}
+			}
 			if (m != null && self.target != null) m.target = self.target;
 		}
 	}
@@ -589,7 +654,7 @@ class FZWeaver : FZChairman
 				p.GiveInventory("FZPhase3", 1);
 			}
 		}
-		SetOrigin((2240, 320, pos.z), false);
+		SetOrigin((2912, 992, pos.z), false);
 		SpawnAdds(n);
 	}
 

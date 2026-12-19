@@ -8,7 +8,7 @@
 | 脚本 | 作用 |
 |---|---|
 | `build.py` | 打包 `game/` → `build/fanzha-demo.pk3`；缺地图/字体会自动生成 |
-| `make_dist.py` | 出交付包 `dist/fanzha-demo-v1.4{.zip,/}`（会先重跑地图与打包） |
+| `make_dist.py` | 出交付包 `dist/fanzha-demo-v1.6{.zip,/}`（会先重跑地图与打包） |
 | `doctor.py` | 环境自检：Python/Pillow/vendor/配置绑定/内容文件，缺什么给什么命令 |
 | `fetch_vendor.py` | `status` 校验 vendor 完整性；`import` 从本地官方文件导入引擎/IWAD/字体（只校验本次导入项） |
 | `publish_api.py` | 备用发布通道：`github.com` 直连不通、但 `api.github.com` 可达时，用 `gh api` 逐 blob 上传当前 HEAD |
@@ -25,6 +25,8 @@
 | `gen_title.py` | 标题页 / 轮播页 / 片尾背景等 `game/graphics/` 图形 |
 | `gen_intermission.py` | 章节卷宗背景等 `game/graphics/` 图形 |
 | `import_voice.py` | 把配音素材（默认 `配音大赏/`）规整成 `game/sounds/voice/FZ<角色>_<槽位>.wav`；`--radio` 走周队无线电；44.1k/单声道、裁头尾静音、压内部长停顿、轻提速、响度归一；`--dry-run` 只出报告。当前状态见 `docs/音频与配音.md` |
+| `gen_chapter{1..4}_assets.py` / `gen_chapter{1..4}_sfx.py` | 各章的程序化贴图、像素 sprite 与合成音效（第一章开场图仍走 `gen_intro.py` Seedream）；第四章按钮 sprite 生成后需 `fix_offsets.py apply` |
+| `gen_comfort_flats.py` | 美术审计后的低对比平铺替换（FZ1GRATE/FZ1CONV/FZ2GRATE/FZ2CANO/FZ3OFF/FZ4FLOOR/FZ4CEIL/FZ4L2C/FZ4L3C），并把第二章 FZ2NEON/FZ2TARP/FZ2BRCK 从 `art/textures/fz02/base` 非累积调色；**在 AI 贴图生成之后、gen_maps/make_dist 之前跑** |
 
 ## 检查
 

@@ -122,8 +122,8 @@ class FZIntroMenu : Menu
 			{
 				case 0: return "案发";
 				case 1: return "你是谁";
-				case 2: return "怎么行动";
-				case 3: return "怎么结案";
+				case 2: return "先记住三件事";
+				case 3: return "这一章的走法";
 			}
 			return "";
 		}
@@ -169,9 +169,9 @@ class FZIntroMenu : Menu
 				case 1:
 					return "你是净网特勤队的新兵，代号“反诈战士”。\n今晚，你将潜入骗子的网络巢穴，\n收集证据，拆穿每一种骗局，\n把躲在幕后的主谋揪出来。";
 				case 2:
-					return "WASD 移动，鼠标转向，左键开火，E 互动。\n滚轮切枪，H 帮助（暂停），R 重播周队。\n走近发光终端会弹判断：三选一，选项随机。\n选错扣警惕值并招来伏击；退开可重试。";
+					return "WASD 移动，鼠标转向，左键开火。\n看到发光终端，走近做三选一；\n答错会掉警惕值并招来伏击，但不会锁关；\n退开再来，选对为止。";
 				case 3:
-					return "三步走：答终端拿卡 → 收齐 3 件证据 → 打主谋。\n蓝卡开蓝门，黄卡开黄门，红卡开审判门。\n三张卡要分别答对三道题；缺哪张就回去答。\n打倒主谋后捡起主谋证据，从出口离开。";
+					return "答对三处终端：得蓝卡 → 黄卡 → 红卡。\n顺路收齐 3 件证据，红卡 + 3 证据开审判门。\n门后是群主“闪电哥”，打倒他，\n从出口离开；H 键可随时看操作。";
 			}
 			return "";
 		}
@@ -229,8 +229,26 @@ class FZIntroMenu : Menu
 			return "";
 		}
 		// 后三章一章一张插画，四页共用（文字才是重点）。
-		if (mChapter == 2) return "FZIN21";
-		if (mChapter == 3) return "FZIN31";
+		if (mChapter == 2)
+		{
+			switch (p)
+			{
+				case 0: return "FZIN21";
+				case 1: return "FZIN22";
+				case 2: return "FZIN23";
+			}
+			return "FZIN21";
+		}
+		if (mChapter == 3)
+		{
+			switch (p)
+			{
+				case 0: return "FZIN31";
+				case 1: return "FZIN32";
+				case 2: return "FZIN33";
+			}
+			return "FZIN31";
+		}
 		return "FZIN41";
 	}
 
