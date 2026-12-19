@@ -2197,7 +2197,6 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     # the bazaar is an open-air night market: sky ceiling, taller than the
     # stalls, so the neon sign and the octagonal silhouette read from afar
     hub = m.sector(0, 256, floor, "FZ2CANO", 205)
-    hub_dais = m.sector(16, 256, "FZ2GRATE", "FZ2CANO", 215)
     n2 = sec(144, 185, w=cwall, fl="FZ2GRATE")
     e1 = sec(160, 195, fl="FZ2FLOOR")
     back = sec(112, 140, w=cwall)
@@ -2311,11 +2310,11 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     sd = m.side(nook, "SW1EXIT")
     m.line(2240, 448, 2240, 320, front=sd, blocking=True, special=11)
 
-    # market fixtures: the raised trade dais is parked on the south strip,
-    # NOT across the west entrance axis (y≈384). Entering players get a
-    # straight read into the open hall instead of stepping onto a 16-high
-    # ledge/dais edge right in front of them.
-    m.platform(760, 60, 1000, 180, hub, hub_dais, cwall)
+    # market fixtures: no raised trade dais. The first dais move still left
+    # a stepped silhouette in the entrance's right-hand view (the old grange
+    # steps h1-h3), so both the dais and h1-h3 are removed from the lobby.
+    # The west entrance now reads as one flat, open market floor; the raised
+    # +64 loft/bridge and n1 stair-run remain intact for the actual platforming.
     for box in ((640, 120, 700, 180), (660, 40, 720, 100),
                 (560, 600, 620, 660), (1040, 600, 1100, 660)):
         m.solid_block(*box, hub, wall)
@@ -2325,12 +2324,6 @@ def layout_bazaar(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.platform(790, 820, 1090, 1070, n2, n2p, cwall)
     m.platform(1330, 240, 1610, 500, e1, e1p, cwall)
 
-    h1 = m.sector(16, 256, "FZ2GRATE", "FZ2CANO", 220)
-    h2 = m.sector(32, 256, "FZ2GRATE", "FZ2CANO", 230)
-    h3 = m.sector(48, 256, "FZ2FLOOR", "FZ2CANO", 240)
-    m.platform(1020, 100, 1200, 300, hub, h1, cwall)
-    m.platform(1050, 140, 1170, 260, h1, h2, cwall)
-    m.platform(1070, 160, 1150, 240, h2, h3, cwall)
     pit = m.sector(-16, 256, "FZF3FLR", "FZ2CANO", 155)
     m.platform(420, 100, 600, 300, hub, pit, cwall)
     # Auction hall: a two-step +32 dais under the boss, plus four readable
