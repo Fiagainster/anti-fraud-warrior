@@ -7,12 +7,14 @@
 //
 // 这些子类只给巡礼用：登场必说 sight，按键必说 death，永远固定在 FZ_END 场景，
 // 不会刷进任何地图。新增怪物上巡礼时：加一个子类 + 改 MAPINFO 的 CastClass。
+// 例外：巡礼第一位 FZCastShill 不设登场 SeeSound——玩家刚踩出口线时引擎
+// 立刻进入 FZ_END，若它一登场就喊，会被误听成 Boss 后残留小怪堵路。它的
+// 倒下 DeathSound 仍然保留，后面 10 只（含织网人）登场/倒下都照常报台词。
 
 class FZCastShill : FZShill
 {
 	Default
 	{
-		SeeSound "fz/voice/shill_sight";
 		DeathSound "fz/voice/shill_death";
 	}
 }

@@ -2044,12 +2044,14 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
              extra_opens={"n": [(1280, 1472)]}),
         # L2 - yellow ledger/clearing floor (blue landing door on south).
         dict(sec=l2, rect=(1280, 1376, 2112, 1760), wall="FZ4W2",
-             extra_opens={"s": [(1280, 1472)], "e": [(1392, 1520)]}),
-        # Lift B: L2 <-> L3 (separate car, yellow card for its 3F button).
-        dict(sec=lift_b, rect=(2144, 1376, 2336, 1568), wall="FZ4W2",
-             extra_opens={"w": [(1392, 1520)]}),
-        # L3 arrival annex and red root corridor.
-        dict(sec=annex, rect=(2144, 1216, 2336, 1376), wall="FZ4W3"),
+             extra_opens={"s": [(1280, 1472)]}),
+        # Lift B: L2 <-> L3 (boarding from L2 is an open bay; the yellow D1
+        # door is at the TOP L3 landing, directly in front of the car).
+        dict(sec=lift_b, rect=(2112, 1376, 2336, 1568), wall="FZ4W2",
+             extra_opens={"s": [(2144, 2336)]}),
+        # L3 arrival annex and red root corridor (yellow door gap y1344..1376).
+        dict(sec=annex, rect=(2144, 1216, 2336, 1344), wall="FZ4W3",
+             extra_opens={"n": [(2144, 2336)]}),
         dict(sec=red, rect=(1824, 832, 2368, 1216), wall="FZ4W3"),
         # Lift C: L3 <-> root core (third car, red card; red trial door at top).
         dict(sec=lift_c, rect=(2368, 960, 2560, 1152), wall="FZ4W3",
@@ -2064,18 +2066,18 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         (cor, hall, "v", 640, 720, 816, 0),
         (hall, blue, "h", 1152, 960, 1120, 0),
         (hall, lift_a, "h", 1152, 1280, 1472, 0),
+        (l2, lift_b, "v", 2112, 1392, 1520, 0),
         (red, annex, "h", 1216, 2176, 2320, 0),
-        (annex, lift_b, "h", 1376, 2144, 2336, 0),
         (red, lift_c, "v", 2368, 960, 1152, 0),
         (core, nook, "v", 3232, 960, 1120, 52),
     ]
     build_rooms(m, rooms, conns)
-    # Hide44 (blue door, L1). Lift A has a blue landing door at L2; Lift B has
-    # a yellow landing door at its L2 boarding side; Lift C's trial red door
+    # Hide44 (blue door, L1). Lift A has a blue landing door at L2; Lift B's
+    # yellow landing door is at its L3 exit (not on the L2 side wall); Lift C's trial red door
     # sits at its top landing between the car and the Weaver core.
     m.door_h(64, 608, 192, 640, 0, start, hidden)
     m.door_h(1280, 1344, 1472, 1376, 0, l2, lift_a)
-    m.door(2112, 1392, 2144, 1520, 2, l2, lift_b)
+    m.door_h(2144, 1344, 2336, 1376, 2, lift_b, annex)
     m.door(2560, 960, 2592, 1152, 1, lift_c, core)
     sd = m.side(nook, "SW1EXIT")
     m.line(3392, 1120, 3392, 960, front=sd, blocking=True, special=11)
@@ -2158,7 +2160,7 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
         "exit": (3330, 1040),
         "shield1": (2686, 880), "shield2": (3138, 880), "shield3": (2912, 1236),
         "evidence": crates,
-        "door_blue": (1376, 1360), "door_yellow": (2128, 1456),
+        "door_blue": (1376, 1360), "door_yellow": (2240, 1360),
         "door_red": (2576, 1056), "door_hidden": (128, 624),
         "liftA": (1376, 1248), "liftB": (2240, 1472), "liftC": (2464, 1056),
         "lift_l2": (1376, 1405), "lift_l3": (2240, 1320),

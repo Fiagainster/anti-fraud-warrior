@@ -1246,12 +1246,15 @@ def test_r1_ui(zs: str) -> None:
     cast_zs = strip_comments(read(ZSCRIPT / "fz_cast.zs"))
     cast_classes = dict(re.findall(
         r"class\s+(FZCast\w+)\s*:\s*\w+\s*\{(.*?)\n\}", cast_zs, re.S))
-    check("巡礼用专用演员类：11 只怪登场 / 倒下都必定有台词",
+    check("巡礼演员类：出口首只刷手静默入场（防误听成残敌），其余登场/倒下都有台词，全部倒下有台词",
           "fz_cast.zs" in read(GAME / "zscript.txt")
           and all(c in cast_classes
-                  and re.search(r'SeeSound\s+"fz/voice/', cast_classes[c])
                   and re.search(r'DeathSound\s+"fz/voice/', cast_classes[c])
-                  for c, _n, _b in monsters))
+                  and (c == "FZCastShill"
+                       or re.search(r'SeeSound\s+"fz/voice/', cast_classes[c]))
+                  for c, _n, _b in monsters)
+          and re.search(r'SeeSound\s+"fz/voice/', cast_classes.get("FZCastShill", "")) is None,
+          "first cast (shill) must be silent on entering the ending; its death voice stays")
     check("每只怪都有专属背景 + 中文名",
           bool(monsters) and all(n and b != "FZCASTBG" for _c, n, b in monsters))
     missing_bg = [b for _c, _n, b in monsters
