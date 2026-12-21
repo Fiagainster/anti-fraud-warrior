@@ -18,6 +18,11 @@ class FZReview : Object
 	String evidence;
 	String takeaway;
 	String metaLine;
+	// 章节页的结算三栏：独立字段而不是塞进 metaLine 小字里。
+	bool hasResultDetails;
+	String scoreValue;
+	String ratingValue;
+	String timeValue;
 	String bgName;
 	int accent;
 
@@ -203,6 +208,10 @@ class FZReview : Object
 		else
 			r.evidence = String.Format("主线首答 %d/3 · 隐藏题 %s", first, hidden);
 		int secs = ev.TimeSecs();
+		r.hasResultDetails = true;
+		r.scoreValue = String.Format("%d", ev.Score());
+		r.ratingValue = ev.Rating();
+		r.timeValue = String.Format("%02d:%02d", secs / 60, secs % 60);
 		r.metaLine = String.Format("档案分 %d · %s · 用时 %02d:%02d",
 			ev.Score(), ev.Rating(), secs / 60, secs % 60);
 		return r;
@@ -304,7 +313,9 @@ class FZReviewPainter
 		int sh = int(screen.GetHeight());
 		if (sw <= 0 || sh <= 0) return 225;
 		int vh = int(400 * double(sh) / double(sw));
-		if (vh < 200) vh = 200;
+		// 点评底部现在有一条独立结算带+一行操作提示；给最扁的窗口保留210
+		// 虚拟单位的最小高度，避免两者再次叠在一起。
+		if (vh < 210) vh = 210;
 		if (vh > 330) vh = 330;
 		return vh;
 	}
@@ -353,7 +364,7 @@ class FZReviewPainter
 		}
 
 		// 一张居中、下缘收窄的雾蓝黑底卡，给长文稳定对比；四周仍露出桌面。
-		Rect(0x08121c, 0.77, 25, 34, 350, vh - 63);
+		Rect(0x08121c, 0.77, 25, 34, 350, vh - 40);
 		// 顶部只用一段短章色书签 + 很淡的延伸细线，不再画整圈霓虹边框。
 		Rect(r.accent, 0.90, 25, 34, 42, 2);
 		Rect(0x8aa0b0, 0.30, 67, 35, 308, 1);
@@ -384,18 +395,42 @@ class FZReviewPainter
 		if (reveal >= 3)
 		{
 			// 统计单独一行、只用低饱和灰蓝与一段章色标记，不再铺亮蓝底。
-			Rect(0x111c26, 0.74, 30, 128, 340, 19);
-			Rect(r.accent, 0.82, 30, 128, 2, 19);
-			VT("fzfont_gray", 38, 133, r.evidence, 0.62);
+			Rect(0x111c26, 0.74, 30, 101, 340, 18);
+			Rect(r.accent, 0.82, 30, 101, 2, 18);
+			VT("fzfont_gray", 38, 106, r.evidence, 0.62);
 		}
 		if (reveal >= 4)
 		{
 			// “带走一句”是全文的收束：用白字与留白抬高优先级，青绿只留
 			// 一小段细书签，不再用整条高亮绿底和荧光绿字。
-			Rect(0x0d1921, 0.58, 30, 152, 340, 21);
-			Rect(0x86c8b3, 0.72, 30, 152, 2, 21);
-			VT("fzfont", 38, 156, r.takeaway, 0.81);
-			VT("fzfont_gray", 38, 174, r.metaLine, 0.55);
+			Rect(0x0d1921, 0.58, 30, 121, 340, 18);
+			Rect(0x86c8b3, 0.72, 30, 121, 2, 18);
+			VT("fzfont", 38, 125, r.takeaway, 0.79);
+
+			// 底部独立结算带，贴底但不和操作提示抢位置。章节页三栏大号
+			// 展示档案分/反诈称号/用时，不再把三项压成灰色小字脚注。
+			// 全案页没有三项分数，就只放本周目统计范围说明。
+			double sy = vh - 66.0;
+			if (sy < 144.0) sy = 144.0;
+			if (r.hasResultDetails)
+			{
+				Rect(0x0d1a24, 0.74, 30, sy, 340, 31);
+				Rect(r.accent, 0.78, 30, sy, 2, 31);
+				Rect(0x8aa0b0, 0.22, 112, sy + 6, 1, 19);
+				Rect(0x8aa0b0, 0.22, 252, sy + 6, 1, 19);
+				VT("fzfont_gray", 40, sy + 3, "档案分", 0.62);
+				VT("fzfont_gold", 40, sy + 12, r.scoreValue, 1.30);
+				VT("fzfont_gray", 126, sy + 3, "反诈称号", 0.62);
+				VT("fzfont", 126, sy + 12, r.ratingValue, 1.08);
+				VT("fzfont_gray", 266, sy + 3, "用时", 0.62);
+				VT("fzfont", 266, sy + 12, r.timeValue, 1.15);
+			}
+			else
+			{
+				Rect(0x0d1a24, 0.60, 30, sy + 3, 340, 23);
+				Rect(r.accent, 0.70, 30, sy + 3, 2, 23);
+				VT("fzfont_gray", 38, sy + 10, r.metaLine, 0.66);
+			}
 		}
 
 		int hw = grayFont.StringWidth(hint);

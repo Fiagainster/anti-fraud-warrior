@@ -1302,6 +1302,23 @@ def test_r1_ui(zs: str) -> None:
           and "Rect(r.accent, 0.90, 25, 34, 42, 2)" in recap
           and "0x63e6d2" not in recap and "fzfont_green" not in recap
           and "ImageEnhance.Color" in read(ROOT / "tools" / "gen_recap_bg.py"))
+    check("章节点评底部独立结算带：档案分/反诈称号/用时大号三栏，不再做小字脚注",
+          "r.hasResultDetails = true;" in recap
+          and "r.scoreValue = String.Format(\"%d\", ev.Score());" in recap
+          and "r.ratingValue = ev.Rating();" in recap
+          and "r.timeValue = String.Format(\"%02d:%02d\", secs / 60, secs % 60);" in recap
+          and "r.hasResultDetails)" in recap
+          and "VT(\"fzfont_gold\", 40, sy + 12, r.scoreValue, 1.30);" in recap
+          and "VT(\"fzfont\", 126, sy + 12, r.ratingValue, 1.08);" in recap
+          and "VT(\"fzfont\", 266, sy + 12, r.timeValue, 1.15);" in recap
+          and "VT(\"fzfont_gray\", 38, 174, r.metaLine, 0.55);" not in recap)
+    check("点评操作提示回到安全底部边距、结算带不与标题/正文/提示重叠",
+          "double hy = vh - 27;" in recap
+          and "double sy = vh - 66.0;" in recap
+          and "if (sy < 144.0) sy = 144.0;" in recap
+          and "if (vh < 210) vh = 210;" in recap
+          and "Rect(0x111c26, 0.74, 30, 101, 340, 18);" in recap
+          and "Rect(0x0d1921, 0.58, 30, 121, 340, 18);" in recap)
     try:
         from PIL import Image, ImageStat
         bg_means = []
