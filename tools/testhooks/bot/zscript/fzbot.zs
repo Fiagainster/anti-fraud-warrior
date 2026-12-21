@@ -36,6 +36,9 @@ class FZBotEvents : EventHandler
 	// driver cannot sit on a closed door until the full timeout.
 	int wpTicks;
 	double backDir;
+	bool finaleShortcut;
+	bool breakHoldSeen;
+	int breakHoldTicks;
 
 	// ---- route waypoints -----------------------------------------------
 	// The coordinates live in fzbot_routes.zs, generated from the same
@@ -87,6 +90,7 @@ class FZBotEvents : EventHandler
 		// a level restart (death without a save) re-arms the route, so the
 		// one-shot markers must be cleared or later chapters stay silent
 		routeDone = false;
+		finaleShortcut = false;
 		lastX = -1e9;
 		lastY = -1e9;
 		Console.Printf("FZBOT: route armed on %s", level.mapname);
@@ -215,6 +219,61 @@ class FZBotEvents : EventHandler
 
 		let pl = players[consoleplayer].mo;
 		if (pl == null) return;
+
+		// 美术展示：由引擎内部发齐四件道具和弹药再打印库存，避免命令行
+		// give 对替换后的净网脉冲/净网能量处理不一致造成少一把。
+		CVar arm = CVar.FindCVar("fz_bot_arm_showcase");
+		if (arm != null && arm.GetInt() == 1 && wticks == 5)
+		{
+			pl.GiveInventory("FZShotgun", 1);
+			pl.GiveInventory("FZChaingun", 1);
+			pl.GiveInventory("FZPlasma", 1);
+			pl.GiveInventory("Clip", 100);
+			pl.GiveInventory("Shell", 40);
+			pl.GiveInventory("Cell", 120);
+			Console.Printf("FZBOT: showcase inv shotgun=%d chain=%d plasma=%d clip=%d shell=%d cell=%d",
+				pl.CountInv("FZShotgun"), pl.CountInv("FZChaingun"),
+				pl.CountInv("FZPlasma"), pl.CountInv("Clip") + pl.CountInv("FZClip"),
+				pl.CountInv("Shell") + pl.CountInv("FZShell"),
+				pl.CountInv("Cell") + pl.CountInv("FZCell"));
+		}
+
+		// 美术定点取证（只在显式开 fz_bot_breakhold=1 时）：首次破盾后
+		// 停在原地约 3.3 秒，不转身、不赶路，让外层驱动能截到“刚碎 →
+		// 硬直 → 回正”。默认路线测试仍立即移动，不影响通关时序。
+		CVar bh = CVar.FindCVar("fz_bot_breakhold");
+		if (bh != null && bh.GetInt() == 1 && level.mapname == "FZ04"
+			&& !breakHoldSeen && pl.CountInv("FZShield1") > 0)
+		{
+			breakHoldSeen = true;
+			breakHoldTicks = 115;
+			Console.Printf("FZBOT: break fx hold start");
+		}
+		if (breakHoldTicks > 0)
+		{
+			breakHoldTicks--;
+			if (breakHoldTicks == 0) Console.Printf("FZBOT: break fx hold end");
+			return;
+		}
+
+		// 终章结案页的定点验证：正常路线在护盾阶段不能硬打无敌 Boss，
+		// 这里不代替 Boss 战测试，只把玩家送到出口前并带上“主谋证据”，
+		// 用来单独验证出口拦截 -> 终章点评 -> 全案点评 -> FZ_END。
+		CVar ft = CVar.FindCVar("fz_bot_finale_test");
+		if (ft != null && ft.GetInt() == 1 && level.mapname == "FZ04"
+			&& !finaleShortcut && wticks > 2)
+		{
+			finaleShortcut = true;
+			pl.GiveInventory("FZStage3", 1);
+			Sector sx = level.PointInSector((3290.0, 1040.0));
+			if (sx != null) pl.SetOrigin((3290.0, 1040.0, sx.CenterFloor() + 1.0), false);
+			pl.angle = 0.0;
+			pl.vel = (0.0, 0.0, 0.0);
+			wp = WpCount() - 1;
+			Console.Printf("FZBOT: finale test shortcut wp=%d st3=%d",
+				wp, pl.CountInv("FZStage3"));
+			return;
+		}
 
 		// test seam: the bot must not die mid-route (real players dodge)
 		if (pl.health < 100) pl.health = 100;
@@ -414,6 +473,13 @@ class FZBotEvents : EventHandler
 		// off-centre arrival cannot count as "reached" and then send the bot
 		// diagonally into the wall beside a 64-wide doorway.
 		double reach = (level.mapname == "FZ01") ? 10.0 : 20.0;
+		// FZ04 has the stationary shielded Weaver at the center waypoint.
+		// Its radius is 30, so a 20-unit arrival circle is unreachable. For
+		// automation only, treat "near the core" as reaching wp24; the three
+		// towers are still walked to physically and answer the real menus.
+		if (level.mapname == "FZ04"
+			&& (wp == 24 || wp == 26 || wp == 28 || wp == 30))
+			reach = 58.0;
 		if (dist < reach)
 		{
 			Console.Printf("FZBOT: reached wp %d (%.0f, %.0f) ev=%d red=%d st1=%d st2=%d st3=%d",
@@ -605,6 +671,10 @@ class FZBotEvents : EventHandler
 			// correct on the return visit. Pairs with fz_bot_retry to prove a
 			// wrong answer costs time, not the chapter.
 			int mode = a.GetInt();
+			CVar ws = CVar.FindCVar("fz_bot_wrongshield");
+			if (ws != null && ws.GetInt() == 1
+				&& cm.mGateId >= 45 && cm.mGateId <= 47)
+				mode = 2;
 			if (mode == 3)
 			{
 				// gate A (id ends in 1) is answered wrong on its first visit

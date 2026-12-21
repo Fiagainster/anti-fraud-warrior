@@ -373,6 +373,9 @@ class FZChoiceMenu : Menu
 	int mSelection;   // 屏幕上的第几行（0..2）
 	int mOrder[3];    // 屏幕第 i 行显示的是第几个语义选项
 	bool mCommitted;
+	bool mSent;
+	int mResolved;
+	int mHoldTicks;
 	// Test seam: the in-engine auto-answer sets this on the one MenuEvent
 	// call it makes, so the driver's blind periodic Enter cannot race it and
 	// submit whichever option the random starting cursor happened to sit on.
@@ -393,6 +396,9 @@ class FZChoiceMenu : Menu
 		Init(Menu.GetCurrentMenu());
 		mGateId = gid;
 		mCommitted = false;
+		mSent = false;
+		mResolved = -2;
+		mHoldTicks = 0;
 		mFont = "fzfont";
 		mDef = FZGateData.Get(gid);
 		mScenario = mFont.BreakLines(mDef.scenario, MenuW() - 40);
@@ -516,6 +522,34 @@ class FZChoiceMenu : Menu
 			y += lineh * sc;
 		}
 
+		// 最终 Boss 的护盾题：按回车后先留在这张面板上看结果。
+		// 菜单期间世界暂停，所以 Boss 和阶段随从不会趁读结果偷袭。
+		if (mCommitted && mResolved >= 0)
+		{
+			int chosen = mOrder[mResolved];
+			bool ok = chosen == mDef.correct;
+			double fy = hintY - 76;
+			DrawVText(mFont, Font.CR_UNTRANSLATED, 40, fy,
+				"你选了：" .. mDef.OptText(chosen), 0.9, vh);
+			if (ok)
+			{
+				DrawVText(mGreenFont(), Font.CR_UNTRANSLATED, 40, fy + 24,
+					"判断正确：护盾已破，趁硬直输出。", 0.9, vh);
+			}
+			else
+			{
+				DrawVText(mRedFont(), Font.CR_UNTRANSLATED, 40, fy + 22,
+					"判断有误：伏兵已出动，Boss 仍在停火。", 0.9, vh);
+				DrawVText(mFont, Font.CR_UNTRANSLATED, 40, fy + 45,
+					"正确答案：" .. mDef.OptText(mDef.correct), 0.9, vh);
+			}
+			String wait = "清掉伏兵，走开再回来，答对才能破盾";
+			int ww = mFont.StringWidth(wait);
+			DrawVText(mGrayFont(), Font.CR_UNTRANSLATED, cx - ww / 2.0,
+				hintY, wait, 1.0, vh);
+			return;
+		}
+
 		y = hintY - optBlock;
 		double sx = double(screen.GetWidth()) / MenuW();
 		double sy = double(screen.GetHeight()) / double(vh);
@@ -551,24 +585,52 @@ class FZChoiceMenu : Menu
 		DrawVText(mFont, Font.CR_UNTRANSLATED, cx - hw / 2.0, hintY, hint, 1.0, vh);
 	}
 
+	private Font mGreenFont() { return "fzfont_green"; }
+	private Font mRedFont() { return "fzfont_red"; }
+	private Font mGrayFont() { return "fzfont_gray"; }
+
 	private void Commit(int choice)
 	{
 		if (mCommitted) return;
 		mCommitted = true;
-		if (choice < 0)
+		mResolved = choice;
+		mHoldTicks = 0;
+		if (choice >= 0 && mGateId >= 45 && mGateId <= 47)
+		{
+			// 1.2 秒左右留在面板里看结果；Ticker 再真正提交。
+			mHoldTicks = 42;
+			return;
+		}
+		SendCommit();
+	}
+
+	private void SendCommit()
+	{
+		if (mSent) return;
+		mSent = true;
+		if (mResolved < 0)
 		{
 			EventHandler.SendNetworkEvent('FZGateChoice', mGateId, -1);
 		}
 		else
 		{
 			// 发出去的是语义编号（0 = 正确项），不是屏幕行号
-			EventHandler.SendNetworkEvent('FZGateChoice', mGateId, mOrder[choice]);
+			EventHandler.SendNetworkEvent('FZGateChoice', mGateId, mOrder[mResolved]);
 		}
 		Close();
 	}
 
+	override void Ticker()
+	{
+		Super.Ticker();
+		if (!mCommitted || mSent || mHoldTicks <= 0) return;
+		mHoldTicks--;
+		if (mHoldTicks == 0) SendCommit();
+	}
+
 	override bool MenuEvent(int mkey, bool fromcontroller)
 	{
+		if (mCommitted) return true;
 		switch (mkey)
 		{
 			case MKEY_Up:
@@ -640,7 +702,22 @@ class FZPlayEvents : EventHandler
 	// 按下出口那一刻的快照（结算页里玩家的物品栏已经不可用）
 	int StEvAtExit;
 	bool StBossDown;
+	// 本章在一页点评上要用的数字，统一在出口瞬间定格，UI 只读快照。
+	int StScore;
+	String StRating;
+	int StKills;
+	int StKillTotal;
+	int StTimeSecs;
 	String StLastMap;
+	// 本周目累计结果：换图前累计，供终章出口后的“全案结案点评”使用。
+	// NewGame 清零；阵亡重开同一张图不会重复累计（DoneMask 去重）。
+	int StRunMainFirst;
+	int StRunHiddenSeen;
+	int StRunHiddenFirst;
+	int StRunShieldFirst;
+	int StRunWrongRecog;
+	int StRunWrongAction;
+	int StRunDoneMask;
 	int mScanTicks;
 	// 第一章 P1 环境音调度：35 tic 扫描里轮询，不依赖墙面环境声类型。
 	int mAmbTicks;
@@ -653,6 +730,10 @@ class FZPlayEvents : EventHandler
 	String StBossName;
 	bool StBossLive;
 	int StBossPhase;
+	bool StBossSealed;
+	// 织网人破盾后的 3 秒输出窗口（tic，ui 清屏时换算成 0.1 秒显示）。
+	// 只用于 HUD 倒计时，不参与任何战斗判定；判定仍在 FZWeaver.mStun。
+	int StBossStunTics;
 	// 成就弹窗队列：每 3 秒放一个，避免章节结案时一次弹三四个互相覆盖。
 	int AchQ[16];
 	int AchN;
@@ -666,6 +747,11 @@ class FZPlayEvents : EventHandler
 	{
 		StEvAtExit = 0;
 		StBossDown = false;
+		StScore = 0;
+		StRating = "";
+		StKills = 0;
+		StKillTotal = 0;
+		StTimeSecs = 0;
 		if (StLastMap.CompareNoCase(mapname) == 0) return;
 		for (int i = 0; i < 64; i++)
 		{
@@ -682,6 +768,18 @@ class FZPlayEvents : EventHandler
 	{
 		StEvAtExit = 0;
 		StBossDown = false;
+		StScore = 0;
+		StRating = "";
+		StKills = 0;
+		StKillTotal = 0;
+		StTimeSecs = 0;
+		StRunMainFirst = 0;
+		StRunHiddenSeen = 0;
+		StRunHiddenFirst = 0;
+		StRunShieldFirst = 0;
+		StRunWrongRecog = 0;
+		StRunWrongAction = 0;
+		StRunDoneMask = 0;
 		for (int i = 0; i < 64; i++)
 		{
 			StFirstTry[i] = 0;
@@ -723,11 +821,24 @@ class FZPlayEvents : EventHandler
 	clearscope bool BossDown() { return StBossDown; }
 	clearscope int Deaths() { return StDeaths; }
 	clearscope String LastMap() { return StLastMap; }
+	clearscope int Score() { return StScore; }
+	clearscope String Rating() { return StRating; }
+	clearscope int Kills() { return StKills; }
+	clearscope int KillTotal() { return StKillTotal; }
+	clearscope int TimeSecs() { return StTimeSecs; }
+	clearscope int RunMainFirst() { return StRunMainFirst; }
+	clearscope int RunHiddenSeen() { return StRunHiddenSeen; }
+	clearscope int RunHiddenFirst() { return StRunHiddenFirst; }
+	clearscope int RunShieldFirst() { return StRunShieldFirst; }
+	clearscope int RunWrongRecog() { return StRunWrongRecog; }
+	clearscope int RunWrongAction() { return StRunWrongAction; }
 	clearscope int BossHP() { return StBossHP; }
 	clearscope int BossMax() { return StBossMax; }
 	clearscope String BossName() { return StBossName; }
 	clearscope bool BossLive() { return StBossLive; }
 	clearscope int BossPhase() { return StBossPhase; }
+	clearscope bool BossSealed() { return StBossSealed; }
+	clearscope int BossStunTics() { return StBossStunTics; }
 
 	// choice 是语义编号：0 = 正确项
 	void NoteAnswer(int gid, int choice)
@@ -755,6 +866,74 @@ class FZPlayEvents : EventHandler
 		if (mo == null) return;
 		StEvAtExit = mo.CountInv("FZEvidence");
 		StBossDown = mo.CountInv("FZStage3") > 0 || (bossTotal > 0 && bossAlive == 0);
+		int ch = 0;
+		if (level.mapname == "FZ01") ch = 1;
+		else if (level.mapname == "FZ02") ch = 2;
+		else if (level.mapname == "FZ03") ch = 3;
+		else if (level.mapname == "FZ04") ch = 4;
+		if (ch == 0) return;
+
+		// 一页点评的评分快照：公式仍是 0–100 的旧口径，只是从 StatusScreen
+		// 移到离图前计算，终章自定义结案菜单也能读到同一份结果。
+		int g1 = ch * 10 + 1;
+		int g2 = ch * 10 + 2;
+		int g3 = ch * 10 + 3;
+		int g4 = ch * 10 + 4;
+		int first = (FirstOf(g1) == 1 ? 1 : 0)
+			+ (FirstOf(g2) == 1 ? 1 : 0)
+			+ (FirstOf(g3) == 1 ? 1 : 0);
+		int hidden = FirstOf(g4) == 1 ? 1 : 0;
+		int retried = (SolvedOf(g1) && FirstOf(g1) != 1 ? 1 : 0)
+			+ (SolvedOf(g2) && FirstOf(g2) != 1 ? 1 : 0)
+			+ (SolvedOf(g3) && FirstOf(g3) != 1 ? 1 : 0);
+		int wrong = WrongOf(g1) + WrongOf(g2) + WrongOf(g3) + WrongOf(g4);
+		int killScore = 0;
+		StKills = level.killed_monsters;
+		StKillTotal = level.total_monsters;
+		if (StKillTotal > 0)
+			killScore = clamp((15 * StKills) / StKillTotal, 0, 15);
+		int score = 20 * first + 10 * retried + 5 * StEvAtExit + killScore
+			+ (hidden ? 10 : 0) - 3 * wrong - 5 * StDeaths;
+		StScore = clamp(score, 0, 100);
+		if (StScore >= 90) StRating = "反诈大师";
+		else if (StScore >= 75) StRating = "反诈精英";
+		else if (StScore >= 55) StRating = "反诈中坚";
+		else if (StScore >= 35) StRating = "反诈学员";
+		else StRating = "反诈小白";
+		StTimeSecs = level.time / GameTicRate;
+	}
+
+	// 把本章首答结果累计进整局记录。必须在换图/清空 StFirstTry 之前调用。
+	// 只用首答；后续重答只决定“是否终于答对”，不改写首答结果。
+	private void AccumulateRun()
+	{
+		int ch = 0;
+		if (level.mapname == "FZ01") ch = 1;
+		else if (level.mapname == "FZ02") ch = 2;
+		else if (level.mapname == "FZ03") ch = 3;
+		else if (level.mapname == "FZ04") ch = 4;
+		if (ch == 0) return;
+		int bit = 1 << (ch - 1);
+		if ((StRunDoneMask & bit) != 0) return;
+		StRunDoneMask = StRunDoneMask | bit;
+		for (int k = 0; k < 3; k++)
+		{
+			int gid = ch * 10 + 1 + k;
+			if (FirstOf(gid) == 1) StRunMainFirst++;
+			if (FirstOf(gid) == 2)
+			{
+				if (FZGateData.Kind(gid) == "识别") StRunWrongRecog++;
+				else StRunWrongAction++;
+			}
+		}
+		int g4 = ch * 10 + 4;
+		if (FirstOf(g4) != 0 || SolvedOf(g4)) StRunHiddenSeen++;
+		if (FirstOf(g4) == 1) StRunHiddenFirst++;
+		if (ch == 4)
+		{
+			for (int gid = 45; gid <= 47; gid++)
+				if (FirstOf(gid) == 1) StRunShieldFirst++;
+		}
 	}
 
 	// gate outcome config as primitive-returning helpers (struct assignment
@@ -1051,6 +1230,7 @@ class FZPlayEvents : EventHandler
 		}
 
 		NoteAnswer(gid, choice); // 卷宗结算：记首答结果
+		bool isShield = gid >= 45 && gid <= 47;
 
 		if (choice == GateCorrect(gid))
 		{
@@ -1083,7 +1263,7 @@ class FZPlayEvents : EventHandler
 					pl.CountInv("BlueCard"), pl.CountInv("YellowCard"),
 					pl.CountInv("RedCard"));
 			FZEvidenceChain.Recheck(pl);
-			if (gid >= 45 && gid <= 47)
+			if (isShield)
 			{
 				let w = FindWeaver();
 				if (w != null) w.OnShieldCorrect(gid);
@@ -1093,10 +1273,12 @@ class FZPlayEvents : EventHandler
 		{
 			FZAch.OnWrong(pl);
 			FZRadioHandler.SayNowGlobal(FZRadioData.Wrong(gid), 2);
+			// 护盾题答错和普通题一样：扣警惕值、拉响警报、召对应伏兵。
+			// 但织网人本人仍在停火护盾里，不回血、不额外召怪、不破盾。
 			pl.A_StartSound("fz/alarm", CHAN_AUTO);
 			pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');
 			Ambush(pl, gid);
-			if (gid >= 45 && gid <= 47)
+			if (isShield)
 			{
 				let w = FindWeaver();
 				if (w != null) w.OnShieldWrong(gid);
@@ -1107,6 +1289,8 @@ class FZPlayEvents : EventHandler
 		// the terminal (done), and every answer disarms it so a player
 		// standing inside it is not force-fed the menu again. The terminal
 		// re-arms only after the player steps out of its radius (mArmed).
+		// 只有答对才真正拆掉这一层盾。答错时按普通题扣血/召伏兵，
+		// 但 Boss 本人继续停火等待，玩家清掉伏兵后再回来重答。
 		FinishGateTouch(gid, choice == GateCorrect(gid));
 	}
 
@@ -1130,31 +1314,47 @@ class FZPlayEvents : EventHandler
 		name t = GateAmb(gid);
 		int count = GateAmbCount(gid);
 		if (IsEasy()) count = max(1, count - 1);
-		int baseang = random(0, 255);
 		CVar dbgAmb = CVar.FindCVar("fz_bot");
 		for (int i = 0; i < count; i++)
 		{
-			double base = baseang * 1.40625 + i * (360.0 / count);
+			// 从玩家面向的反方向（通常就是离开终端的方向）左右分开。
+			// 这样玩家答完一转身，伏兵就在同一个视野扇面里，而不是被
+			// 随机撒到背后或隔墙的房间里。两只时是左后 / 右后，一只居中。
+			double base = pl.angle + 180.0;
+			if (count > 1) base += (i == 0 ? -38.0 : 38.0);
 			bool spawned = false;
-			// Around the terminal there is usually a partition or a wall on
-			// one side. Sweep outward and sideways instead of putting the
-			// first candidate inside that wall (the stuck-Shill report).
+			// 落点先要站得住；生成一个半秒的预警点后，再确认它与玩家
+			// 有视线。看不见或隔着墙的候选点直接作废，宁可贵一点。
 			for (int ring = 0; ring < 5 && !spawned; ring++)
 			{
-				double dist = 128 + ring * 32 + random(0, 16);
-				for (int k = 0; k < 12 && !spawned; k++)
+				double dist = 144 + ring * 32;
+				for (int k = 0; k < 9 && !spawned; k++)
 				{
 					int step = (k + 1) / 2;
-					double off = (k % 2 == 0) ? -step * 20.0 : step * 20.0;
+					double off = (k % 2 == 0) ? -step * 18.0 : step * 18.0;
 					double ang = base + off;
 					double x = pl.Pos.X + cos(ang) * dist;
 					double y = pl.Pos.Y + sin(ang) * dist;
 					if (!FZMonsterUtil.IsClearSpot(x, y, 18.0)) continue;
-					Actor m = FZMonsterUtil.SpawnOnGround(t, x, y);
-					if (m == null) continue;
+					Sector sec = level.PointInSector((x, y));
+					if (sec == null) continue;
+					FZAmbushPortal portal = FZAmbushPortal(Actor.Spawn(
+						"FZAmbushPortal", (x, y, sec.CenterFloor() + 24.0), NO_REPLACE));
+					if (portal == null) continue;
+					portal.mKind = t;
+					portal.mVictim = pl;
+					portal.mGid = gid;
+					portal.mLife = 18;
+					portal.mReleased = false;
+					portal.A_StartSound("fz/alarm", CHAN_AUTO, 0, 0.38);
+					if (!pl.CheckSight(portal))
+					{
+						portal.Destroy();
+						continue;
+					}
 					spawned = true;
 					if (dbgAmb != null && dbgAmb.GetInt() == 1)
-						Console.Printf("FZDBG: ambush gid=%d spawned at (%.0f, %.0f)",
+						Console.Printf("FZDBG: ambush gid=%d queued at (%.0f, %.0f)",
 							gid, x, y);
 				}
 			}
@@ -1344,6 +1544,7 @@ class FZPlayEvents : EventHandler
 	private void FinishChapter(Actor mo)
 	{
 		MarkChapterCleared(level.mapname);
+		AccumulateRun();
 		if (level.mapname == "FZ04")
 		{
 			CVar c = CVar.FindCVar("fz_cleared");
@@ -1393,10 +1594,18 @@ class FZPlayEvents : EventHandler
 		if (total <= 0 || alive <= 0)
 		{
 			StBossLive = false;
+			StBossSealed = false;
+			StBossStunTics = 0;
 			return;
 		}
 		Actor p = players[0].mo;
-		if (p == null) { StBossLive = false; return; }
+		if (p == null)
+		{
+			StBossLive = false;
+			StBossSealed = false;
+			StBossStunTics = 0;
+			return;
+		}
 		let it = ThinkerIterator.Create("BaronOfHell");
 		for (let t = it.Next(); t != null; t = it.Next())
 		{
@@ -1412,10 +1621,17 @@ class FZPlayEvents : EventHandler
 			int mx = b.SpawnHealth();
 			StBossMax = max(1, max(mx, StBossHP));
 			StBossPhase = 0;
+			StBossSealed = false;
+			StBossStunTics = 0;
 			if (b.GetClassName() == 'FZWeaver')
 			{
 				FZWeaver w = FZWeaver(b);
-				if (w != null) StBossPhase = w.mPhase;
+				if (w != null)
+				{
+					StBossPhase = w.mPhase;
+					StBossSealed = w.mShielded;
+					StBossStunTics = w.mStun;
+				}
 			}
 			if (level.mapname == "FZ01") StBossName = "闪电哥";
 			else if (level.mapname == "FZ02") StBossName = "暗影商人";
@@ -1425,6 +1641,8 @@ class FZPlayEvents : EventHandler
 			return;
 		}
 		StBossLive = false;
+		StBossSealed = false;
+		StBossStunTics = 0;
 	}
 
 	override void WorldTick()
@@ -1446,7 +1664,8 @@ class FZPlayEvents : EventHandler
 		}
 		// 背包扫描不用每 tic 做；一秒一次足够把持有的武器/道具点亮。
 		mScanTicks++;
-		if (mScanTicks % 10 == 0) UpdateBossBar();
+		// Boss 条约 0.14 秒扫一次，破绽倒计时和死亡后的隐藏才不滞后。
+		if (mScanTicks % 5 == 0) UpdateBossBar();
 		if (mScanTicks % 35 != 0) return;
 		if (level.mapname == "FZ01")
 		{

@@ -440,6 +440,15 @@ $sound fz/paper_drop sounds/fz_paper_drop.wav
 $limit fz/paper_drop 1
 $sound fz/stage_break sounds/fz_stage_break.wav
 $limit fz/stage_break 1
+// ---- 终章织网人：蛛网护盾起、破、吸收、硬直结束 ----
+$sound fz/shield_seal   sounds/fz_shield_seal.wav
+$sound fz/shield_break  sounds/fz_shield_break.wav
+$sound fz/shield_resist sounds/fz_shield_resist.wav
+$sound fz/shield_recover sounds/fz_shield_recover.wav
+$limit fz/shield_seal 1
+$limit fz/shield_break 1
+$limit fz/shield_resist 1
+$limit fz/shield_recover 1
 
 // ---- 第四章升降台 / 根核底噪 ----
 $sound fz/lift_start sounds/fz_lift_start.wav

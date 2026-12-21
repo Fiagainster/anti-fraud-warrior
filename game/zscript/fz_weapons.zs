@@ -1,8 +1,9 @@
 // 玩家手感调参：武器伤害、弹药供给与开火音效。
 //
-// 原则和 fz_actors.zs 一样——换皮不换脑子，只改数字：
-//   * 枪械类沿用 Freedoom 的精灵帧（PISG / SHTG），只重写 Fire 状态里的
-//     A_FireBullets 伤害，动画节奏与原版一致。
+// 四件第一人称道具已有原创反诈造型（证据链终端/反诈喇叭/连环举报阵列/
+// 净网脉冲净化器）。槽位、弹药和开火节奏沿用原武器，只重调精灵状态：
+//   * 每个 Fire 周期仍是原来的总 tic 数；多出的 D/E/F 帧只把后坐、
+//     回摆、蓄能释放画出来，不改每次开火的伤害/次数。
 //   * 开火音效走 sndinfo/SNDINFO 里登记的 fz/pistol、fz/shotgun。
 //   * 弹药拾取物直接改 Inventory.Amount，地图里的 Clip / Shell 都是同一批
 //     类名，replaces 之后生成时自动换成新数值。
@@ -13,21 +14,28 @@ class FZPistol : Pistol replaces Pistol
 {
 	Default
 	{
-		Inventory.PickupMessage "拾取了【证据链】手枪！";
+		Inventory.PickupMessage "拾取了【证据链】取证终端！";
 	}
 
 	States
 	{
 	Fire:
 		PISG A 4;
-		PISG B 6
+		PISG B 3
 			{
 				A_PlaySound("fz/pistol", CHAN_WEAPON);
 				A_FireBullets(5.6, 0, 1, 18, "BulletPuff");
 			}
+		PISG D 3;
 		PISG C 4;
-		PISG B 5 A_ReFire;
+		PISG E 2;
+		PISG C 3 A_ReFire;
 		Goto Ready;
+	Flash:
+		// 父类 Pistol 的 PISF 是旧手枪枪口火焰，位置对不上新取证终端。
+		// 枪口的扫描星已经画在 PISGB/C 帧上；这里只保留一帧亮度反馈。
+		TNT1 A 0 A_Light1;
+		Goto LightDone;
 	}
 }
 
@@ -55,6 +63,11 @@ class FZShotgun : Shotgun replaces Shotgun
 		SHTG A 3;
 		SHTG A 7 A_Refire;
 		Goto Ready;
+	Flash:
+		// 父类 Shotgun 的 SHTF 是旧霰弹枪烟火，会飘在喇叭外面。
+		// 声波弧已画在 B/C/D 帧上，这里只用 TNT1 不叠旧图。
+		TNT1 A 0 A_Light1;
+		Goto LightDone;
 	}
 }
 
@@ -73,8 +86,8 @@ class FZChaingun : Chaingun replaces Chaingun
 	States
 	{
 	Fire:
-		CHGG A 2;
-		CHGG B 2
+		CHGG A 1;
+		CHGG B 1
 			{
 				// A_FireCGun hard-codes weapons/chngun, so use the generic
 				// bullet action and play our own sound instead.
@@ -82,8 +95,14 @@ class FZChaingun : Chaingun replaces Chaingun
 				A_FireBullets(5.6, 0, 1, 12, "BulletPuff");
 				A_Light2();
 			}
-		CHGG A 2 A_Light0;
-		CHGG B 0 A_ReFire;
+		CHGG C 1;
+		CHGG D 1;
+		CHGG E 2;
+		CHGG F 0
+			{
+				A_Light0();
+				A_ReFire();
+			}
 		Goto Ready;
 	Flash:
 		TNT1 A 0 A_Light1;
@@ -112,14 +131,15 @@ class FZPlasma : PlasmaRifle replaces PlasmaRifle
 	States
 	{
 	Fire:
-		PLSG A 3
+		PLSG A 1
 			{
 				A_PlaySound("fz/plasma", CHAN_WEAPON);
 				A_FirePlasma();
 			}
-		PLSG B 3 A_Light2;
-		PLSG A 2 A_Light0;
-		PLSG B 0 A_ReFire;
+		PLSG B 2 A_Light2;
+		PLSG C 2;
+		PLSG D 2 A_Light0;
+		PLSG E 1 A_ReFire;
 		Goto Ready;
 	Flash:
 		TNT1 A 0 A_Light1;

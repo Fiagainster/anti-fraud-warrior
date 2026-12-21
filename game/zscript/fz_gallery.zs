@@ -67,7 +67,7 @@ class FZGalleryData
 		{
 			switch (idx)
 			{
-				case 0: return "证据链手枪";
+				case 0: return "证据链取证终端";
 				case 1: return "反诈喇叭";
 				case 2: return "连环举报";
 				case 3: return "净网脉冲";
@@ -129,12 +129,12 @@ class FZGalleryData
 			switch (idx)
 			{
 				case 0: return "用线索弹点射，弹药多、适合中距离。";
-				case 1: return "话术弹，近距离一枪能放倒一片。";
-				case 2: return "连发线索弹，槽位 2；第一章蓝门后的工位拾取。";
+				case 1: return "反诈喇叭：话术弹近距离一次广播能放倒一片。";
+				case 2: return "连环举报：四路喇叭轮流广播，连发线索弹，槽位 2；第一章蓝门后的工位拾取。";
 				case 3: return "发射净网能量弹，槽位 4；第二章黄门后的摊位拾取。";
 				case 4: return "没有子弹时的「事实核查」，近身才有效。";
-				case 5: return "手枪弹药，拾取 +20。";
-				case 6: return "霰弹弹药，拾取 +8。";
+				case 5: return "线索弹药，拾取 +20。";
+				case 6: return "话术弹，拾取 +8。";
 				case 7: return "恢复警惕值的小罐能量。";
 				case 8: return "防骗急救包，警惕值回满。";
 				case 9: return "吸收话术伤害的护甲。";

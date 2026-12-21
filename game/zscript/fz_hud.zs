@@ -105,9 +105,12 @@ class FZStatusBar : BaseStatusBar
 			if (c == 2) return "识破视频办案";
 			if (!closed)
 			{
-				// 三座塔只在本阶段通电；HUD 只给目标，具体哪座靠塔的
-				// 亮度/无线电判断。
-				return "破解护盾，击败织网人";
+				let g = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
+				if (g != null && g.BossSealed()) return "织网人停火了：去亮塔";
+				if (g != null && g.BossStunTics() > 0)
+					return String.Format("破绽 %.1f 秒：输出", g.BossStunTics() / 35.0);
+				if (g != null && g.BossLive()) return "趁破盾攻击织网人";
+				return "破盾，击败织网人";
 			}
 		}
 		return "前往出口结案";
@@ -305,12 +308,49 @@ class FZStatusBar : BaseStatusBar
 		if (g == null || !g.BossLive()) return;
 		int mx = g.BossMax();
 		int hp = g.BossHP();
-		int pct = mx > 0 ? int(100 * hp / mx) : 0;
+		if (hp <= 0) return;
+		// 向上取整：活着的 Boss 最低显示 1%，不能把 1 HP 截成“0% 还没死”。
+		// 真死时 StBossLive 会变 false，整条隐藏，不靠 0% 暗示死亡。
+		int pct = mx > 0 && hp > 0 ? (100 * hp + mx - 1) / mx : 0;
 		if (pct < 0) pct = 0;
 		if (pct > 100) pct = 100;
+		bool isSealed = g.BossSealed();
+		int stun = g.BossStunTics();
+		// 答对时玩家通常站在塔边，Boss 盾可能根本不在视野里。除了世界内
+		// 的盾壳碎裂，再在准星周围叠半秒同一套碎片，保证低头拆塔的人也
+		// 能看到“刚才那一下真的破了”。stun 从 105 开始倒计时，每 5 tic
+		// 换一帧，使用与 FZSH 破盾帧相同的 H–M 图。
+		if (!isSealed && stun > 0)
+		{
+			int burstAge = 105 - stun;
+			if (burstAge >= 0 && burstAge < 30)
+			{
+				int burstFrame = burstAge / 5;
+				double burstAlpha = 0.96 - burstFrame * 0.09;
+				OverlayTexture(String.Format("FZBRK%d", burstFrame),
+					100, 34, 120, 120, burstAlpha);
+			}
+		}
+		if (!isSealed && stun >= 100)
+			screen.Dim(0xff9cecf2, 0.10, 0, 0, screen.GetWidth(), screen.GetHeight());
 		OverlayRect(88, 2, 144, 18, 0xff080b10, 0.86);
-		OverlayRect(90, 13, 140, 5, 0xff381014, 1.0);
-		OverlayRect(90, 13, 140 * pct / 100.0, 5, 0xffe23a3a, 1.0);
+		if (isSealed)
+		{
+			// 护盾阶段不把“血条不动”当反馈：整条变冷青的网护层。
+			OverlayRect(90, 13, 140, 5, 0xff0b252c, 1.0);
+			OverlayRect(90, 13, 140, 5, 0xff2c9eac, 1.0);
+			// 细密的刻度，和普通红血条明显不同。
+			for (int d = 0; d < 14; d++)
+				OverlayRect(92 + d * 10, 14, 4, 3, 0xff8be9ed, 0.9);
+		}
+		else
+		{
+			OverlayRect(90, 13, 140, 5, 0xff381014, 1.0);
+			// 破盾后的 3 秒硬直：血条在红/暖白之间慢闪，HUD 也在喊“现在能打”。
+			int fillCol = 0xffe23a3a;
+			if (stun > 0 && ((stun / 5) % 2 == 0)) fillCol = 0xffffb86a;
+			OverlayRect(90, 13, 140 * pct / 100.0, 5, fillCol, 1.0);
+		}
 		// 三阶段刻度：70% / 35%，亮起的格子 = 当前阶段。
 		OverlayRect(90 + 140 * 70 / 100, 12, 1, 7, 0xfff0c050, 0.9);
 		OverlayRect(90 + 140 * 35 / 100, 12, 1, 7, 0xfff0c050, 0.9);
@@ -319,12 +359,31 @@ class FZStatusBar : BaseStatusBar
 		{
 			for (int i = 0; i < 3; i++)
 				OverlayRect(92 + i * 7, 19, 5, 2,
-					i < phase ? 0xffe23a3a : 0xff4a2020, 1.0);
+					i < phase
+						? (isSealed ? 0xff54cbd4 : 0xffe23a3a)
+						: (isSealed ? 0xff1a3c42 : 0xff4a2020), 1.0);
 		}
 		Font f = "fzfont";
 		Font fr = "fzfont_red";
 		OverlayText(f, 94, 4, g.BossName());
 		OverlayText(fr, 202, 4, String.Format("%d%%", pct));
+		if (isSealed)
+		{
+			Font fc = "fzfont_cyan";
+			OverlayText(fc, 148, 4, "护盾");
+		}
+		else if (stun > 0)
+		{
+			Font fy = "fzfont_yellow";
+			OverlayText(fy, 148, 4, "破绽");
+		}
+		if (!isSealed && stun >= 30)
+		{
+			// 破盾瞬间的短促大字：HUD 的“破绽”是持续状态，这一下是
+			// 玩家按下正确答案后紧接着看到的结果确认，不代替盾碎特效。
+			Font fb = "fzfont_yellow";
+			OverlayText(fb, 124, 27, "破盾！", 1.5);
+		}
 	}
 
 	private void DrawAchievementPopup()
@@ -436,16 +495,9 @@ class FZStatusBar : BaseStatusBar
 			// 表达，不冒充成第四题。
 			DrawString(mWhite, String.Format("抉择 %d/3", ChoiceCount()), (6, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			DrawString(mCyan, ObjectiveText(), (80, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			// key ring: all three cards are granted silently, so show each
-			// one the moment it lands. Missing cards stay blank; the row has
-			// exactly three slots before the 96110 reminder.
-			DrawString(mGray, "钥匙", (186, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			if (mo.CountInv("BlueCard") > 0)
-				DrawString(mBlue, "蓝", (212, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			if (mo.CountInv("YellowCard") > 0)
-				DrawString(mYellow, "黄", (224, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			if (mo.CountInv("RedCard") > 0)
-				DrawString(mRed, "红", (236, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			// 第二行只留“抉择进度 + 当前目标 + 96110”。旧的钥匙三字
+			// 和“钥匙”标签在长目标时会压在一起；卡只负责开门，拿没拿
+			// 到由门和电梯的实际反馈说明，不再占底栏。
 			DrawString(mYellow, "96110", (282, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 		}
 	}

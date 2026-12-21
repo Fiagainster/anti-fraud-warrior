@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""Re-skin the first-person pistol over the IWAD frame composition.
+"""Build the original anti-fraud first-person tool sprites.
 
-Why over the original frames: the first-person perspective is the one thing
-AI keeps getting wrong (it draws a side view that reads as "gun pointing
-left" at the bottom of the screen). The IWAD PISG frames are the safe
-skeleton; this script keeps their alpha silhouette / canvas / recoil timing
-and replaces the rendered colours with the game's own pixel palette:
+2026-12-21: the old Freedoom-silhouette recolour (kept as
+gen_weapon_frames_recolor.py for history) is replaced by four original
+first-person designs:
 
-    hand  -> dark tactical glove + teal wrist band
-    gun   -> gunmetal + orange hazard stripes + cyan data strip + red muzzle
+  FZPistol   证据链   —— evidence-chain field scanner (chain-link LCD,
+                         evidence label with red seal, optical probe)
+  FZShotgun  反诈喇叭 —— battered cream bullhorn with red rim and
+                         exclamation badge, orange push-to-talk button
+  FZChaingun 连环举报 —— rotary cluster of four small red-orange siren
+                         horns and a curling strip of report receipts
+  FZPlasma   净网脉冲 —— fork-shaped net-purifier emitter, glass tube
+                         with lightning coil, shield/tick dial
 
-It is a re-skin, not a new drawing: shapes stay IWAD-derived (BSD-3-Clause,
-credited in assets_src/CREDITS.md), colours/details are ours.
+The raw images were generated once with Volcengine Ark/Seedream
+(art/weapons/raw/*_af1.jpg; prompts stored next to them). This script only
+does reproducible production: flood-fill the white paper background, crop,
+shrink to the real 320x200 sprite footprint, quantise to 36 colours, add a
+dark 1px rim, then build the recoil/feedback frames from the SAME master.
+No network or API key is needed to regenerate the game sprites.
 
-    python tools/gen_weapon_frames.py            # pistol
-    python tools/gen_weapon_frames.py --preview  # also write _staging/weapon_preview.png
+Frame canvases are intentionally uniform per tool. Recoil is an upward shift
+inside the canvas, so the bottom-anchored sprite rises toward the crosshair.
+The feedback dots / sound-wave arcs / spark marks are drawn here, not by AI.
 """
 from __future__ import annotations
 
@@ -22,213 +31,308 @@ import argparse
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from fix_offsets import desired_offset, rewrite  # noqa: E402
-SRC = ROOT / "source/freedoom/sprites"
-OUT = ROOT / "game/sprites"
-PREVIEW = ROOT / "_staging/weapon_preview.png"
 
-# pistol frames used by FZPistol (A/B/C/B); D/E are extra recoil/return poses
-PISTOL = {
-    "a": ("pisga0", (82, 92)),
-    "b": ("pisgb0", (82, 96)),
-    "c": ("pisgc0", (84, 100)),
-    "d": ("pisgd0", (84, 106)),
-    "e": ("pisge0", (86, 120)),
+RAW = ROOT / "art" / "weapons" / "raw"
+OUT = ROOT / "game" / "sprites"
+PREVIEW = ROOT / "_staging" / "weapon_preview.png"
+
+# base (w,h) is the visible master. Each frame is a pose `(rise, tilt_deg, dx)`:
+#   * the glove/forearm bottom stays pinned to the bottom row — recoil is done
+#     by stretching upward from that anchor and rotating around the wrist;
+#   * no frame is a raw bitmap translation, so the hand can never lift off;
+#   * different tools have different motion: pistol kick+settle, megaphone
+#     kick-swerve-recover, report siren 6-phase rotation, purifier charge pulse.
+# Sizes sit near the Freedoom-era footprint (idle top around y=80–90 on the
+# 200-unit virtual screen) after the first in-game pass covered the crosshair.
+SPEC = {
+    "pistol": {
+        "prefix": "PISG", "base": (64, 68),
+        "frames": {
+            "a": (0, 0, 0),       # ready
+            "b": (8, -3.2, 1),    # scanner fires: sharp kick back/up
+            "c": (3, 2.2, -1),    # falls back through neutral
+            "d": (14, -1.0, 0),   # peak rise (follow-through)
+            "e": (1, 1.4, 0),     # damped return
+        },
+        "labels": "证据链取证终端",
+    },
+    "shotgun": {
+        "prefix": "SHTG", "base": (54, 64),
+        "frames": {
+            "a": (0, 0, 0),       # ready
+            "b": (10, -5.5, 1),   # broadcast kick: up and to the right
+            "c": (5, 4.0, -2),    # swerves back through the grip
+            "d": (2, 1.5, -1),    # short overshoot before settling
+        },
+        "labels": "反诈喇叭",
+    },
+    "chaingun": {
+        "prefix": "CHGG", "base": (82, 56),
+        "frames": {
+            "a": (0, -4.0, 0), "b": (2, -1.0, 1), "c": (4, 3.8, 1),
+            "d": (3, 5.0, 0), "e": (1, 1.0, -1), "f": (0, -2.8, 0),
+        },
+        "labels": "连环举报阵列",
+    },
+    "plasma": {
+        "prefix": "PLSG", "base": (50, 64),
+        "frames": {
+            "a": (0, 0, 0),       # idle / charge
+            "b": (5, -3.5, 1),    # capacitor dumps: upward recoil
+            "c": (8, 1.0, 0),     # rises further while coils glow
+            "d": (2, 2.2, -1),    # releases back down
+            "e": (0, -1.2, 0),    # settling hum
+        },
+        "labels": "净网脉冲净化器",
+    },
 }
-SHOTGUN = {
-    "a": ("shtga0", (67, 62)),
-    "b": ("shtgb0", (88, 128)),
-    "c": ("shtgc0", (93, 143)),
-    "d": ("shtgd0", (108, 129)),
-}
-CHAINGUN = {
-    "a": ("chgga0", (106, 51)),
-    "b": ("chggb0", (106, 47)),
-}
-PLASMA = {
-    "a": ("plsga0", (122, 64)),
-    "b": ("plsgb0", (117, 70)),
-}
-TABLES = {"pistol": PISTOL, "shotgun": SHOTGUN,
-          "chaingun": CHAINGUN, "plasma": PLASMA}
-SEAL = (224, 224, 210)
-STAMP = (190, 42, 38)
 
-GLOVE = [(10, 16, 24), (18, 28, 40), (32, 46, 62), (54, 70, 90)]
-BAND = [(16, 110, 100), (28, 180, 160)]
-GUN = [(52, 62, 76), (82, 96, 114), (120, 138, 158), (176, 196, 214)]
-ORANGE = [(180, 110, 40), (235, 165, 64), (255, 205, 120)]
-CYAN = [(24, 120, 116), (40, 205, 184)]
-RED = [(190, 36, 30), (255, 74, 54), (255, 170, 130)]
-TEAL = [(20, 70, 72), (36, 130, 122), (70, 200, 176), (160, 240, 210)]
-GREEN = [(50, 120, 40), (100, 210, 70), (190, 255, 140)]
+INK = (12, 16, 20)
+WHITE = (250, 249, 235)
+CYAN = (152, 247, 231)
+AMBER = (255, 193, 89)
+GREEN = (189, 244, 123)
+RED = (255, 122, 77)
 
 
-def pick(pal, lum: float) -> tuple[int, int, int]:
-    i = 0 if lum < 55 else 1 if lum < 100 else 2 if lum < 155 else 3
-    i = min(i, len(pal) - 1)
-    return pal[i]
+def load_master(name: str, base: tuple[int, int]) -> tuple[Image.Image, tuple[float, float]]:
+    """Return the RGBA master at final pixels, plus its raw crop origin/scale."""
+    raw = Image.open(RAW / f"{name}_af1.jpg").convert("RGB")
+    w, h = raw.size
+    work = raw.copy()
+    # Flood fill only the background connected to the paper edge, so white
+    # LCD highlights / specular pixels INSIDE the device stay opaque.
+    for xy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 5)):
+        if min(work.getpixel(xy)) > 210:
+            ImageDraw.floodfill(work, xy, (255, 0, 255), thresh=30)
+    a = np.array(work)
+    bg = (a[:, :, 0] > 250) & (a[:, :, 1] < 6) & (a[:, :, 2] > 250)
+    fg = ~bg
+    ys, xs = np.where(fg)
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    crop = raw.crop((x0, y0, x1, y1))
+    mask = Image.fromarray((fg[y0:y1, x0:x1] * 255).astype("uint8"))
+    # Trim the one-pixel pale JPEG halo (the white paper bleeds into edges).
+    mask = mask.filter(ImageFilter.MinFilter(3))
+    rgb = Image.composite(crop, Image.new("RGB", crop.size, (18, 22, 27)), mask)
+    cw, ch = crop.size
+    tw, th = base
+    s = min(tw / cw, th / ch)
+    nw, nh = round(cw * s), round(ch * s)
+    rgb = rgb.resize((nw, nh), Image.Resampling.LANCZOS)
+    mask = mask.resize((nw, nh), Image.Resampling.LANCZOS)
+    # 36-colour adaptive palette keeps orange seals / green tube distinct
+    # while removing most JPEG micro-noise.
+    q = rgb.quantize(colors=36, method=Image.Quantize.MEDIANCUT,
+                     dither=Image.Dither.NONE).convert("RGB")
+    arr = np.array(q)
+    alpha = np.where(np.array(mask) >= 96, 255, 0).astype("uint8")
+    # 1px dark rim outside the silhouette (crisp against bright floors).
+    dil = Image.fromarray(alpha).filter(ImageFilter.MaxFilter(3))
+    rim = (np.array(dil) > 0) & (alpha == 0)
+    arr[rim] = INK
+    alpha[rim] = 255
+    art = Image.fromarray(np.dstack([arr, alpha]), "RGBA")
+    ox, oy = (tw - nw) // 2, 0
+    master = Image.new("RGBA", base, (0, 0, 0, 0))
+    master.alpha_composite(art, (ox, oy))
+    # Map raw-image coordinates into this final master (for effect anchors).
+    return master, (x0, y0, s, ox, oy, cw, ch)
 
 
-def is_hand(r: int, g: int, b: int) -> bool:
-    # IWAD hand is warm brown; gun is neutral grey; muzzle lights are red.
-    return r > g > b and (r - b) > 18 and g > 35 and not (r > 150 and g < 80)
+def star(d: ImageDraw.ImageDraw, x: int, y: int, col, big: bool = False) -> None:
+    """Small hand-placed 1px glint/impact mark (not an antialiased dot)."""
+    d.point((x, y), fill=WHITE)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        d.point((x + dx, y + dy), fill=col)
+    if big:
+        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+            d.point((x + dx, y + dy), fill=col)
 
 
-def recolor(path: Path, frame: str, kind: str = "pistol") -> Image.Image:
-    src = Image.open(path).convert("RGBA")
-    px = src.load()
-    w, h = src.size
-    # Spatial split, not colour matching: the IWAD hand is a large warm mass
-    # at the bottom, the gun a neutral mass above it. Colour-based separation
-    # merged the two in shadows and read as one blob. Cut at 58% of the
-    # opaque bbox; everything below is glove, everything above is gun.
-    bbox = src.getbbox()
-    y0, y1 = (bbox[1], bbox[3]) if bbox else (0, h)
-    cut = y0 + int((y1 - y0) * 0.58)
-    band0 = cut + int((y1 - cut) * 0.25)
-    band1 = cut + int((y1 - cut) * 0.45)
-    gun_pts = [(x, y) for y in range(y0, cut) for x in range(w) if px[x, y][3]]
-    gy0 = y0
-    gy1 = cut
-    gx0 = min((p[0] for p in gun_pts), default=0)
-    gx1 = max((p[0] for p in gun_pts), default=w - 1)
-    gh = max(1, gy1 - gy0)
-
-    gun_pal = TEAL if kind == "plasma" else GUN
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if a == 0:
-                continue
-            lum = (r + g + b) / 3.0
-            if y >= cut:
-                if band0 <= y <= band1:
-                    c = BAND[1] if lum > 110 else BAND[0]
-                else:
-                    c = pick(GLOVE, lum)
-            else:
-                c = pick(gun_pal, lum)
-                ny = (y - gy0) / float(gh)
-                nx = (x - gx0) / float(max(1, gx1 - gx0))
-                # hazard stripes across the barrel
-                if 0.13 <= ny <= 0.18:
-                    c = ORANGE[1] if lum > 80 else ORANGE[0]
-                # data strip / small screen on the right side of the gun
-                if 0.58 <= nx <= 0.68 and 0.28 <= ny <= 0.62:
-                    c = CYAN[1] if (y + x) % 7 else CYAN[0]
-                # shotgun: white tamper seal with red stamps
-                if kind == "shotgun" and 0.30 <= ny <= 0.38 and 0.18 <= nx <= 0.82:
-                    c = STAMP if (x // 4) % 5 == 0 else SEAL
-                # plasma: three glowing induction coils along the housing
-                if kind == "plasma" and 0.20 <= ny <= 0.28:
-                    c = GREEN[1] if (x // 3) % 2 else GREEN[0]
-                if kind == "plasma" and 0.42 <= ny <= 0.50:
-                    c = GREEN[2] if lum > 100 else GREEN[0]
-                # chaingun: extra orange band around the rotating cluster
-                if kind == "chaingun" and 0.30 <= ny <= 0.34:
-                    c = ORANGE[0]
-                # red muzzle / sight at the top centre
-                if ny <= 0.07 and 0.38 <= nx <= 0.62:
-                    c = RED[1] if lum > 70 else RED[0]
-            px[x, y] = (c[0], c[1], c[2], a)
-
-    # Crisp light rim on the gun/hand silhouette; the game world is dark and
-    # a flat dark recolor reads as an unreadable blob at 320x200.
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            if a == 0:
-                continue
-            edge = False
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                xx, yy = x + dx, y + dy
-                if xx < 0 or yy < 0 or xx >= w or yy >= h or px[xx, yy][3] == 0:
-                    edge = True
-                    break
-            if not edge:
-                continue
-            if y >= cut:
-                px[x, y] = (64, 54, 48, a)  # warm glove rim
-            else:
-                px[x, y] = (190, 210, 228, a)  # cool gun rim
-
-    # A small bright muzzle flash on the firing frame (B), does not alter the
-    # silhouette: a few pixels just above the muzzle.
-    if frame == "b" or (kind == "shotgun" and frame in ("b", "c")):
-        flash = ((0, 0, GREEN[2]), (1, 0, GREEN[1]), (-1, 0, GREEN[1]),
-                 (0, -1, GREEN[1]), (0, 1, GREEN[1])) if kind == "plasma" else \
-                ((0, 0, RED[2]), (1, 0, RED[1]), (-1, 0, RED[1]),
-                 (0, -1, RED[1]), (0, 1, ORANGE[2]))
-        mx = gx0 + int((gx1 - gx0) * 0.50)
-        my = max(0, gy0)
-        for dx, dy, c in flash:
-            xx, yy = mx + dx, my + dy
-            if 0 <= xx < w and 0 <= yy < h:
-                px[xx, yy] = (*c, 255)
-    return src
+def boost_hues(im: Image.Image, kind: str, amount: float) -> Image.Image:
+    """Brighten already-present warm/green pixels; no global coloured rim."""
+    arr = np.array(im).astype(np.float32)
+    rgb = arr[:, :, :3]
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    if kind == "orange":
+        m = (r > g * 1.25) & (g > b * 1.35) & (r > 85) & (arr[:, :, 3] > 0)
+    elif kind == "green":
+        m = (g > r * 1.05) & (g > b * 1.06) & (g > 75) & (arr[:, :, 3] > 0)
+    else:
+        m = (g > r * 1.10) & (b > r * 1.10) & (g > 70) & (arr[:, :, 3] > 0)
+    rgb[m] = np.clip(rgb[m] * (1.0 + amount), 0, 255)
+    arr[:, :, :3] = rgb
+    return Image.fromarray(arr.astype("uint8"), "RGBA")
 
 
-def place(im: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """Put the cropped IWAD frame back on its original canvas, bottom-centred,
-    so the gun keeps the original on-screen size instead of shrinking."""
-    cw, ch = size
-    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-    canvas.alpha_composite(im, ((cw - im.width) // 2, ch - im.height))
-    return canvas
+def decorate(master: Image.Image, name: str, frame: str, meta: tuple) -> Image.Image:
+    """Per-frame feedback drawn from the master. Returns a base-sized RGBA."""
+    im = master.copy()
+    d = ImageDraw.Draw(im)
+    x0, y0, s, ox, oy, cw, ch = meta
+
+    def mp(rx: float, ry: float) -> tuple[int, int]:
+        # raw coordinate -> shrunk art -> base canvas. (rx,ry relative to crop)
+        return (ox + round(rx * s), oy + round(ry * s))
+
+    firing = frame == "b"
+    if name == "pistol":
+        if firing:
+            im = boost_hues(im, "cyan", 0.40)
+            # optical scanner probe glint: centred on the round lens
+            cx, cy = mp(440, 250)
+            star(ImageDraw.Draw(im), cx, cy, CYAN, big=True)
+            dd = ImageDraw.Draw(im)
+            dd.arc((cx - 9, cy - 7, cx + 9, cy + 7), 205, 335, fill=CYAN, width=1)
+            dd.arc((cx - 9, cy - 7, cx + 9, cy + 7), 25, 155, fill=(67, 156, 155), width=1)
+        elif frame == "c":
+            im = boost_hues(im, "cyan", 0.16)
+            cx, cy = mp(440, 250)
+            star(ImageDraw.Draw(im), cx, cy, (90, 200, 190))
+    elif name == "shotgun":
+        # The horn mouth is at the upper right of the raw crop. Broadcast
+        # rings are drawn toward upper-right; more rings right after the fire
+        # state (B), fewer on the settle frames (C/D).
+        cx, cy = mp(510, 150)
+        rings = {"b": 3, "c": 2, "d": 1}.get(frame, 0)
+        if rings:
+            dd = ImageDraw.Draw(im)
+            for j in range(rings):
+                r = 7 + j * 5
+                col = (AMBER if j == 0 else (244, 226, 177) if j == 1 else (176, 117, 70))
+                if frame in ("c", "d") and j > rings - 1:
+                    continue
+                # four arc pieces, reading as ")))" sound waves, no font
+                dd.arc((cx - r, cy - r, cx + r, cy + r), -58, 30, fill=col, width=1)
+                if j == 0:
+                    dd.arc((cx - r, cy - r, cx + r, cy + r), 32, 58, fill=col, width=1)
+            star(dd, *mp(490, 170), AMBER, big=firing)
+    elif name == "chaingun":
+        # One shot now shows five distinct rotary poses (A–E; F is the zero-
+        # tick refire marker). On each pose a different horn speaks first, so
+        # the cluster reads as circulating reports, not a single up/down bob.
+        glow = {"b": 0.46, "c": 0.30, "d": 0.18, "e": 0.08}.get(frame, 0.025)
+        im = boost_hues(im, "orange", glow)
+        horn = {"b": 0, "c": 1, "d": 2, "e": 3}.get(frame, -1)
+        if horn >= 0:
+            dd = ImageDraw.Draw(im)
+            centres = ((88, 96), (253, 119), (253, 276), (88, 247))
+            rx, ry = centres[horn]
+            x, y = mp(rx, ry)
+            star(dd, x, y, AMBER, big=frame == "b")
+            if frame == "b":
+                for rxx, ryy in centres:
+                    star(dd, *mp(rxx, ryy), AMBER)
+                x, y = mp(500, 260)
+                star(dd, x, y, CYAN)
+    elif name == "plasma":
+        # A→E charge/release: B is the white-green discharge, C holds the
+        # overtravel glow, D fades, E is the suffused steady hum.
+        glow = {"b": 0.48, "c": 0.30, "d": 0.14, "e": 0.05}.get(frame, 0.025)
+        im = boost_hues(im, "green", glow)
+        if frame in ("b", "c", "d"):
+            dd = ImageDraw.Draw(im)
+            # little electric motes around the glass gap, kept inside the fork
+            motes = ((290, 230), (330, 170), (300, 360), (360, 310),
+                     (280, 410), (350, 420))
+            if frame == "c":
+                motes = motes[::2]
+            elif frame == "d":
+                motes = motes[1::3]
+            for rx, ry in motes:
+                x, y = mp(rx, ry)
+                star(dd, x, y, GREEN if (rx + ry) % 3 else CYAN)
+            if frame != "d":
+                x, y = mp(325, 285)
+                dd.ellipse((x - 3, y - 7, x + 3, y + 7), outline=GREEN, width=1)
+    return im
 
 
-def preview(images: list[tuple[str, Image.Image]]) -> None:
-    W, H = 320 * len(images), 200
-    canvas = Image.new("RGB", (W, H), (18, 20, 24))
-    d = ImageDraw.Draw(canvas)
-    for i, (name, im) in enumerate(images):
-        ox = i * 320
-        d.line([(ox, 148), (ox + 319, 148)], fill=(220, 160, 80), width=1)
-        # bottom of the weapon sits on row 148
-        x = ox + (320 - im.width) // 2
-        y = 148 - im.height
-        canvas.paste(im, (x, y), im)
-        d.text((ox + 4, 4), name, fill=(220, 220, 220))
-    PREVIEW.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(PREVIEW)
-    print("preview ->", PREVIEW)
+def pose_frame(base: Image.Image, rise: int, tilt: float, dx: int,
+               canvas_w: int, canvas_h: int) -> Image.Image:
+    """Make a recoil pose while pinning the glove to the bottom row.
+
+    The first in-game build translated the whole bitmap upward; the bottom
+    of the forearm then lifted off the HUD edge ("手都掉出去了"). Here the
+    master is stretched upward from the wrist anchor, optionally tilted a
+    few degrees around that same wrist pivot, and only shifted sideways by
+    dx. The bottom centre stays at the canvas bottom for every frame.
+    """
+    w, h = base.size
+    posed = base
+    if rise:
+        # Stretch vertically but keep the glove's bottom edge and the hand
+        # contact fixed. NEAREST keeps exactly the quantised palette.
+        posed = posed.resize((w, h + rise), Image.Resampling.NEAREST)
+    layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    x = (canvas_w - w) // 2 + dx
+    y = canvas_h - posed.height
+    layer.alpha_composite(posed, (x, y))
+    if abs(tilt) > 0.01:
+        pivot = (canvas_w / 2.0, canvas_h - 1.0)
+        layer = layer.rotate(tilt, resample=Image.Resampling.NEAREST,
+                             center=pivot)
+    # Hard invariant: every pose must still touch the wrist anchor row.
+    bbox = layer.getbbox()
+    if bbox is None or bbox[3] != canvas_h:
+        raise AssertionError("pose detached from bottom anchor")
+    return layer
+
+
+def preview(all_frames: list[tuple[str, Image.Image]]) -> None:
+    cell_w, cell_h = 160, 120
+    cols = 7
+    rows = (len(all_frames) + cols - 1) // cols
+    out = Image.new("RGB", (cols * cell_w, rows * cell_h), (18, 21, 26))
+    d = ImageDraw.Draw(out)
+    for i, (name, im) in enumerate(all_frames):
+        ox, oy = (i % cols) * cell_w, (i // cols) * cell_h
+        # virtual 320x200 crop around the bottom centre; camera background
+        # matches the game's dark interior so the silhouette can be judged.
+        d.rectangle((ox, oy + 84, ox + cell_w - 1, oy + cell_h - 1), fill=(25, 29, 35))
+        x = ox + (cell_w - im.width) // 2
+        y = oy + 94 - im.height  # bottom at row 94 within the cell
+        out.paste(im, (x, y), im)
+        d.text((ox + 4, oy + 3), name, fill=(220, 220, 205))
+    out.save(PREVIEW)
+    print("preview ->", PREVIEW, out.size)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--weapon", choices=sorted(SPEC), default=None)
     ap.add_argument("--preview", action="store_true")
-    ap.add_argument("--weapon", choices=sorted(TABLES), default="pistol")
-    ap.add_argument("--shotgun", action="store_true", help="legacy alias")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    imgs = []
-    weapon = "shotgun" if args.shotgun else args.weapon
-    table = TABLES[weapon]
-    kind = weapon
-    for frame, (name, size) in table.items():
-        src = SRC / (name + ".png")
-        if not src.exists():
-            raise SystemExit("missing " + str(src))
-        im = place(recolor(src, frame, kind), size)
-        dst = OUT / (name.upper() + ".png")
-        im.save(dst)
-        # PIL has no idea about Doom's anchor, so saving drops the PNG's grAb
-        # chunk. Without it UZDoom falls back to (0,0) and draws the weapon
-        # flush against the top-left corner instead of in front of the player.
-        # The pistol frames had it (an older fix_offsets pass), the shotgun
-        # frames regenerated by this script did not - that is exactly the
-        # "shotgun floated to the top-left, pistol was fine" bug.
-        hotx, hoty = desired_offset(name[:4].upper(), im.width, im.height)
-        rewrite(dst, hotx, hoty, backup=False)
-        imgs.append((dst.name, im))
-        print(dst.name, im.size, "anchor", hotx, hoty)
+    frames_to_show: list[tuple[str, Image.Image]] = []
+    for name in ([args.weapon] if args.weapon else list(SPEC)):
+        sp = SPEC[name]
+        master, meta = load_master(name, sp["base"])
+        up = max(p[0] for p in sp["frames"].values())
+        # Side margin lets the whole tool tilt around the wrist without
+        # clipping; the top margin gives the raised pose room for its arc.
+        canvas_w = sp["base"][0] + 16
+        canvas_h = sp["base"][1] + up + 7
+        built = {}
+        for frame, (rise, tilt, dx) in sp["frames"].items():
+            art = decorate(master, name, frame, meta)
+            built[frame] = pose_frame(art, rise, tilt, dx, canvas_w, canvas_h)
+        for frame, im in built.items():
+            dst = OUT / f'{sp["prefix"]}{frame.upper()}0.png'
+            im.save(dst)
+            hx, hy = desired_offset(sp["prefix"], im.width, im.height)
+            rewrite(dst, hx, hy, backup=False)
+            frames_to_show.append((f"{sp['prefix']}-{frame.upper()} {sp['labels']}", im))
+            print(dst.name, im.size, "anchor", hx, hy)
     if args.preview:
-        preview(imgs)
+        preview(frames_to_show)
     return 0
 
 

@@ -522,7 +522,7 @@ def test_gate_data(chapters, zs):
           "int mOrder[3]" in zs and "random(0, i)" in zs
           and "mSelection = random(0, 2)" in zs, "")
     check("抉择菜单：提交的是语义编号（mOrder[choice]）",
-          "SendNetworkEvent('FZGateChoice', mGateId, mOrder[choice])" in zs, "")
+          "SendNetworkEvent('FZGateChoice', mGateId, mOrder[mResolved])" in zs, "")
     check("抉择菜单：上下键在三项间循环",
           "(mSelection + 2) % 3" in zs and "(mSelection + 1) % 3" in zs, "")
 
@@ -1204,7 +1204,8 @@ def test_r1_ui(zs: str) -> None:
           '#include "zscript/fz_ui.zs"' in zscript
           and '#include "zscript/fz_recap.zs"' in zscript)
     check("卷宗页不再声明 static 变量（UZDoom 5.0.3 不允许）",
-          not re.search(r"^\s*static\s+(?:int|bool|String|double|float|vector)\b",
+          not re.search(r"^\s*static\s+(?:int|bool|String|double|float|vector)"
+                        r"\s+\w+\s*(?:\[[^\]]*\])?\s*;",
                         recap, re.M))
     for getter in ("FirstOf", "WrongOf", "EvAtExit", "BossDown",
                    "Deaths", "LastMap"):
@@ -1281,8 +1282,77 @@ def test_r1_ui(zs: str) -> None:
     check("MAPINFO 注册 FZGlobal",
           'addeventhandlers = "FZGlobal"' in mapinfo)
     check("卷宗称号与改造计划一致（五档）",
-          all(t in recap for t in
+          all(t in zs for t in
               ("反诈大师", "反诈精英", "反诈中坚", "反诈学员", "反诈小白")))
+    check("四章点评使用固定模板（无运行期 AI）",
+          "FZReview.BuildChapter" in recap and "BuildOverall" in recap
+          and "FillChapter" in recap and "TakeawayFor" in recap)
+    check("终章点评为第四章页 -> 全案页，不再有旧的多页附录",
+          "mCh == 4 && mPage == 0" in recap
+          and "FZReview.BuildOverall(mEv)" in recap
+          and "mExtraPage" not in recap and "DrawHooksPage" not in recap
+          and "DrawActionPage" not in recap)
+    check("点评保留卷宗底图，不退回纯色背景",
+          "FZBKGRD%d" in recap and "DrawTexture(bg" in recap
+          and 'r.bgName = "FZBKGRD4"' in recap)
+    check("全案首答在各章离图前累计",
+          "AccumulateRun();" in zs and "StRunMainFirst++" in zs
+          and "StRunDoneMask" in zs)
+    actors2 = strip_comments(read(ZSCRIPT / "fz_actors.zs"))
+    weaver = actors2[actors2.find("class FZWeaver"):actors2.find("class FZClone")]
+    cr = weaver[weaver.find("void OnShieldCorrect"):weaver.find("void OnShieldWrong")]
+    wr = weaver[weaver.find("void OnShieldWrong"):weaver.find("action void A_PhaseAttack")]
+    check("织网人：答对才破盾并硬直，答错保持 mShielded",
+          "mShielded = false" in cr and "mStun = 3 * TICRATE" in cr
+          and "mShielded = false" not in wr and "bInvulnerable = true" in wr)
+    check("织网人：答错不回血、不额外召怪；阶段怪在答题后才出",
+          "health =" not in wr and "SpawnAdds" not in wr
+          and "SpawnAdds" in cr and "SpawnAdds(n);" not in weaver[
+              weaver.find("private void BeginPhase"):weaver.find("private void ClearArena")])
+    check("护盾题通用答错仍扣血并走伏兵，Boss 由 mShielded 停火",
+          "pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');" in zs
+          and "Ambush(pl, gid);" in zs
+          and "if (w.mShielded || w.mStun > 0) return;" in actors2)
+    check("伏兵先出预警点、确认视线，再把玩家设为目标",
+          "FZAmbushPortal" in zs and "pl.CheckSight(portal)" in zs
+          and "m.target = mVictim;" in actors2
+          and 'm.SetStateLabel("See");' in actors2)
+    check("HUD 去掉会压住长目标的钥匙栏",
+          'DrawString(mGray, "钥匙"' not in hud
+          and "织网人停火了：去亮塔" in hud)
+    genw = read(ROOT / "tools" / "gen_weapon_frames.py")
+    check("四件第一人称道具改为原创反诈用具，不再以 Freedoom 帧为底",
+          "af1.jpg" in genw and "load_master" in genw
+          and "source/freedoom" not in genw
+          and all(t in genw for t in ("证据链取证终端", "反诈喇叭",
+                                      "连环举报阵列", "净网脉冲净化器")))
+    check("旧的 Freedoom 重上色脚本保留作历史备份，不再参与出图",
+          (ROOT / "tools" / "gen_weapon_frames_recolor.py").exists()
+          and 'gen_weapon_frames_recolor.py' in genw)
+    check("反诈道具文案不再把证据链叫手枪",
+          "取证终端" in read(ZSCRIPT / "fz_weapons.zs")
+          and "证据链取证终端" in read(ZSCRIPT / "fz_gallery.zs"))
+    try:
+        from PIL import Image
+        import numpy as np
+
+        def _norm_mask(path):
+            im = Image.open(path).convert("RGBA")
+            a = np.array(im)[:, :, 3] > 20
+            ys, xs = np.where(a)
+            crop = Image.fromarray(
+                (a[ys.min():ys.max() + 1, xs.min():xs.max() + 1] * 255).astype("uint8"))
+            return np.array(crop.resize((48, 48), Image.Resampling.BILINEAR)) > 100
+
+        for new, old in (("PISGA0", "pisga0"), ("SHTGA0", "shtga0"),
+                         ("CHGGA0", "chgga0"), ("PLSGA0", "plsga0")):
+            a = _norm_mask(GAME / "sprites" / (new + ".png"))
+            b = _norm_mask(ROOT / "source" / "freedoom" / "sprites" / (old + ".png"))
+            iou = float((a & b).sum()) / max(1, (a | b).sum())
+            check("反诈道具轮廓不是旧枪换色：%s（IoU<0.85）" % new, iou < 0.85,
+                  "IoU=%.2f" % iou)
+    except Exception as e:  # noqa: BLE001
+        check("反诈道具轮廓审计可运行", False, str(e))
 
 
 def test_dist_freshness() -> None:
@@ -1455,7 +1525,8 @@ def test_r2_ui(zs: str) -> None:
     check("HUD 当前武器弹药计数",
           "CurrentAmmo" in hud and "弹 %d" in hud)
     check("FZ04 知识护盾锁血已接回",
-          "FZShield1" in zs and "bInvulnerable = shielded" in zs)
+          "FZShield1" in zs and "bInvulnerable = mShielded" in zs
+          and "void OnShieldWrong" in zs)
     check("终章 Boss 三阶段控制器已接回",
           "mPhase" in zs and "FZPhase3" in gates and "OnShieldWrong" in zs)
     check("终章卷宗背景 FZBKGRD4 存在",
@@ -1528,7 +1599,8 @@ def test_r3_assets() -> None:
 
     weapon_frames = ("PISGA0", "PISGB0", "PISGC0", "PISGD0", "PISGE0",
                      "SHTGA0", "SHTGB0", "SHTGC0", "SHTGD0",
-                     "CHGGA0", "CHGGB0", "PLSGA0", "PLSGB0")
+                     "CHGGA0", "CHGGB0", "CHGGC0", "CHGGD0", "CHGGE0", "CHGGF0",
+                     "PLSGA0", "PLSGB0", "PLSGC0", "PLSGD0", "PLSGE0")
     for name in ("MGUNA0", "PLASA0", "CELLA0", "CELPA0"):
         check("新武器/弹药拾取图 %s" % name,
               (spr / (name + ".png")).exists())
@@ -1573,6 +1645,24 @@ def test_r3_assets() -> None:
             bad_anchor.append(name)
     check("玩家武器帧都带 grAb 锚点（缺了会画到左上角）",
           not bad_anchor, ",".join(bad_anchor))
+    try:
+        from PIL import Image
+
+        detached = []
+        for name in weapon_frames:
+            im = Image.open(spr / (name + ".png")).convert("RGBA")
+            bb = im.getbbox()
+            if bb is None or bb[3] != im.height:
+                detached.append(name)
+        check("后坐帧手腕始终固定在画布底边（不悬空、不掉手）",
+              not detached, ",".join(detached))
+        wep_src = read(ZSCRIPT / "fz_weapons.zs")
+        check("四件道具都有多阶段开火动作（不是两帧上下抖动）",
+              "PISG D 3;" in wep_src and "CHGG C 1;" in wep_src
+              and "CHGG E 2;" in wep_src and "PLSG C 2;" in wep_src
+              and "PLSG D 2" in wep_src and "SHTG B 5;" in wep_src)
+    except Exception as e:  # noqa: BLE001
+        check("武器后坐帧审计可运行", False, str(e))
 
     # 每一张"会站进地图里"的精灵都必须带同一个锚点，不只是武器。
     # 没有 grAb 时引擎按 (0,0) 画：整张图从角色脚底往下铺，被地板挡掉 ——

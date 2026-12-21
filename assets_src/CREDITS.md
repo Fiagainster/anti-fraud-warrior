@@ -11,8 +11,7 @@
 | `tools/blender/emblem_render.py` | 脚本 | 自制 | 本项目 | GPL-3.0 | 无 | Blender 无头渲染示例 |
 | `game/graphics/*.png` | UI 图 | 自制（脚本生成） | 本项目 | CC BY-NC-SA 4.0* | 无 | gen_title/gen_panel 等生成 |
 | `game/zscript/*`, `tools/*` | 代码 | 自制 | 本项目 | GPL-3.0 | 无 | |
-| `game/sprites/PISGA0..E0.png` | 第一人称手枪帧 | Freedoom 原帧构图 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色与细节） | 无 | `tools/gen_weapon_frames.py`；保留原帧 alpha/画布/后坐时序，替换枪身/手套配色与警示条 |
-| `game/sprites/CHGGA0/B0.png`、`PLSGA0/B0.png` | 第一人称新武器帧 | Freedoom 原帧构图 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色与细节） | 无（AI 手持图试过未采用） | `tools/gen_weapon_frames.py --weapon chaingun/plasma`；连环举报橙条/三管，净网脉冲青芯/绿线圈 |
+| `game/sprites/PISGA0..E0.png`、`SHTGA0..D0.png`、`CHGGA0..F0.png`、`PLSGA0..E0.png` | 四件第一人称反诈道具共 20 帧（证据链取证终端 / 反诈喇叭 / 连环举报阵列 / 净网脉冲净化器） | 自制（AI 生成成品概念后抠图/量化/重排帧） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628`（pixelpipe 调用，2026-12-21）/ 本项目后处理 | CC BY-NC-SA 4.0* | 是 | 每组先试 1–2 轮第一人称白底图，挑出符合名称且不指向镜头的版本；最终采用 `art/weapons/raw/{pistol,shotgun,chaingun,plasma}_af1.jpg`，提示词在同目录 `*_af1.prompt.txt`。`tools/gen_weapon_frames.py` 去白底→缩到 320×200 像素→36色量化→1px暗描边→手腕锚定的拉伸/旋转/回位帧→自绘声波/火花/扫描焦点。**已不再以 Freedoom 帧为底**；旧枪口 `PISF/SHTF` 由武器 Flash 状态屏蔽。早期枪形概念留在 `art/weapons/exploration/` 不入构建。 |
 | `game/sprites/MGUNA0/PLASA0/CELLA0/CELPA0.png` | 新武器/弹药拾取图 | 自制（AI 生成后量化） | DashScope `wanx2.1-t2i-turbo` / 本项目 pixelpipe / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2K 草稿 → 白底抠图 → 缩到原版画布 → 8 色量化 → 重画 1px 描边；提示词摘要见下文 AI 登记 |
 | `game/sounds/fz_chaingun.wav`、`fz_plasma.wav` | 新武器开火音 | 自制（程序化合成） | 本项目 | CC BY-NC-SA 4.0* | 无 | 44.1k 单声道；短机械爆发 / 能量放电 |
 | `game/sprites/FZAPA0.png` | 国家反诈中心 APP | 自制（脚本绘制） | 本项目 `tools/gen_props.py` | CC BY-NC-SA 4.0* | 无 | 16×22 手机图标，隐藏区拾取 |
@@ -37,7 +36,9 @@
 | `game/textures/FZ2NEON/FZ2TARP/FZ2BRCK.png`（调色版） | 第二章霓虹墙/橙青棚布/红砖的降饱和降亮版本 | 自制（AI 生成 + 调色后处理） | 原版见 `art/textures/fz02/base`；`gen_comfort_flats.py` 从 base 非累积调色 / 2026-12-19 | CC BY-NC-SA 4.0* | 是（原版 AI） | 每次从 base 读再调色，幂等；不改构图，仅降饱和/亮度/对比 |
 | `game/textures/FZ2*.png`、`game/flats/FZ2*.png` | FZ02 夜市材质 | 自制（AI 生成后无缝化/量化） | DashScope `wanx2.1-t2i-turbo` / `tools/gen_fz02_textures.py` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 8 张 1024 底稿 → wrap 边带混合 → 128×128、48 色；成品为砖/霓虹/防水布/瓦楞钢/沥青/格栅/天花板 |
 | `game/sprites/BAL1*/BAL2*/BAL7*/PUFF*/BLUD*.png` | 弹道与命中特效 | Freedoom 原帧 + 自研重上色 | Freedoom Team / 本项目 | BSD-3-Clause（底稿）+ CC BY-NC-SA 4.0*（改色） | 无 | `tools/gen_projectiles.py`；红包弹/验证码弹/话术冲击/数据碎屑/数据残渣 |
-| `tools/gen_weapon_frames.py`、`tools/gen_projectiles.py` | 生成脚本 | 自制 | 本项目 | GPL-3.0 | 无 | 重皮不重画，保留原版动画时序 |
+| `tools/gen_weapon_frames.py`、`tools/gen_weapon_frames_recolor.py`、`tools/gen_projectiles.py` | 生成脚本 | 自制 | 本项目 | GPL-3.0 | 无 | `gen_weapon_frames.py` 为当前原创反诈道具帧；`*_recolor.py` 仅保留为 v1.7 历史备份（不再运行）。弹道仍沿用原版时序 |
+| `game/sprites/FZSHA0..M0.png`、`game/graphics/FZBRK0..5.png` | 织网人蛛网护盾/破盾碎片与屏幕叠加层 | 自制（脚本像素绘制） | 本项目 `tools/gen_weaver_shield_fx.py` | CC BY-NC-SA 4.0* | 无 | 13 帧世界内蛛网+碎片；同一 H–M 画面用于准星周围的 0.86 秒叠层；无外部图源 |
+| `game/sounds/fz_shield_seal/break/resist/recover.wav` | 织网人护盾四拍短音效 | 自制（程序化合成） | 本项目 `tools/gen_weaver_shield_sfx.py` | CC BY-NC-SA 4.0* | 无 | 44.1k 单声道 0.27–0.82s；锁网/碎盾/吸收/硬直恢复四种听感可区分 |
 | `art/sky/raw/SKY1..4.png`、`game/textures/SKY1..4.png` | 章节天空 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2:1 全景出图，缩到 256×128、64 色，左右 24px 交叉淡化做水平循环；提示词见 `tools/gen_sky.py` |
 | `game/sounds/fz_*.wav`（门/开关/升降/传送/爆炸/受伤/成就/无线电杂音） | 通用音效 | 自制（程序化合成） | 本项目 / `tools/gen_misc_sfx.py` | CC BY-NC-SA 4.0* | 无 | numpy 合成，44.1k 单声道；覆盖引擎 `doors/*` `switches/*` 等逻辑名 |
 | `game/music/title.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 70 BPM D 小调，27.4s 整曲循环 |

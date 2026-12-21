@@ -423,7 +423,8 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
            after_route: float = 0.0,
            want_chapters: int = 1, grace: float = 7.0,
            stop_on: str | tuple[str, ...] = "",
-           recap: bool = False) -> bool:
+           recap: bool = False, finale: bool = False,
+           fxshots: bool = False) -> bool:
     """Drive the game with REAL keys until the route signals completion.
 
     Menus are answered in-engine (fz_autoanswer), so blind Enter can never
@@ -465,6 +466,11 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
     recap_active = False
     recap_idx = 0
     recap_next = 0.0
+    finale_active = False
+    finale_idx = 0
+    finale_next = 0.0
+    fx_scheduled: set[str] = set()
+    fx_jobs: list[tuple[float, str]] = []
     firing = False
     if fire and wb.focus(hwnd):
         wb._send_key(wb.VK["ctrl"])
@@ -476,22 +482,86 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                 proc.kill()
                 raise RuntimeError("engine reported a fatal error:\n" + err)
             txt = read_log_tail()
+            if fxshots:
+                # 定点取证织网人护盾演出。日志在状态切换后立刻打印，驱动
+                # 轮询可能已过 0.1–0.4s，所以前两张赶在碎盾帧内抓，后面
+                # 再抓硬直中盘与回正，不用盲猜截图时间。
+                for tag, needle, delay in (
+                    ("fx_hold", "FZBOT: reached wp 24", 0.35),
+                    ("fx_break_flash", "FZDBG: weaver shield broken gid=45", 0.0),
+                    ("fx_break_shards", "FZDBG: weaver shield broken gid=45", 0.17),
+                    ("fx_stun_mid", "FZDBG: weaver shield broken gid=45", 0.72),
+                    ("fx_recover", "FZDBG: weaver stun recovered phase=1", 0.04),
+                    ("fx_resist", "FZDBG: weaver shield held gid=45", 0.0),
+                    ("fx_resist_hold", "FZDBG: weaver shield held gid=45", 0.24),
+                ):
+                    if needle in txt and tag not in fx_scheduled:
+                        fx_scheduled.add(tag)
+                        fx_jobs.append((time.time() + delay, tag))
+                now_fx = time.time()
+                pending = []
+                for due, tag in fx_jobs:
+                    if now_fx >= due:
+                        try:
+                            wb.capture(hwnd, SHOTS / (tag + ".png"))
+                            dbg("boss fx frame captured: " + tag)
+                        except Exception as e:  # noqa: BLE001
+                            print(f"boss fx capture failed: {e}")
+                    else:
+                        pending.append((due, tag))
+                fx_jobs = pending
+            if finale and "FZDBG: finale recap chapter page" in txt:
+                if not finale_active:
+                    finale_active = True
+                    finale_next = time.time() + 1.8
+                    last_enter = time.time()
+                    dbg("finale review armed")
+                if time.time() >= finale_next:
+                    if not wb.focus(hwnd):
+                        time.sleep(0.3)
+                        continue
+                    if finale_idx < 2:
+                        wb.capture(hwnd, SHOTS / f"finale_{finale_idx + 1}.png")
+                        finale_idx += 1
+                        dbg("finale review page captured #%d" % finale_idx)
+                        wb.tap("enter", 0.1)
+                        finale_next = time.time() + 2.0
+                        continue
+                    if finale_idx == 2:
+                        # Page 1 is fully shown. Enter moves to the short
+                        # "结案，进入片尾" card.
+                        wb.tap("enter", 0.1)
+                        finale_idx = 3
+                        finale_next = time.time() + 1.2
+                        continue
+                    if finale_idx == 3:
+                        wb.tap("enter", 0.1)
+                        finale_idx = 4
+                        finale_next = time.time() + 2.8
+                        continue
+                    if finale_idx == 4:
+                        try:
+                            wb.capture(hwnd, SHOTS / "finale_cast.png")
+                        except Exception as e:  # noqa: BLE001
+                            print(f"finale cast capture failed: {e}")
+                        dbg("finale review finished, cast screen reached")
+                        return True
             if recap_active:
-                # Chapter 1 recap now has three extra pages after the summary
-                # (action spectrum + two hook-card pages). Capture each one
-                # before pressing Enter, and never let the blind Enter timer
-                # race these captures.
+                # The recap is now one human-readable page. Capture it, press
+                # Enter once to reach the "next chapter" title card, capture
+                # that, then stop without entering the next map. The old blind
+                # six-page capture kept pressing Enter into FZ02/FZ03.
                 if time.time() >= recap_next:
                     if not wb.focus(hwnd):
                         time.sleep(0.4)
                         continue
                     wb.capture(hwnd, SHOTS / f"recap_{recap_idx + 1}.png")
                     recap_idx += 1
-                    dbg("recap page captured #%d" % recap_idx)
+                    dbg("recap screen captured #%d" % recap_idx)
+                    if recap_idx >= 2:
+                        return True
                     wb.tap("enter", 0.1)
                     recap_next = time.time() + 2.4
-                    if recap_idx >= 6:
-                        return True
                 time.sleep(0.2)
                 continue
             opens = txt.count("FZ: gate menu")
@@ -573,7 +643,7 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # and any further Enter (which this driver sends for intermission
             # pages) would start a brand-new FZ01 run. Stop on the finale
             # achievement as soon as it fires; do not let the harness loop.
-            if "FZACH: unlock 3" in txt and "FZ04" in txt:
+            if (not finale and "FZACH: unlock 3" in txt and "FZ04" in txt):
                 time.sleep(0.5)
                 try:
                     wb.capture(hwnd, SHOTS / "finale_done.png")
@@ -586,7 +656,8 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # wp24, so the normal "wp24 = chapter over" rule would stop the
             # driver after the first tower. Wait for the generated route's
             # ROUTE DONE marker instead.
-            if "route armed on FZ04" in txt and "FZBOT: ROUTE DONE" in txt:
+            if (not finale and "route armed on FZ04" in txt
+                and "FZBOT: ROUTE DONE" in txt):
                 time.sleep(0.5)
                 try:
                     wb.capture(hwnd, SHOTS / "finale_route_done.png")
@@ -609,7 +680,9 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
                     return True
                 # fz_autoanswer commits inside the engine, so this works
                 # even when the OS keyboard focus is elsewhere.
-                time.sleep(2.2)
+                # fxshots 需要在答题面板刚关闭、碎盾帧还在的那 0.1–0.3
+                # 秒里接手截图；普通回归仍等 2.2 秒让反馈走完。
+                time.sleep(0.45 if fxshots else 2.2)
                 wb.capture(hwnd, SHOTS / f"menu_{menus_seen}_after.png")
                 dbg("menu %d answered in-engine" % menus_seen)
                 continue
@@ -705,7 +778,7 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # Keep tapping Enter only when the scenario expects answers.
             # `answer=False` is the "hold the menu open for a screenshot /
             # W-S test" mode; a blind Enter there would commit the choice.
-            if answer and now - last_enter > 2.4:
+            if answer and not finale and not finale_active and now - last_enter > 2.4:
                 wb.tap("enter", 0.08)
                 last_enter = now
             # USE is independent from the Enter cadence: previously an Enter
@@ -713,10 +786,10 @@ def driver(hwnd, proc, deadline: float, want_routes: int = 1,
             # door happened to be in a narrow use cone, the robot could sit
             # there until its watchdog. Tap USE more often while gameplay is
             # active (menus are handled in-engine and ignore it harmlessly).
-            if answer and now - last_e > 0.75:
+            if answer and not finale_active and now - last_e > 0.75:
                 wb.tap("e", 0.07)
                 last_e = now
-            time.sleep(0.4)
+            time.sleep(0.1 if fxshots else 0.4)
         return False
     finally:
         if firing:
@@ -959,6 +1032,33 @@ SCENARIOS = {
                             ("key", "left", 0.6), ("wait", 0.4),
                             ("shot", "33_face4"),
                         ])),
+    # 四件反诈道具的实机展示：机器人只走到 wp1 就停，不用答题菜单挡画面。
+    # 不是验证战斗：只确认新精灵的第一人称占位、锚点、数字切槽与 HUD 同屏。
+    "weaponshow": (None, dict(bot=1, stop=1, monsters=False, mapname="FZ01",
+                              timeout=30,
+                              extra=["+set", "fz_bot_arm_showcase", "1"],
+                              post_steps=[
+                                  ("wait", 3.0),
+                                  ("tap", "2"), ("wait", 1.0),
+                                  ("shot", "weapon_1_evidence_scanner"),
+                                  ("key", "ctrl", 0.05),
+                                  ("shot", "weapon_1_fire"),
+                                  ("tap", "3"), ("wait", 1.0),
+                                  ("shot", "weapon_2_antifraud_megaphone"),
+                                  ("key", "ctrl", 0.05),
+                                  ("shot", "weapon_2_fire"),
+                                  ("tap", "4"), ("wait", 1.0),
+                                  ("shot", "weapon_3_report_sirens"),
+                                  ("key", "ctrl", 0.05),
+                                  ("shot", "weapon_3_fire"),
+                                  # 净网脉冲槽位在 Freedoom 的数字键下先走
+                                  # 已验证的 Z=weapnext 轮换；等足抬枪动画
+                                  # 再截图，不把上一把的尾帧误当成品。
+                                  ("tap", "z"), ("wait", 2.2),
+                                  ("shot", "weapon_4_net_purifier"),
+                                  ("key", "ctrl", 0.05),
+                                  ("shot", "weapon_4_fire"),
+                              ])),
     # 复现/回归：第三章隐藏题 34；玩家报告答完会卡死，单独留一个场景。
     "hidden34": (None, dict(bot=1, stop=1, timeout=25, monsters=False,
                             want_routes=1, deadline=45, mapname="FZ03",
@@ -977,7 +1077,7 @@ SCENARIOS = {
     # 把 Boss 血量推到 70/35/1，验证塔的阶段激活与护盾锁血。
     "bossphase": (None, dict(bot=1, stop=-1, combat=1, timeout=170,
                              monsters=True, want_routes=1, deadline=320,
-                             mapname="FZ04", fire=True,
+                             mapname="FZ04", fire=True, fxshots=True,
                              extra=["+set", "fz_autoanswer", "1",
                                     "+set", "fz_bot_god", "1",
                                     "+set", "fz_bot_ammo", "1",
@@ -1028,6 +1128,13 @@ SCENARIOS = {
                             post=["+notarget", "+summon", "FZChairman"],
                             extra=["+set", "fz_autoanswer", "1",
                                    "+set", "fz_bot_god", "1"])),
+    # 只验证终章结案页接线：把玩家放到出口前并给“主谋证据”，不声称
+    # 验证了织网人战斗。正常 Boss 在护盾阶段无敌，不能用硬打来测。
+    "finale": (None, dict(bot=1, stop=-1, timeout=35, monsters=False,
+                           want_routes=99, deadline=40, mapname="FZ04",
+                           finale=True,
+                           extra=["+set", "fz_bot_finale_test", "1",
+                                  "+set", "fz_bot_god", "1"])),
     "full": (None, dict(bot=1, stop=-1, combat=1, timeout=190,
                         monsters=True, want_routes=99, deadline=900,
                         want_chapters=4, grace=9.0,
@@ -1041,9 +1148,10 @@ SCENARIOS = {
 # Scenarios that arm the in-engine route bot, and are therefore expected to
 # print "FZBOT: route armed". boot/esc drive the stock menus instead.
 BOT_SCENARIOS = ("tour", "gate", "menu", "door", "exit", "chapter", "lock",
-                 "retry", "boss", "recap", "recap2", "recap3", "loop", "loop3", "bossphase", "bosslock", "hidden34", "hidden44", "pending", "full")
+                 "retry", "boss", "recap", "recap2", "recap3", "loop", "loop3", "bossphase", "bosslock", "finale", "hidden34", "hidden44", "pending", "full")
 
-CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bossphase", "bosslock", "full")
+CHAPTER_SCENARIOS = ("chapter", "lock", "retry", "boss", "bossphase",
+                     "bosslock", "finale", "full")
 
 
 # ----------------------------------------------------------------- main --
@@ -1081,6 +1189,10 @@ def run(scenario: str, mapname: str | None = None) -> int:
             driver_opts[k] = opts.pop(k)
     if opts.pop("recap", False):
         driver_opts["recap"] = True
+    if opts.pop("finale", False):
+        driver_opts["finale"] = True
+    if opts.pop("fxshots", False):
+        driver_opts["fxshots"] = True
     fire = opts.pop("fire", False)
     answer = opts.pop("answer", True)
     after_route = opts.pop("after_route", 0.0)
@@ -1117,6 +1229,11 @@ def run(scenario: str, mapname: str | None = None) -> int:
             elif op == "key":
                 winbot.focus(hwnd)
                 winbot.hold_key(step[1], step[2])
+            elif op == "keydown":
+                winbot.focus(hwnd)
+                winbot._send_key(winbot.VK[step[1]])
+            elif op == "keyup":
+                winbot._send_key(winbot.VK[step[1]], up=True)
             elif op == "tap":
                 winbot.focus(hwnd)
                 winbot.tap(step[1])
@@ -1143,7 +1260,9 @@ def run(scenario: str, mapname: str | None = None) -> int:
                         want_chapters=driver_opts.get("want_chapters", 1),
                         grace=driver_opts.get("grace", 7.0),
                         stop_on=stop_on,
-                        recap=driver_opts.get("recap", False))
+                        recap=driver_opts.get("recap", False),
+                        finale=driver_opts.get("finale", False),
+                        fxshots=driver_opts.get("fxshots", False))
             print(f"driver finished: {'route complete' if ok else 'deadline hit'}")
             try:
                 winbot.capture(hwnd, SHOTS / "99_final.png")
@@ -1466,15 +1585,22 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
     if scenario in ("recap", "recap2", "recap3"):
         if segs:
             check_chapter(check, segs[0][0], segs[0][1], positive=True)
-        rshots = sorted(SHOTS.glob("recap_*.png"), key=lambda p: p.stat().st_mtime)
-        check("第一章卷宗附录翻页截图 >= 4（总览/行动谱/两页钩子卡）",
-              len(rshots) >= 4, f"found {len(rshots)} recap captures")
-        # The new appendix is chapter-1 only; these strings prove the build
-        # actually compiled the extra pages, not just that the game booted.
-        check("卷宗行动谱/钩子卡脚本已在包内",
-              "DrawActionPages" in (ROOT / "game/zscript/fz_recap.zs").read_text(encoding="utf-8", errors="replace")
-              or "DrawActionPage" in (ROOT / "game/zscript/fz_recap.zs").read_text(encoding="utf-8", errors="replace"),
-              "fz_recap.zs lacks the new pages")
+        # Fixed-name screenshots from older runs survive clean(); judge only
+        # the two newest captures written by this run's driver.
+        rshots = sorted(SHOTS.glob("recap_[12].png"),
+                        key=lambda p: p.stat().st_mtime)[-2:]
+        check("章末点评只停两屏：一页点评 + 下一章标题",
+              len(rshots) == 2 and rshots[-2].name == "recap_1.png"
+              and rshots[-1].name == "recap_2.png",
+              f"latest recap captures={[p.name for p in rshots]}")
+        recapsrc = (ROOT / "game/zscript/fz_recap.zs").read_text(
+            encoding="utf-8", errors="replace")
+        check("一页点评脚本已在包内（模板点评 + 共用绘制）",
+              "FZReview.BuildChapter" in recapsrc
+              and "FZReviewPainter.Draw" in recapsrc
+              and "mExtraPage" not in recapsrc
+              and "DrawHooksPage" not in recapsrc,
+              "fz_recap.zs still looks like the old multi-page appendix")
         if scenario == "recap":
             check("B 舞台首次进入触发假到账环境音",
                   "FZDBG: ambience fake_pay B" in txt,
@@ -1497,6 +1623,14 @@ def report(scenario: str, driver_ok: bool, mapname: str | None = None,
         check("没有 TIMEOUT / 卡死", "FZBOT: TIMEOUT" not in txt)
         for name, lines in segs:
             check_chapter(check, name, lines, positive=True)
+
+    if scenario == "finale":
+        check("出口后进入终章点评 + 全案点评（同一个结案页）",
+              "FZDBG: finale recap chapter page" in txt
+              and "FZDBG: finale recap overall page" in txt)
+        check("终章一页点评 + 全案点评均已展示并回车确认",
+              all((SHOTS / f"finale_{i}.png").exists() for i in (1, 2)))
+        check("确认后才退出到片尾巡礼（驱动正常结束）", driver_ok)
 
     shots = sorted(SHOTS.glob("*.png"), key=lambda p: p.stat().st_mtime)
     check("screenshots captured", len(shots) >= 3, f"found {len(shots)}")

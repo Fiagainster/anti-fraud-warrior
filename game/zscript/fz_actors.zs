@@ -571,6 +571,139 @@ class FZMonsterUtil : Object play
 	}
 }
 
+// ------------------------------------------------------- 伏兵出场预警 -----
+// 答错后先生成一个不碰撞、不阻挡的预警点：半秒内闪出琥珀色粒子和警铃，
+// 再在该点生成指定怪并立刻把它设为玩家目标。这样伏兵不是凭空从墙后
+// “刷成功”，玩家有一拍可读的反应时间；落点仍须与玩家有视线。
+class FZAmbushPortal : Actor
+{
+	name mKind;
+	Actor mVictim;
+	int mGid;
+	int mLife;
+	bool mReleased;
+
+	Default
+	{
+		+NOBLOCKMAP
+		+NOGRAVITY
+		+NOTARGET
+		Height 32;
+		Radius 16;
+		RenderStyle "Add";
+		Alpha 0.7;
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (mReleased) return;
+		if (mLife > 0) mLife--;
+		if (mLife % 3 == 0)
+			A_SpawnParticle(0xE0A850, SPF_FULLBRIGHT, 8, 1.1);
+		if (mLife > 0) return;
+		mReleased = true;
+		if (mKind == '' || mVictim == null) { Destroy(); return; }
+		Actor m = FZMonsterUtil.SpawnOnGround(mKind, pos.X, pos.Y);
+		if (m != null)
+		{
+			m.target = mVictim;
+			if (m.bIsMonster) m.SetStateLabel("See");
+			CVar dbg = CVar.FindCVar("fz_bot");
+			if (dbg != null && dbg.GetInt() == 1)
+				Console.Printf("FZDBG: ambush gid=%d spawned at (%.0f, %.0f)",
+					mGid, pos.X, pos.Y);
+		}
+		Destroy();
+	}
+
+	States
+	{
+	Spawn:
+		TNT1 A -1;
+		Stop;
+	}
+}
+
+// --------------------------------------------------- 织网人蛛网护盾特效 --
+// 只画“状态”，不参与碰撞和伤害。贴着 Boss 的脚底生成，所以和 96x120 本体
+// 共用底部锚点；帧 A–C 是网线绷开，D/E 是待答呼吸，F/G 是答错收紧，
+// H–M 是破盾白闪→碎片→熄灭。状态动画由引擎 Ticker 自动走，坐标每 tick
+// 跟随 Boss，不额外占用一个怪物槽，也不会被 Boss 的 ClearArena 误删。
+class FZWeaverShield : Actor
+{
+	FZWeaver mOwner;
+
+	Default
+	{
+		+NOBLOCKMAP
+		+NOGRAVITY
+		+NOTARGET
+		+BRIGHT
+		RenderStyle "Add";
+		Alpha 0.80;
+		Radius 1;
+		Height 1;
+	}
+
+	void SetWebScale(double s)
+	{
+		A_SetScale(s);
+	}
+
+	void Resist()
+	{
+		SetStateLabel("Resist");
+	}
+
+	void Shatter()
+	{
+		SetStateLabel("Break");
+	}
+
+	action void A_EndWebFx()
+	{
+		Destroy();
+	}
+
+	override void Tick()
+	{
+		if (mOwner == null || mOwner.health <= 0)
+		{
+			Destroy();
+			return;
+		}
+		// Boss 转阶段会被 SetOrigin 拉回核心；护盾跟着走，不能留在旧位置。
+		SetOrigin(mOwner.pos, false);
+		Super.Tick();
+	}
+
+	States
+	{
+	Spawn:
+		FZSH A 4;
+		FZSH B 4;
+		FZSH C 4;
+	Hold:
+		FZSH D 8;
+		FZSH E 8;
+		Loop;
+	Resist:
+		FZSH F 3;
+		FZSH G 3;
+		Goto Hold;
+	Break:
+		FZSH H 3;
+		FZSH I 3;
+		FZSH J 4;
+		FZSH K 4;
+		FZSH L 4;
+		FZSH M 4;
+		FZSH M 0 A_EndWebFx;
+		Stop;
+	}
+}
+
 // ------------------------------------------------------- 织网人（终章） --
 // A separate class, not another recolor of FZChairman: the finale boss gets
 // its own sprite, voice, three phases and a real phase controller.
@@ -578,7 +711,9 @@ class FZMonsterUtil : Object play
 // Phase 1 (100-70%) 引流：红包雷 + 光球，西塔通电；
 // Phase 2 (70-35%)  控局：扇形弹幕 + 追踪码，召唤引流客，东塔通电；
 // Phase 3 (35-0%)   困兽：冲撞，召唤卡农 + 会长分身，北塔通电。
-// 每阶段缺对应 FZShieldN 时无敌；答对破盾并硬直 3 秒，答错回 3% 血并召唤。
+// 每阶段进入后先停火缩盾，让玩家去亮塔答题；答对才破盾并给 3 秒硬直。
+// 答错按普通题扣血、召伏兵，但 Boss 本人不破盾、不回血、不攻击，
+// 玩家清掉伏兵后可回来重答。Boss 的额外召怪只在答题结束后出现。
 class FZWeaver : FZChairman
 {
 	int mPhase;
@@ -586,6 +721,10 @@ class FZWeaver : FZChairman
 	int mSummonCool;
 	bool mShielded;
 	bool mInit;
+	bool mStaggering;
+	int mBreakFlash;
+	int mBotDropHP;
+	FZWeaverShield mShieldFx;
 
 	override void Tick()
 	{
@@ -595,7 +734,34 @@ class FZWeaver : FZChairman
 		if (!mInit) InitFinale();
 		UpdatePhase();
 		UpdateShield();
+		if (mBreakFlash > 0)
+		{
+			mBreakFlash--;
+			if (mBreakFlash == 0)
+				A_SetRenderStyle(1.0, STYLE_Normal);
+		}
 		if (mStun > 0) mStun--;
+		if (mStaggering && mStun == 0)
+		{
+			mStaggering = false;
+			mBreakFlash = 0;
+			A_SetRenderStyle(1.0, mPhase == 3 ? STYLE_Add : STYLE_Normal);
+			SetStateLabel("See");
+			A_StartSound("fz/shield_recover", CHAN_AUTO, 0, 0.62);
+			CVar dbgRecover = CVar.FindCVar("fz_bot");
+			if (dbgRecover != null && dbgRecover.GetInt() == 1)
+				Console.Printf("FZDBG: weaver stun recovered phase=%d", mPhase);
+			// 自动化专用：让伤害阈值在硬直结束才落下。以前在答题回调里
+			// 立刻改 health，下一 tick 就被 UpdatePhase 重新入盾，把真正
+			// 玩家会看到的 3 秒破绽吃掉了；普通游玩 mBotDropHP 永远为 0。
+			if (mBotDropHP > 0)
+			{
+				CVar dbgDrop = CVar.FindCVar("fz_bot");
+				if (dbgDrop != null && dbgDrop.GetInt() == 1)
+					health = mBotDropHP;
+				mBotDropHP = 0;
+			}
+		}
 		if (mSummonCool > 0) mSummonCool--;
 	}
 
@@ -620,6 +786,8 @@ class FZWeaver : FZChairman
 		A_StartSound("fz/voice/weaver_p1", CHAN_VOICE);
 		A_Quake(3.0, 1.0, 0, 0);
 		A_SpawnParticle(0xFFC040, SPF_FULLBRIGHT, 30, 2.0);
+		SetStateLabel("Sealed");
+		SpawnShieldFx();
 	}
 
 	private void UpdatePhase()
@@ -635,11 +803,16 @@ class FZWeaver : FZChairman
 		bInvulnerable = true;
 		Speed = 0;
 		mStun = 0;
+		mStaggering = false;
+		mBreakFlash = 0;
 		A_SetScale(n == 2 ? 1.06 : 1.12);
 		A_SetRenderStyle(1.0, n == 3 ? STYLE_Add : STYLE_Normal);
 		A_Quake(4.0, 1.0, 0, 0);
 		if (n == 2) A_StartSound("fz/voice/weaver_p2", CHAN_VOICE);
 		else A_StartSound("fz/voice/weaver_p3", CHAN_VOICE);
+		// 停火拆盾期间清掉上一阶段的随从和弹幕：读题时没有第二套时钟。
+		// 新阶段的随从等在答题结束以后才出场（见 OnShieldCorrect/Wrong）。
+		ClearArena();
 		Actor p = players[0].mo;
 		if (p != null)
 		{
@@ -655,7 +828,46 @@ class FZWeaver : FZChairman
 			}
 		}
 		SetOrigin((2912, 992, pos.z), false);
-		SpawnAdds(n);
+		SetStateLabel("Sealed");
+		SpawnShieldFx();
+	}
+
+	private void SpawnShieldFx()
+	{
+		if (mShieldFx != null)
+		{
+			mShieldFx.Destroy();
+			mShieldFx = null;
+		}
+		FZWeaverShield fx = FZWeaverShield(Actor.Spawn(
+			"FZWeaverShield", pos, NO_REPLACE));
+		if (fx == null) return;
+		fx.mOwner = self;
+		fx.A_SetScale(mPhase == 3 ? 1.16 : (mPhase == 2 ? 1.08 : 1.03));
+		fx.A_StartSound("fz/shield_seal", CHAN_AUTO, 0, 0.86);
+		mShieldFx = fx;
+		CVar dbg = CVar.FindCVar("fz_bot");
+		if (dbg != null && dbg.GetInt() == 1)
+			Console.Printf("FZDBG: weaver shield raised phase=%d", mPhase);
+	}
+
+	private void ClearArena()
+	{
+		Actor pl = players[0].mo;
+		let it = ThinkerIterator.Create("Actor");
+		while (true)
+		{
+			let t = it.Next();
+			if (t == null) break;
+			Actor a = Actor(t);
+			if (a == null || a == self || a == pl || a.health <= 0) continue;
+			name cls = a.GetClassName();
+			bool projectile = cls == 'FZRedPacketGrenade'
+				|| cls == 'FZWantedShot' || cls == 'FZLedgerShot';
+			if (!a.bIsMonster && !projectile) continue;
+			if (a.player != null) continue;
+			a.Destroy();
+		}
 	}
 
 	private void SpawnAdds(int n)
@@ -673,61 +885,78 @@ class FZWeaver : FZChairman
 
 	private void UpdateShield()
 	{
-		Actor p = players[0].mo;
-		bool shielded = true;
-		if (p != null)
-		{
-			if (mPhase == 1) shielded = p.CountInv("FZShield1") == 0;
-			else if (mPhase == 2) shielded = p.CountInv("FZShield2") == 0;
-			else shielded = p.CountInv("FZShield3") == 0;
-		}
-		if (mShielded && !shielded)
-		{
-			mStun = 3 * TICRATE;
-			A_Quake(2.0, 0.6, 0, 0);
-			A_StartSound("fz/gate_open", CHAN_AUTO);
-			A_SpawnParticle(0x50A8E0, SPF_FULLBRIGHT, 24, 2.0);
-		}
-		mShielded = shielded;
-		bInvulnerable = shielded;
-		if (shielded) Speed = 0;
+		// mShielded 表示“护盾阶段，停火等待答题”。答错不破盾，只有答对
+		// 才清掉；因此不能用是否持有 FZShieldN 判断。
+		bInvulnerable = mShielded;
+		if (mShielded) Speed = 0;
 		else if (mStun <= 0) Speed = (mPhase == 3 ? 8 : 1);
 	}
 
 	// GateChoice calls these two; they keep all phase bookkeeping here.
 	void OnShieldCorrect(int gid)
 	{
+		if (!mShielded) return;
 		mStun = 3 * TICRATE;
 		mShielded = false;
 		bInvulnerable = false;
 		Speed = 0;
-		A_Quake(2.0, 0.5, 0, 0);
+		mStaggering = true;
+		mBreakFlash = 2;
+		if (mShieldFx != null)
+		{
+			mShieldFx.Shatter();
+			mShieldFx = null;
+		}
+		SetStateLabel("Stagger");
+		A_SetRenderStyle(1.0, STYLE_Add);
+		A_Quake(2.0, 0.35, 0, 0);
+		A_StartSound("fz/shield_break", CHAN_AUTO);
+		A_SpawnParticle(0x50A8E0, SPF_FULLBRIGHT, 24, 2.0);
+		if (mPhase >= 2) SpawnAdds(mPhase);
+		CVar dbgShield = CVar.FindCVar("fz_bot");
+		if (dbgShield != null && dbgShield.GetInt() == 1)
+			Console.Printf("FZDBG: weaver shield broken gid=%d phase=%d stun=%d",
+				gid, mPhase, mStun);
 
 		// Automation seam: let the bot walk the three towers in order without
 		// needing to grind 3200 HP between them. Only active under fz_bot=1.
 		CVar dbg = CVar.FindCVar("fz_bot");
 		if (dbg != null && dbg.GetInt() == 1)
 		{
-			if (gid == 45) health = SpawnHealth() * 70 / 100;
-			else if (gid == 46) health = SpawnHealth() * 35 / 100;
-			else if (gid == 47) health = 1;
+			if (gid == 45) mBotDropHP = SpawnHealth() * 70 / 100;
+			else if (gid == 46) mBotDropHP = SpawnHealth() * 35 / 100;
+			else if (gid == 47) mBotDropHP = 1;
 		}
 	}
 
 	void OnShieldWrong(int gid)
 	{
-		if (health <= 0) return;
-		health = min(SpawnHealth(), health + SpawnHealth() * 3 / 100);
-		mSummonCool = 0;
-		A_Quake(2.0, 0.6, 0, 0);
-		A_StartSound("fz/alarm", CHAN_AUTO);
-		FZMonsterUtil.SpawnAdds(self, "FZLinker", 1, 96);
+		if (health <= 0 || !mShielded) return;
+		// 答错只记录首答错误并给纠正，不破盾。扣血和伏兵由通用答错分支
+		// 负责；这里保持护盾与停火状态，不回血、不额外召怪。玩家必须
+		// 答对才能进入下一段输出窗口。A_PhaseAttack 仍被 mShielded 拦住。
+		mStun = 0;
+		Speed = 0;
+		bInvulnerable = true;
+		if (mShieldFx != null)
+		{
+			mShieldFx.Resist();
+			mShieldFx.A_StartSound("fz/shield_resist", CHAN_AUTO, 0, 0.82);
+		}
+		A_SpawnParticle(0xE0A850, SPF_FULLBRIGHT, 12, 1.2);
+		CVar dbgShield = CVar.FindCVar("fz_bot");
+		if (dbgShield != null && dbgShield.GetInt() == 1)
+			Console.Printf("FZDBG: weaver shield held gid=%d phase=%d",
+				gid, mPhase);
 	}
 
 	action void A_PhaseAttack()
 	{
 		FZWeaver w = FZWeaver(self);
 		if (w == null) return;
+		// 停火缩盾阶段连攻击状态里的伤害动作也不能执行，光把速度设 0
+		// 并不能阻止 A_BruisAttack / A_SkullAttack 继续出招。
+		if (w.mShielded || w.mStun > 0) return;
 		A_FaceTarget();
 		if (w.mPhase == 1)
 		{
@@ -743,6 +972,15 @@ class FZWeaver : FZChairman
 		{
 			A_SkullAttack();
 		}
+	}
+
+	action void A_RouteAfterPain()
+	{
+		FZWeaver w = FZWeaver(self);
+		if (w == null) return;
+		if (w.mShielded) w.SetStateLabel("Sealed");
+		else if (w.mStun > 0) w.SetStateLabel("Stagger");
+		else w.SetStateLabel("See");
 	}
 
 	Default
@@ -775,6 +1013,14 @@ class FZWeaver : FZChairman
 		FZWV E 4 A_Chase;
 		FZWV F 4 A_Chase;
 		Loop;
+	Sealed:
+		FZWV D 9;
+		FZWV E 9;
+		Loop;
+	Stagger:
+		FZWV H 10;
+		FZWV G 10;
+		Loop;
 	Melee:
 	Missile:
 		FZWV G 6 A_FaceTarget;
@@ -783,7 +1029,8 @@ class FZWeaver : FZChairman
 		Goto See;
 	Pain:
 		FZWV H 3 A_Pain;
-		Goto See;
+		FZWV H 0 A_RouteAfterPain;
+		Stop;
 	Death:
 		FZWV I 8 A_Scream;
 		FZWV J 8 A_Fall;
