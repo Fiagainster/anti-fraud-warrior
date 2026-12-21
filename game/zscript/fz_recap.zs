@@ -306,22 +306,43 @@ class FZReviewPainter
 		int sh = int(screen.GetHeight());
 		int vh = VH();
 
-		// 保留原来的案件卷宗桌面，让每章仍有熟悉的底图；上面叠深色罩，
-		// 正文区再压一层半透暗底，背景看得见但不抢字。
+		// 案件卷宗桌面是这页的主体美术，不是可有可无的底纹：旧版先用
+		// 72% 暗罩、正文区再叠 62% 暗底，昏暗底稿被压到近乎纯黑，玩家
+		// 只会看到一块空面板。现在底稿先提亮（gen_recap_bg.py），引擎
+		// 只加很轻的冷色/章节色定调，再盖半透明阅览卡，台灯、电脑、
+		// 照片与红线都能透出来，白色正文仍在暗卡上清楚。
 		screen.Dim(0xff080d14, 1.0, 0, 0, sw, sh);
 		TextureID bg = TexMan.CheckForTexture(r.bgName, TexMan.Type_Any);
 		if (bg.IsValid())
+		{
 			screen.DrawTexture(bg, false, 0, 0, DTA_FullscreenEx, FSMode_ScaleToFill);
-		screen.Dim(0, 0.72, 0, 0, sw, sh);
-		Rect(0x060b12, 0.62, 16, 38, 368, vh - 62);
-		Rect(r.accent, 0.85, 24, 32, 352, 1);
-		Rect(0x00c8a0, 0.35, 24, 32, 352, 1);
+			screen.Dim(0xff030914, 0.10, 0, 0, sw, sh);
+			screen.Dim(0xff000000 | r.accent, 0.05, 0, 0, sw, sh);
+		}
+		else
+		{
+			// Missing texture should still give a deliberate chapter-tinted
+			// fallback, not a bare black screen.
+			screen.Dim(0xff000000 | r.accent, 0.22, 0, 0, sw, sh);
+		}
+
+		// Translucent editorial card: enough contrast for the body copy,
+		// transparent enough to keep the desk scene alive behind it.
+		Rect(0x06101a, 0.56, 16, 37, 368, vh - 55);
+		Rect(r.accent, 0.92, 16, 37, 3, vh - 55);
+		Rect(0x63e6d2, 0.52, 383, 50, 2, 28);
+		Rect(r.accent, 0.72, 383, 82, 2, 58);
+		Rect(0x020810, 0.88, 24, 33, 352, 2);
+		Rect(r.accent, 0.98, 24, 33, 90, 2);
 
 		VT("fzfont_gold", 24, 5, "结案点评", 1.9);
 		String ch = r.chapterLabel;
 		Font grayFont = "fzfont_gray";
 		int cw = grayFont.StringWidth(ch);
-		VT("fzfont_gray", 376 - cw * 0.72, 10, ch, 0.72);
+		double tagX = 376 - cw * 0.72;
+		Rect(0x07111c, 0.76, tagX - 11, 7, cw * 0.72 + 18, 21);
+		Rect(r.accent, 0.95, tagX - 11, 7, 2, 21);
+		VT("fzfont_gray", tagX, 10, ch, 0.72);
 
 		if (reveal >= 1)
 			VT("fzfont_gold", 24, 42, r.headline, 1.05);
@@ -340,17 +361,25 @@ class FZReviewPainter
 		}
 		if (reveal >= 3)
 		{
-			Rect(0x102030, 0.9, 22, 131, 356, 18);
-			VT("fzfont_gray", 28, 134, r.evidence, 0.62);
+			Rect(0x091725, 0.76, 22, 131, 356, 17);
+			Rect(r.accent, 0.9, 22, 131, 2, 17);
+			VT("fzfont_gray", 30, 134, r.evidence, 0.62);
 		}
 		if (reveal >= 4)
 		{
-			VT("fzfont_green", 24, 157, r.takeaway, 0.8);
-			VT("fzfont_gray", 24, 176, r.metaLine, 0.56);
+			Rect(0x08171a, 0.66, 22, 151, 356, 19);
+			Rect(0x4de0b0, 0.9, 22, 151, 2, 19);
+			VT("fzfont_green", 30, 155, r.takeaway, 0.8);
+			VT("fzfont_gray", 30, 176, r.metaLine, 0.56);
 		}
 
 		int hw = grayFont.StringWidth(hint);
-		VT("fzfont_gray", 200 - hw * 0.5, vh - 17, hint, 0.78);
+		double hx = 200 - hw * 0.39;
+		// 提示条比旧的裸字上移 9 个单位，避免 1518×817 窗口下缘裁掉半行。
+		double hy = vh - 27;
+		Rect(0x06101a, 0.84, hx - 11, hy - 5, hw * 0.78 + 22, 18);
+		Rect(r.accent, 0.92, hx - 11, hy - 5, 3, 18);
+		VT("fzfont_gray", hx, hy, hint, 0.78);
 	}
 }
 

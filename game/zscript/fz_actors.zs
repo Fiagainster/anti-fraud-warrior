@@ -32,6 +32,38 @@
 //
 // 逻辑放在这里，各类只留一层薄包装（A_SightVoice 等），免得三份拷贝走样。
 
+// 非血腥受击：怪物是网络空间的数据实体，被打中时迸出的是坏点碎片，
+// 不是血。引擎在受伤/死亡时按 BloodType 生成这些小颗粒；三档都指到
+// 同一套青白/琥珀像素，避免暴击/贯穿仍回退到 Freedoom 的 BLUD 血滴。
+class FZDataChip : Actor
+{
+	Default
+	{
+		Radius 2;
+		Height 4;
+		Mass 5;
+		+NOBLOCKMAP
+		+NOBLOOD
+		+NOTELEPORT
+		+MISSILE
+		+DROPOFF
+		+CANNOTPUSH
+		+ALLOWPARTICLES
+		+DONTTRANSLATE
+		RenderStyle "Add";
+		Alpha 0.95;
+	}
+	States
+	{
+	Spawn:
+		FZHT A 3 Bright;
+		FZHT B 3 Bright;
+		FZHT C 4 Bright;
+		FZHT D 5 Bright;
+		Stop;
+	}
+}
+
 // ---------------------------------------------------------------- 刷手
 class FZShill : ZombieMan replaces ZombieMan
 {
@@ -40,7 +72,8 @@ class FZShill : ZombieMan replaces ZombieMan
 		Health 32;
 		Speed 8;
 		PainChance 190;
-		BloodColor "50 55 45";
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Obituary "%o 被刷手拉着一起刷了单，再没醒。";
 		// 登场白交给下面的 A_SightVoice（每章只响一次），所以 SeeSound 必须留空：
 		// 不写的话引擎转 See 时会先播一遍继承来的原版叫声，等于多一层"怪叫"。
@@ -105,6 +138,8 @@ class FZRunner : ShotgunGuy replaces ShotgunGuy
 {
 	Default
 	{
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Obituary "%o 的流水跑到头了。";
 		SeeSound "";                                  // 见 A_SightVoice
 		PainSound "";                                 // 理由同 FZShill：中距连射怪，受击太密
@@ -164,6 +199,8 @@ class FZScalper : DoomImp replaces DoomImp
 {
 	Default
 	{
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Obituary "%o 成了又一茬韭菜。";
 		SeeSound "";                                  // 见 A_SightVoice
 		PainSound "";                                 // 理由同 FZShill：远程火球手，挨打频率高
@@ -231,6 +268,8 @@ class FZBroker : Demon replaces Demon
 
 	Default
 	{
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Obituary "%o 被中间人抽走了最后一笔。";
 		// A_SkullAttack 撞到目标时用的是 actor 的 Damage 属性，不写就是 0——
 		// 只会把人撞开、不掉血（织网人踩过一次，这里同样漏了）。
@@ -293,6 +332,8 @@ class FZFakeCop : Cacodemon replaces Cacodemon
 {
 	Default
 	{
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Obituary "%o 被「王警官」要求配合调查，再没回来。";
 		SeeSound "fz/voice/cop_sight";
 		PainSound "";
@@ -453,6 +494,8 @@ class FZChairman : BaronOfHell replaces BaronOfHell
 	Default
 	{
 		Health 800;
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		// 新 FZCH 母版是 96x120，不再靠 1.7 倍放大。
 		Scale 1.0;
 		Obituary "%o 在影子会长的判决书上签了字。";
@@ -629,7 +672,7 @@ class FZAmbushPortal : Actor
 // 只画“状态”，不参与碰撞和伤害。贴着 Boss 的脚底生成，所以和 96x120 本体
 // 共用底部锚点；帧 A–C 是网线绷开，D/E 是待答呼吸，F/G 是答错收紧，
 // H–M 是破盾白闪→碎片→熄灭。状态动画由引擎 Ticker 自动走，坐标每 tick
-// 跟随 Boss，不额外占用一个怪物槽，也不会被 Boss 的 ClearArena 误删。
+	// 跟随 Boss，不额外占用一个怪物槽；换阶段只移动护盾特效，不碰其他怪物。
 class FZWeaverShield : Actor
 {
 	FZWeaver mOwner;
@@ -810,9 +853,9 @@ class FZWeaver : FZChairman
 		A_Quake(4.0, 1.0, 0, 0);
 		if (n == 2) A_StartSound("fz/voice/weaver_p2", CHAN_VOICE);
 		else A_StartSound("fz/voice/weaver_p3", CHAN_VOICE);
-		// 停火拆盾期间清掉上一阶段的随从和弹幕：读题时没有第二套时钟。
-		// 新阶段的随从等在答题结束以后才出场（见 OnShieldCorrect/Wrong）。
-		ClearArena();
+		// 转阶段只让 Boss 停火举盾，绝不清场：上一阶段已经出场的随从、
+		// 无人机和飞行弹都继续存在，玩家要自己决定先清谁再去亮塔。
+		// 新一轮阶段随从仍在答题破盾后由 OnShieldCorrect 追加。
 		Actor p = players[0].mo;
 		if (p != null)
 		{
@@ -849,25 +892,6 @@ class FZWeaver : FZChairman
 		CVar dbg = CVar.FindCVar("fz_bot");
 		if (dbg != null && dbg.GetInt() == 1)
 			Console.Printf("FZDBG: weaver shield raised phase=%d", mPhase);
-	}
-
-	private void ClearArena()
-	{
-		Actor pl = players[0].mo;
-		let it = ThinkerIterator.Create("Actor");
-		while (true)
-		{
-			let t = it.Next();
-			if (t == null) break;
-			Actor a = Actor(t);
-			if (a == null || a == self || a == pl || a.health <= 0) continue;
-			name cls = a.GetClassName();
-			bool projectile = cls == 'FZRedPacketGrenade'
-				|| cls == 'FZWantedShot' || cls == 'FZLedgerShot';
-			if (!a.bIsMonster && !projectile) continue;
-			if (a.player != null) continue;
-			a.Destroy();
-		}
 	}
 
 	private void SpawnAdds(int n)
@@ -1166,6 +1190,8 @@ class FZLinker : ChaingunGuy
 {
 	Default
 	{
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Health 45;
 		Speed 9;
 		Obituary "%o 被引流客的链接埋了。";
@@ -1233,6 +1259,8 @@ class FZAdDrone : LostSoul
 {
 	Default
 	{
+		BloodType "FZDataChip", "FZDataChip", "FZDataChip";
+		BloodColor "110 235 255";
 		Health 15;
 		Speed 10;
 		Damage 3;

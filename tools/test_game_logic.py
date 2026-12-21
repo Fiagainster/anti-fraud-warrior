@@ -1295,6 +1295,22 @@ def test_r1_ui(zs: str) -> None:
     check("点评保留卷宗底图，不退回纯色背景",
           "FZBKGRD%d" in recap and "DrawTexture(bg" in recap
           and 'r.bgName = "FZBKGRD4"' in recap)
+    check("点评底图真正可见：撤重暗罩、提亮原图并保留半透明阅览卡",
+          "screen.Dim(0, 0.72" not in recap
+          and "Rect(0x06101a, 0.56, 16, 37" in recap
+          and "ImageEnhance.Color" in read(ROOT / "tools" / "gen_recap_bg.py"))
+    try:
+        from PIL import Image, ImageStat
+        bg_means = []
+        for chn in (1, 2, 3, 4):
+            bgp = GAME / "graphics" / ("FZBKGRD%d.png" % chn)
+            bgim = Image.open(bgp).convert("RGB")
+            bg_means.append(sum(ImageStat.Stat(bgim.resize((64, 36))).mean) / 3.0)
+        check("四章点评底稿均已提亮到肉眼可见（平均亮度>50）",
+              len(bg_means) == 4 and min(bg_means) > 50,
+              ",".join("%.1f" % v for v in bg_means))
+    except Exception as e:  # noqa: BLE001
+        check("点评背景亮度检查可运行", False, str(e))
     check("全案首答在各章离图前累计",
           "AccumulateRun();" in zs and "StRunMainFirst++" in zs
           and "StRunDoneMask" in zs)
@@ -1305,10 +1321,16 @@ def test_r1_ui(zs: str) -> None:
     check("织网人：答对才破盾并硬直，答错保持 mShielded",
           "mShielded = false" in cr and "mStun = 3 * TICRATE" in cr
           and "mShielded = false" not in wr and "bInvulnerable = true" in wr)
-    check("织网人：答错不回血、不额外召怪；阶段怪在答题后才出",
+    beginphase = weaver[weaver.find("private void BeginPhase"):
+                        weaver.find("private void SpawnShieldFx")]
+    check("织网人：答错不回血、不额外召怪；阶段怪在答题后才追加",
           "health =" not in wr and "SpawnAdds" not in wr
-          and "SpawnAdds" in cr and "SpawnAdds(n);" not in weaver[
-              weaver.find("private void BeginPhase"):weaver.find("private void ClearArena")])
+          and "SpawnAdds" in cr and "SpawnAdds(n);" not in beginphase
+          and "SpawnAdds(mPhase)" in cr)
+    check("织网人：换阶段举盾不清场，原有随从与弹幕不受影响",
+          "ClearArena" not in weaver and "Destroy" not in beginphase
+          and "bIsMonster" not in beginphase
+          and "mIsMonster" not in beginphase)
     check("护盾题通用答错仍扣血并走伏兵，Boss 由 mShielded 停火",
           "pl.DamageMobj(null, null, GateDmg(gid), 'FZFraud');" in zs
           and "Ambush(pl, gid);" in zs
@@ -1580,8 +1602,14 @@ def test_r2_ui(zs: str) -> None:
     check("新武器类与图鉴条目",
           "class FZChaingun : Chaingun" in zs
           and "class FZPlasma : PlasmaRifle" in zs
-          and '"连环举报"' in gal and '"净网脉冲"' in gal
-          and "MGUNA0" in gal and "PLASA0" in gal)
+          and '"连环举报阵列"' in gal and '"净网脉冲净化器"' in gal
+          and all(('return "%s"' % x) in gal for x in
+                  ("PISGA0", "SHTGA0", "CHGGA0", "PLSGA0")))
+    check("图鉴装备页不再以旧手枪/霰弹/机枪/等离子图充当新武器图标",
+          all(('return "%s"' % x) not in gal for x in
+              ("PISTA0", "SHOTA0", "MGUNA0", "PLASA0"))
+          and "取证终端：镜片扫描读码" in gal
+          and "连环举报阵列：四只警示喇叭轮巡" in gal)
     check("国家反诈中心 APP 类/精灵/图鉴",
           re.search(r"class\s+FZApp\s*:\s*Inventory", zs) is not None
           and (GAME / "sprites" / "FZAPA0.png").exists()
@@ -1693,6 +1721,23 @@ def test_r3_assets() -> None:
               all((GAME / "sounds" / x).exists()
                   and (GAME / "sounds" / x).stat().st_size > 8000 for x in new_wavs))
         try:
+            import wave
+            import numpy as np
+
+            def _wav_metrics(nm):
+                with wave.open(str(GAME / "sounds" / nm), "rb") as w:
+                    dat = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float) / 32768.0
+                    return len(dat) / w.getframerate(), float(abs(dat).max()), float(np.sqrt((dat * dat).mean()))
+
+            sdur, speak, srms = _wav_metrics("fz_device_scanner.wav")
+            bdur, bpeak, brms = _wav_metrics("fz_device_broadcast.wav")
+            check("取证终端改为更长的三连读码提示（不再是短枪响）",
+                  sdur >= 0.36 and speak >= 0.85, "%.3fs peak %.2f" % (sdur, speak))
+            check("反诈喇叭第二版更响、更硬（RMS>0.42、峰值>0.93）",
+                  brms > 0.42 and bpeak > 0.93, "rms %.3f peak %.2f" % (brms, bpeak))
+        except Exception as e:  # noqa: BLE001
+            check("新音效响度检查可运行", False, str(e))
+        try:
             import importlib.util
             spec = importlib.util.spec_from_file_location(
                 "gf_spec_for_test", str(ROOT / "tools" / "gen_weapon_frames.py"))
@@ -1712,6 +1757,25 @@ def test_r3_assets() -> None:
             check("武器朝向参数审计可运行", False, str(e))
     except Exception as e:  # noqa: BLE001
         check("武器后坐帧审计可运行", False, str(e))
+
+    try:
+        from PIL import Image
+        actors_src = strip_comments(read(ZSCRIPT / "fz_actors.zs"))
+        check("怪物受击不再生成血滴：八类敌人统一用FZDataChip三档受击",
+              actors_src.count('BloodType "FZDataChip", "FZDataChip", "FZDataChip";') == 8
+              and "class FZDataChip : Actor" in actors_src
+              and actors_src.count('BloodColor "110 235 255"') == 8)
+        chips = []
+        for c in "ABCD":
+            pth = spr / ("FZHT%s0.png" % c)
+            if pth.exists():
+                ci = Image.open(pth).convert("RGBA")
+                if ci.getbbox() is not None:
+                    chips.append(c)
+        check("四帧数字碎片精灵齐备（青白亮块，不使用BLUD血滴）",
+              "".join(chips) == "ABCD" and "BLUD" not in actors_src)
+    except Exception as e:  # noqa: BLE001
+        check("非血腥受击检查可运行", False, str(e))
 
     # 每一张"会站进地图里"的精灵都必须带同一个锚点，不只是武器。
     # 没有 grAb 时引擎按 (0,0) 画：整张图从角色脚底往下铺，被地板挡掉 ——

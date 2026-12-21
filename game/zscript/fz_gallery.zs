@@ -69,8 +69,8 @@ class FZGalleryData
 			{
 				case 0: return "证据链取证终端";
 				case 1: return "反诈喇叭";
-				case 2: return "连环举报";
-				case 3: return "净网脉冲";
+				case 2: return "连环举报阵列";
+				case 3: return "净网脉冲净化器";
 				case 4: return "拳头";
 				case 5: return "一盒线索";
 				case 6: return "一盒话术弹";
@@ -128,11 +128,11 @@ class FZGalleryData
 		{
 			switch (idx)
 			{
-				case 0: return "用线索弹点射，弹药多、适合中距离。";
-				case 1: return "反诈喇叭：话术弹近距离一次广播能放倒一片。";
-				case 2: return "连环举报：四路喇叭轮流广播，连发线索弹，槽位 2；第一章蓝门后的工位拾取。";
-				case 3: return "发射净网能量弹，槽位 4；第二章黄门后的摊位拾取。";
-				case 4: return "没有子弹时的「事实核查」，近身才有效。";
+				case 0: return "取证终端：镜片扫描读码，线索弹点射稳、适合中距离。";
+				case 1: return "反诈喇叭：贴近一次公告广播，话术弹能放倒一片。";
+				case 2: return "连环举报阵列：四只警示喇叭轮巡，连续发射线索弹。";
+				case 3: return "净网脉冲净化器：线圈气流放电，发射净网能量弹。";
+				case 4: return "事实核查：没有弹药时靠冲拳，近身才有效。";
 				case 5: return "线索弹药，拾取 +20。";
 				case 6: return "话术弹，拾取 +8。";
 				case 7: return "恢复警惕值的小罐能量。";
@@ -243,10 +243,10 @@ class FZGalleryData
 		{
 			switch (idx)
 			{
-				case 0: return "PISTA0";
-				case 1: return "SHOTA0";
-				case 2: return "MGUNA0";
-				case 3: return "PLASA0";
+				case 0: return "PISGA0";
+				case 1: return "SHTGA0";
+				case 2: return "CHGGA0";
+				case 3: return "PLSGA0";
 				case 4: return "";
 				case 5: return "CLIPA0";
 				case 6: return "SHELA0";

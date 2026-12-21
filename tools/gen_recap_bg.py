@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Generate the chapter recap backdrop (FZBKGRD1-4).
 
-One Ark Seedream image: a dark police case-file desk with evidence photos,
+One Ark Seedream image: a police case-file desk with evidence photos,
 red string and a data terminal. All statistics text is drawn in-engine by
-fz_recap.zs, so the plate must stay dark in the middle and carry no text.
-The three chapter variants are the same plate tinted with the chapter accent
-(cyan / amber / magenta), matching FZRecapScreen.AccentRGB().
+fz_recap.zs, so the plate carries no text. The 2026-12-21 revision lifts the
+midtones/gamma (the old first pass was crushed so dark that the 72% scrim
+made it look like an empty black screen) and keeps only a light chapter tint.
+Four variants use cyan / amber / magenta / red accents.
 
     python tools/gen_recap_bg.py            # generate + postprocess
     python tools/gen_recap_bg.py --build    # postprocess only
@@ -18,7 +19,7 @@ import argparse
 import time
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "art/recap/raw"
@@ -80,14 +81,18 @@ def postprocess() -> None:
     if not src.exists():
         raise SystemExit(f"missing raw art: {src} (run without --build first)")
     img = Image.open(src).convert("RGB").resize(OUT_SIZE, Image.Resampling.LANCZOS)
-    # Keep the plate readable under the in-engine 0.45 dim: blend toward the
-    # game's near-black base, then tint lightly with the chapter accent.
-    base = Image.new("RGB", OUT_SIZE, BASE)
-    img = Image.blend(img, base, 0.35)
+    # Lift the original dark plate. The in-engine card now uses a much lighter
+    # scrim, so the desk/lamp/laptop/evidence photos must actually be visible
+    # rather than disappearing into near-black. Gamma 0.58 keeps the blue
+    # shadows but opens the warm lamp and paper details; a light saturation
+    # lift follows. Do not blend back toward the old dark base.
+    lut = [min(255, int(255.0 * ((i / 255.0) ** 0.58) + 0.5)) for i in range(256)]
+    img = img.point(lut * 3)
+    img = ImageEnhance.Color(img).enhance(1.12)
     GFX.mkdir(parents=True, exist_ok=True)
     for ch, accent in ACCENTS.items():
         tint = Image.new("RGB", OUT_SIZE, accent)
-        out = Image.blend(img, tint, 0.09)
+        out = Image.blend(img, tint, 0.055)
         path = GFX / f"FZBKGRD{ch}.png"
         out.save(path, optimize=True)
         print(f"{path.name}: {path.stat().st_size / 1024:.1f} KB")

@@ -84,7 +84,7 @@ class FZChaingun : Chaingun replaces Chaingun
 {
 	Default
 	{
-		Inventory.PickupMessage "拾取了【连环举报】！";
+		Inventory.PickupMessage "拾取了【连环举报阵列】！";
 		AttackSound "fz/report";
 	}
 
@@ -129,7 +129,7 @@ class FZPlasma : PlasmaRifle replaces PlasmaRifle
 {
 	Default
 	{
-		Inventory.PickupMessage "拾取了【净网脉冲】！";
+		Inventory.PickupMessage "拾取了【净网脉冲净化器】！";
 		AttackSound "fz/purify";
 	}
 

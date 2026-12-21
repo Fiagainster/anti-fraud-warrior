@@ -63,61 +63,90 @@ def save(name: str, data: np.ndarray, peak: float) -> None:
 
 
 def scanner() -> None:
-    """Evidence scanner: dry optical "tzk" + two rising barcode-read tones."""
+    """Evidence scanner: optical servo sweep then a rising three-note
+    barcode confirmation (D6-G6-C7), with a short ringing tail.
+    Reads as a handheld instrument, not a shot.
+    """
     rng = np.random.default_rng(1801)
-    tau = t(0.205)
+    tau = t(0.415)
     y = np.zeros_like(tau)
-    # tiny shutter/optical tick (filtered noise, not an impulse boom)
-    tick = rng.normal(0.0, 1.0, int(0.022 * SR))
-    tick = np.diff(tick, prepend=0.0) * (1.0 - np.arange(len(tick)) / len(tick)) ** 3
-    add(y, 0.0, 0.18 * tick)
-    # two clear, slightly rising read beeps: "bi-bing"
-    for start, dur, f0, f1, amp in (
-        (0.010, 0.074, 1480.0, 1780.0, 0.72),
-        (0.101, 0.094, 1975.0, 2460.0, 0.86),
+    # optical servo/scan sweep underneath the beeps: soft rising whirr
+    sw = t(0.175)
+    sfreq = 280.0 + 720.0 * (sw / 0.175) ** 1.6
+    sphase = 2.0 * np.pi * np.cumsum(sfreq) / SR
+    sw_env = np.sin(np.pi * sw / 0.175) ** 1.2
+    servo = 0.19 * (np.sin(sphase) + 0.22 * np.sin(2.0 * sphase + 0.3)) * sw_env
+    add(y, 0.0, servo)
+    # airy scan brush, clearly a sensor, not a detonation transient
+    n = int(0.12 * SR)
+    brush = rng.normal(0.0, 1.0, n)
+    brush = np.convolve(brush, np.ones(7) / 7.0, mode="same")
+    brush *= np.sin(np.pi * np.arange(n) / n) ** 2
+    add(y, 0.0, 0.055 * brush)
+    # three rising barcode-read notes: "di - di - ding", not a gun crack
+    for start, dur, freq, amp, decay in (
+        (0.035, 0.120, 1174.66, 0.57, 0.052),
+        (0.128, 0.120, 1567.98, 0.63, 0.052),
+        (0.225, 0.185, 2093.00, 0.70, 0.085),
     ):
         tt = t(dur)
-        freq = f0 + (f1 - f0) * (tt / dur)
-        phase = 2.0 * np.pi * np.cumsum(freq) / SR
-        env = (1.0 - np.exp(-tt / 0.0025)) * np.exp(-tt / 0.040)
-        tone = (np.sin(phase) + 0.20 * np.sin(2.01 * phase + 0.3)
-                + 0.055 * np.sin(3.02 * phase))
+        # a 4% upward chirp gives each note a scanner-like glint
+        phase = 2.0 * np.pi * np.cumsum(freq * (1.0 + 0.04 * tt / dur)) / SR
+        env = (1.0 - np.exp(-tt / 0.003)) * np.exp(-tt / decay)
+        tone = (np.sin(phase) + 0.17 * np.sin(2.0 * phase + 0.25)
+                + 0.045 * np.sin(3.0 * phase))
         add(y, start, amp * tone * env)
+        # glassy echo of the previous note -- part of a read cycle, not a shot
+        if start > 0.05:
+            add(y, start + 0.060, amp * 0.14 * tone[:max(1, len(tt) - int(0.060 * SR))])
     # gentle telemetry tremolo underneath, keeps it clearly electronic
-    y *= 1.0 + 0.055 * np.sin(2.0 * np.pi * 77.0 * tau)
-    save("fz_device_scanner.wav", y, 0.78)
+    y *= 1.0 + 0.045 * np.sin(2.0 * np.pi * 63.0 * tau)
+    save("fz_device_scanner.wav", y, 0.90)
 
 
 def broadcast() -> None:
-    """Anti-fraud megaphone: PA chime + paper-cone breath, no blast."""
+    """Anti-fraud megaphone: a hard-driven two-burst PA siren through a
+    small horn.  Lower, louder and much more forward than the earlier
+    gentle "ding-dong" chime; no gunshot/explosion crack.
+    """
     rng = np.random.default_rng(2222)
-    tau = t(0.56)
+    tau = t(0.62)
     y = np.zeros_like(tau)
-    # push-to-talk squelch: filtered breath
-    n = int(0.055 * SR)
-    nz = lowpass(rng.normal(0.0, 1.0, n), 0.20)
-    nz *= (1.0 - np.arange(n) / n) ** 1.5
-    add(y, 0.0, 0.22 * nz)
-    # descending two-note PA chime (G5 -> E5), with odd harmonics for a
-    # small loudspeaker horn rather than a musical bell
-    for start, dur, freq, amp in (
-        (0.035, 0.180, 783.99, 0.62),
-        (0.202, 0.300, 659.25, 0.88),
-    ):
-        tt = t(dur)
-        # slight downward droop as a public-address chime settles
-        freq_track = freq * (1.0 - 0.018 * (1.0 - np.exp(-tt / 0.045)))
-        phase = 2.0 * np.pi * np.cumsum(freq_track) / SR
-        wave_ = (np.sin(phase) + 0.34 * np.sin(2.0 * phase + 0.25)
-                 + 0.19 * np.sin(3.0 * phase + 0.4)
-                 + 0.07 * np.sin(5.0 * phase))
-        env = (1.0 - np.exp(-tt / 0.013)) * np.exp(-tt / (0.105 if start < 0.1 else 0.17))
-        # loudspeaker flutter/rattle
-        env *= 1.0 + 0.085 * np.sin(2.0 * np.pi * 47.0 * tt + 0.4)
-        add(y, start, amp * wave_ * env)
-    # soft saturation -> megaphone presence without gunshot crack
-    y = np.tanh(y * 1.35)
-    save("fz_device_broadcast.wav", y, 0.86)
+    # push-to-talk squelch click, then the horn itself
+    n = int(0.030 * SR)
+    nz = lowpass(rng.normal(0.0, 1.0, n), 0.24)
+    nz *= (1.0 - np.arange(n) / n) ** 2
+    add(y, 0.0, 0.13 * nz)
+    # two urgent "wee-oo" bursts: rise, drop, rise higher, settle on a
+    # held warning tone. These are frequencies (not phase) so the horn
+    # never clicks at a control point.
+    kt = np.array([0.015, 0.055, 0.120, 0.170, 0.205, 0.250, 0.320, 0.385,
+                   0.425, 0.470, 0.540, 0.600, 0.620])
+    kf = np.array([560.0, 710.0, 925.0, 930.0, 585.0, 520.0, 790.0, 980.0,
+                   985.0, 630.0, 560.0, 540.0, 520.0])
+    freq = np.interp(tau, kt, kf)
+    # small rough edge of a cheap PA cone (frequency modulation)
+    freq *= 1.0 + 0.008 * np.sin(2.0 * np.pi * 31.0 * tau)
+    phase = 2.0 * np.pi * np.cumsum(freq) / SR
+    # brassy odd/even horn harmonics, plus a slightly detuned twin cone
+    horn = np.zeros_like(tau)
+    for k in range(1, 11):
+        horn += np.sin(k * phase + 0.13 * k) / (k ** 0.92)
+    phase2 = 2.0 * np.pi * np.cumsum(freq * 1.007) / SR
+    horn += 0.45 * (np.sin(phase2) + 0.42 * np.sin(2.0 * phase2 + 0.2)
+                    + 0.20 * np.sin(3.0 * phase2))
+    horn += 0.24 * np.sin(0.5 * phase + 0.2)  # low chest of the horn
+    # firm attack, sustained body, short mechanical release
+    env = np.clip(tau / 0.014, 0, 1) * np.clip((0.62 - tau) / 0.042, 0, 1)
+    # body flutter is audible but restrained; no fuse/noise burst
+    env *= 1.0 + 0.06 * np.sin(2.0 * np.pi * 41.0 * tau)
+    horn *= env
+    # drive it hot: tanh adds the gritty midrange of a real megaphone and
+    # raises RMS far above the old soft chime
+    # Keep it hot but not flattened into a square wave: the first version
+    # was so driven that pitch and the two wee-oo contours disappeared.
+    y += np.tanh((horn / 2.2) * 1.15)
+    save("fz_device_broadcast.wav", y, 0.97)
 
 
 def report() -> None:
