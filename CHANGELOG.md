@@ -2,6 +2,13 @@
 
 > 当前版本：v1.8.0（2026-12-21）。更早版本见 GitHub Releases。
 
+## 未发版修复 · 反诈喇叭改为已确认的 A/B/C 人声顺序轮换（2026-12-21 晚，第五轮）
+
+- **用户听感裁定**：上一轮接入的 0.62s 双段汽笛仍不满意；纯铜管号角也明确不行。已试听后确认的三条人声可用：A 男声「别转账！」、B 女声「警惕诈骗！」、C 男声「这是诈骗！」。全部为离线 Windows SAPI 中文语音（Microsoft Kangkang / Huihui Desktop），再过仓库 `tools/gen_broadcast_voices.py` 的 PA 处理：带通310–3550Hz、鼻腔/空气共振、热过载、44/87/139ms短反射、30ms推键反馈fizz；原始TTS存 `art/audio/broadcast_raw/`，元数据 `art/audio/broadcast_voices.json`，素材登记已补。
+- **游戏内实现**：删除旧 `game/sounds/fz_device_broadcast.wav` 并把 `gen_device_sfx.py` 的喇叭合成函数/文档清掉（现只生成 scanner/report/purifier 三件）；`SNDINFO` 挂载 `fz/broadcast_01..03 → fz_broadcast_01..03.wav`；`FZShotgun.AttackSound ""` 关闭自动播报，Fire 动作调用 `FZPlayer.NextBroadcastVoice()` 只播一次。`FZPlayer.mBroadcastCursor` 默认0，每发 `(cursor+1)%3`，所以是 **01→02→03→01**，不随机也不重复同一句。实测按住4.3秒连续开火日志依次 `broadcast voice 0,1,2,0,1`（临时诊断已删），每条0.837/1.000/1.037s，均短于1.257s开火间隔；无未知音效/脚本错误。
+- **更多试听样本（不写入游戏）**：做17条池：01 男「别转账！」/02 女「警惕诈骗！」/03 男「这是诈骗！」（已接入）；04 男「不要汇款！」/05 女「别信别转！」/06 男「立刻挂断！」/07 女「不要共享屏幕！」/08 男「先核实再转账！」/09 女「刷单都是诈骗！」/10 男「通缉令是假的！」/11 女「陌生链接别点！」/12 男「验证码别给！」/13 女「个人信息别乱给！」/14 男「快停下！」/15 女「别急着转账！」/16 男「这是诈骗电话！」/17 女「安全账户不存在！」。新增14条已做 PA 处理并逐条限制成品≤1.22s；文件、逐条MP3、`index.txt` 与 `manifest.json` 在 `dist/audio_preview/broadcast_pool_audition/`；三段分组试听为 `group_1_lines_01-06.mp3`、`group_2_lines_07-12.mp3`、`group_3_lines_13-17.mp3`。**未复制到 `game/sounds/`、未挂 SNDINFO、未进构建**；等用户听完选择“全加/只加哪些”后再扩充轮换池。
+- **验证**：本轮未跑 bossphase/retry 等长机器人；`check` 预编译通过；已批准轮换在出厂 FZShotgun 上短测通过；`static` 结果见验收文档，当前本地 dist 重打后再同步。
+
 ## 未发版修复 · 真正换掉起始武器、重编标题曲（2026-12-21 晚，第四轮）
 
 - **你听到的确是原版手枪声，根因是起始道具没换类**：`FZPlayer.StartItem "Pistol"` 不经过 `replaces` 映射，实际生成的是引擎原版 `Pistol`；它和 `FZPistol` 共用 `PISG` 贴图，所以画面是新取证终端，但 `Fire` 没进 `FZPistol` 的 Action，仍播原版 `weapons/pistol`，并绕过自定义射速/后坐。已改为 `Player.StartItem "FZPistol"`。实测无任何展示道具时连续按开火，日志进入自定义 Fire 块，终端现在真正播放 `fz/scanner → fz_device_scanner.wav`（0.415s 光学扫频 + D6-G6-C7 三连读码）。

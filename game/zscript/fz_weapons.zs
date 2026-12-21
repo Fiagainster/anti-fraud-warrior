@@ -48,7 +48,9 @@ class FZShotgun : Shotgun replaces Shotgun
 	Default
 	{
 		Inventory.PickupMessage "拾取了【反诈喇叭】！";
-		AttackSound "fz/broadcast";
+		// 音效由下面的 Fire Action 按开火次数轮换；关闭 A_FireBullets 的自动播报，
+		// 否则它会拿默认 AttackSound 叠在轮换语音上。
+		AttackSound "";
 	}
 
 	States
@@ -57,7 +59,9 @@ class FZShotgun : Shotgun replaces Shotgun
 		SHTG A 3;
 		SHTG A 7
 			{
-				A_PlaySound("fz/broadcast", CHAN_WEAPON);
+				FZPlayer voicePl = FZPlayer(self);
+				if (voicePl != null)
+					A_PlaySound(voicePl.NextBroadcastVoice(), CHAN_WEAPON);
 				A_FireBullets(5.6, 0, 7, 12, "BulletPuff");
 			}
 		SHTG B 5;
@@ -265,6 +269,19 @@ class FZRedCard : RedCard replaces RedCard
 // Player.StartItem 在子类里是累加的，不会覆盖父类那几条。
 class FZPlayer : DoomPlayer replaces DoomPlayer
 {
+	// 反诈喇叭已确认的A/B/C三条人声：01男“别转账！”→02女“警惕诈骗！”
+	// →03男“这是诈骗！”顺序循环，不随机、不马上重复同一条。
+	int mBroadcastCursor;
+
+	sound NextBroadcastVoice()
+	{
+		int idx = mBroadcastCursor % 3;
+		mBroadcastCursor = (mBroadcastCursor + 1) % 3;
+		if (idx == 0) return "fz/broadcast_01";
+		if (idx == 1) return "fz/broadcast_02";
+		return "fz/broadcast_03";
+	}
+
 	Default
 	{
 		// 2026-12-08 difficulty pass: the new monster abilities made even the

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Original synthesized fire cues for the four anti-fraud devices.
+"""Original synthesized fire cues for three non-voice anti-fraud devices.
+
+The fourth device, the anti-fraud megaphone, now uses the user-approved
+rotation of voiced PA lines in game/sounds/fz_broadcast_01..03.wav.
 
 These deliberately contain no gunshot/explosion transients:
 
   fz_device_scanner.wav    evidence terminal: two-phase optical scan chirp
-  fz_device_broadcast.wav  anti-fraud megaphone: PA "ding-dong" alert
   fz_device_report.wav     report relay: short upward notification tick
   fz_device_purifier.wav   net purifier: soft airflow sweep + sparkle bell
 
@@ -104,51 +106,6 @@ def scanner() -> None:
     save("fz_device_scanner.wav", y, 0.90)
 
 
-def broadcast() -> None:
-    """Anti-fraud megaphone: a hard-driven two-burst PA siren through a
-    small horn.  Lower, louder and much more forward than the earlier
-    gentle "ding-dong" chime; no gunshot/explosion crack.
-    """
-    rng = np.random.default_rng(2222)
-    tau = t(0.62)
-    y = np.zeros_like(tau)
-    # push-to-talk squelch click, then the horn itself
-    n = int(0.030 * SR)
-    nz = lowpass(rng.normal(0.0, 1.0, n), 0.24)
-    nz *= (1.0 - np.arange(n) / n) ** 2
-    add(y, 0.0, 0.13 * nz)
-    # two urgent "wee-oo" bursts: rise, drop, rise higher, settle on a
-    # held warning tone. These are frequencies (not phase) so the horn
-    # never clicks at a control point.
-    kt = np.array([0.015, 0.055, 0.120, 0.170, 0.205, 0.250, 0.320, 0.385,
-                   0.425, 0.470, 0.540, 0.600, 0.620])
-    kf = np.array([560.0, 710.0, 925.0, 930.0, 585.0, 520.0, 790.0, 980.0,
-                   985.0, 630.0, 560.0, 540.0, 520.0])
-    freq = np.interp(tau, kt, kf)
-    # small rough edge of a cheap PA cone (frequency modulation)
-    freq *= 1.0 + 0.008 * np.sin(2.0 * np.pi * 31.0 * tau)
-    phase = 2.0 * np.pi * np.cumsum(freq) / SR
-    # brassy odd/even horn harmonics, plus a slightly detuned twin cone
-    horn = np.zeros_like(tau)
-    for k in range(1, 11):
-        horn += np.sin(k * phase + 0.13 * k) / (k ** 0.92)
-    phase2 = 2.0 * np.pi * np.cumsum(freq * 1.007) / SR
-    horn += 0.45 * (np.sin(phase2) + 0.42 * np.sin(2.0 * phase2 + 0.2)
-                    + 0.20 * np.sin(3.0 * phase2))
-    horn += 0.24 * np.sin(0.5 * phase + 0.2)  # low chest of the horn
-    # firm attack, sustained body, short mechanical release
-    env = np.clip(tau / 0.014, 0, 1) * np.clip((0.62 - tau) / 0.042, 0, 1)
-    # body flutter is audible but restrained; no fuse/noise burst
-    env *= 1.0 + 0.06 * np.sin(2.0 * np.pi * 41.0 * tau)
-    horn *= env
-    # drive it hot: tanh adds the gritty midrange of a real megaphone and
-    # raises RMS far above the old soft chime
-    # Keep it hot but not flattened into a square wave: the first version
-    # was so driven that pitch and the two wee-oo contours disappeared.
-    y += np.tanh((horn / 2.2) * 1.15)
-    save("fz_device_broadcast.wav", y, 0.97)
-
-
 def report() -> None:
     """Report relay: compact rising 'bip' like a confirmed ticket."""
     rng = np.random.default_rng(3333)
@@ -200,7 +157,6 @@ def purifier() -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     scanner()
-    broadcast()
     report()
     purifier()
 

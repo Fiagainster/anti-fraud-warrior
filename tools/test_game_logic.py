@@ -1710,12 +1710,17 @@ def test_r3_assets() -> None:
                 legacy_blank.append(nm + ":visible")
         check("旧 PISF/SHTF 枪口闪光已用透明图覆盖", not legacy_blank,
               ",".join(legacy_blank))
-        new_sounds = ("fz/scanner", "fz/broadcast", "fz/report", "fz/purify")
-        new_wavs = ("fz_device_scanner.wav", "fz_device_broadcast.wav",
+        new_sounds = ("fz/scanner", "fz/report", "fz/purify")
+        new_wavs = ("fz_device_scanner.wav",
                     "fz_device_report.wav", "fz_device_purifier.wav")
-        check("四件反诈道具不再引用旧枪声，换用四套专属合成提示音",
+        voice_sounds = ("fz/broadcast_01", "fz/broadcast_02", "fz/broadcast_03")
+        voice_wavs = ("fz_broadcast_01.wav", "fz_broadcast_02.wav", "fz_broadcast_03.wav")
+        check("四件道具不再引用旧枪声；终端/举报/净化用合成提示，喇叭用已批准的三条人声",
               all(x in wep_src for x in new_sounds)
               and all(("sounds/" + x) in snd for x in new_wavs)
+              and all(x in snd for x in voice_sounds)
+              and all(("sounds/" + x) in snd for x in voice_wavs)
+              and re.search(r"\$sound\s+fz/broadcast\s", snd) is None
               and not re.search(r'fz/(pistol|shotgun|chaingun|plasma)\b', wep_src))
         wep_clean = strip_comments(wep_src)
         check("出生武器直接发FZPistol（不再误发只共用贴图的原版Pistol）",
@@ -1723,9 +1728,19 @@ def test_r3_assets() -> None:
               and 'Player.StartItem "Pistol";' not in wep_clean
               and 'AttackSound "fz/scanner";' in wep_clean
               and 'A_PlaySound("fz/scanner", CHAN_WEAPON);' in wep_clean)
-        check("四套装置提示音 WAV 均已生成（非空）",
+        check("装置合成音与三条人声 WAV 均已入库（非空）",
               all((GAME / "sounds" / x).exists()
-                  and (GAME / "sounds" / x).stat().st_size > 8000 for x in new_wavs))
+                  and (GAME / "sounds" / x).stat().st_size > 8000
+                  for x in new_wavs + voice_wavs)
+              and not (GAME / "sounds" / "fz_device_broadcast.wav").exists())
+        check("已确认喇叭按01→02→03顺序轮换，单次显式播报不与AttackSound叠放",
+              'AttackSound "";' in wep_clean and "mBroadcastCursor" in wep_clean
+              and "sound NextBroadcastVoice()" in wep_clean
+              and 'return "fz/broadcast_01";' in wep_clean
+              and 'return "fz/broadcast_02";' in wep_clean
+              and 'return "fz/broadcast_03";' in wep_clean
+              and "A_PlaySound(voicePl.NextBroadcastVoice(), CHAN_WEAPON);" in wep_clean
+              and "fz/brass" not in wep_clean and "fanfare" not in wep_clean.lower())
         try:
             import wave
             import numpy as np
@@ -1736,11 +1751,12 @@ def test_r3_assets() -> None:
                     return len(dat) / w.getframerate(), float(abs(dat).max()), float(np.sqrt((dat * dat).mean()))
 
             sdur, speak, srms = _wav_metrics("fz_device_scanner.wav")
-            bdur, bpeak, brms = _wav_metrics("fz_device_broadcast.wav")
             check("取证终端改为更长的三连读码提示（不再是短枪响）",
                   sdur >= 0.36 and speak >= 0.85, "%.3fs peak %.2f" % (sdur, speak))
-            check("反诈喇叭第二版更响、更硬（RMS>0.42、峰值>0.93）",
-                  brms > 0.42 and bpeak > 0.93, "rms %.3f peak %.2f" % (brms, bpeak))
+            vstats = [_wav_metrics(x) for x in voice_wavs]
+            check("喇叭三条批准人声都短于每次开火的1.257秒间隔且清晰有峰",
+                  all(0.75 <= d <= 1.23 and peak > 0.94 for d, peak, rms in vstats),
+                  "; ".join("%.3fs peak %.2f" % (d, peak) for d, peak, rms in vstats))
         except Exception as e:  # noqa: BLE001
             check("新音效响度检查可运行", False, str(e))
         try:

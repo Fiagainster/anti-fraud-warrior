@@ -1,0 +1,149 @@
+{
+ "notes": "Microsoft Kangkang / Huihui Desktop are offline Windows SAPI Chinese voices. Raw TTS is in art/audio/broadcast_raw for 01-03; approved lines only are loaded by the game.",
+ "approved_in_game": [
+  {
+   "id": "01",
+   "voice": "Microsoft Kangkang",
+   "voice_style": "male",
+   "rate": 2,
+   "text": "别转账！",
+   "file": "game/sounds/fz_broadcast_01.wav",
+   "durationSec": 0.8371,
+   "processing": "tools/gen_broadcast_voices.py"
+  },
+  {
+   "id": "02",
+   "voice": "Microsoft Huihui Desktop",
+   "voice_style": "female",
+   "rate": 2,
+   "text": "警惕诈骗！",
+   "file": "game/sounds/fz_broadcast_02.wav",
+   "durationSec": 0.9996,
+   "processing": "tools/gen_broadcast_voices.py"
+  },
+  {
+   "id": "03",
+   "voice": "Microsoft Kangkang",
+   "voice_style": "male",
+   "rate": 2,
+   "text": "这是诈骗！",
+   "file": "game/sounds/fz_broadcast_03.wav",
+   "durationSec": 1.0366,
+   "processing": "tools/gen_broadcast_voices.py"
+  }
+ ],
+ "pending_audition": [
+  {
+   "id": "04",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "不要汇款！",
+   "rate": 2,
+   "duration_sec": 0.975
+  },
+  {
+   "id": "05",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "别信别转！",
+   "rate": 2,
+   "duration_sec": 1.049
+  },
+  {
+   "id": "06",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "立刻挂断！",
+   "rate": 2,
+   "duration_sec": 0.971
+  },
+  {
+   "id": "07",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "不要共享屏幕！",
+   "rate": 2,
+   "duration_sec": 1.188
+  },
+  {
+   "id": "08",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "先核实再转账！",
+   "rate": 3,
+   "duration_sec": 1.188
+  },
+  {
+   "id": "09",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "刷单都是诈骗！",
+   "rate": 2,
+   "duration_sec": 1.213
+  },
+  {
+   "id": "10",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "通缉令是假的！",
+   "rate": 2,
+   "duration_sec": 1.188
+  },
+  {
+   "id": "11",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "陌生链接别点！",
+   "rate": 2,
+   "duration_sec": 1.188
+  },
+  {
+   "id": "12",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "验证码别给！",
+   "rate": 2,
+   "duration_sec": 1.141
+  },
+  {
+   "id": "13",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "个人信息别乱给！",
+   "rate": 4,
+   "duration_sec": 1.188
+  },
+  {
+   "id": "14",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "快停下！",
+   "rate": 2,
+   "duration_sec": 0.89
+  },
+  {
+   "id": "15",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "别急着转账！",
+   "rate": 3,
+   "duration_sec": 1.007
+  },
+  {
+   "id": "16",
+   "voice_style": "male",
+   "voice": "Microsoft Kangkang",
+   "text": "这是诈骗电话！",
+   "rate": 2,
+   "duration_sec": 1.191
+  },
+  {
+   "id": "17",
+   "voice_style": "female",
+   "voice": "Microsoft Huihui Desktop",
+   "text": "安全账户不存在！",
+   "rate": 4,
+   "duration_sec": 1.188
+  }
+ ]
+}
