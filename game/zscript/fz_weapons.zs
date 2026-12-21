@@ -29,7 +29,9 @@ class FZPistol : Pistol replaces Pistol
 		PISG D 3;
 		PISG C 4;
 		PISG E 2;
-		PISG C 3 A_ReFire;
+		// 必须显式传 "Flash"：无参 A_ReFire 的连发重射会按父类
+		// Doom 默认闪光重取 PISF，于是首枪正常、连射又冒出旧手枪火。
+		PISG C 3 A_ReFire("Flash");
 		Goto Ready;
 	Flash:
 		// 父类 Pistol 的 PISF 是旧手枪枪口火焰，位置对不上新取证终端。
@@ -61,7 +63,7 @@ class FZShotgun : Shotgun replaces Shotgun
 		SHTG C 5;
 		SHTG B 5;
 		SHTG A 3;
-		SHTG A 7 A_Refire;
+		SHTG A 7 A_ReFire("Flash");
 		Goto Ready;
 	Flash:
 		// 父类 Shotgun 的 SHTF 是旧霰弹枪烟火，会飘在喇叭外面。
@@ -101,7 +103,7 @@ class FZChaingun : Chaingun replaces Chaingun
 		CHGG F 0
 			{
 				A_Light0();
-				A_ReFire();
+				A_ReFire("Flash");
 			}
 		Goto Ready;
 	Flash:
@@ -139,7 +141,7 @@ class FZPlasma : PlasmaRifle replaces PlasmaRifle
 		PLSG B 2 A_Light2;
 		PLSG C 2;
 		PLSG D 2 A_Light0;
-		PLSG E 1 A_ReFire;
+		PLSG E 1 A_ReFire("Flash");
 		Goto Ready;
 	Flash:
 		TNT1 A 0 A_Light1;

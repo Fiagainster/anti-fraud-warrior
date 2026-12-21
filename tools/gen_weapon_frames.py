@@ -41,6 +41,10 @@ from fix_offsets import desired_offset, rewrite  # noqa: E402
 RAW = ROOT / "art" / "weapons" / "raw"
 OUT = ROOT / "game" / "sprites"
 PREVIEW = ROOT / "_staging" / "weapon_preview.png"
+# Freedoom's old muzzle flashes. Even with the custom Flash state, the
+# engine's refire path can keep the parent weapon's default flash state;
+# blank overrides in our later-loaded pk3 make that fallback invisible.
+LEGACY_FLASH_OVERRIDES = ("PISFA0.png", "SHTFA0.png", "SHTFB0.png")
 
 # base (w,h) is the visible master. Each frame is a pose `(rise, tilt_deg, dx)`:
 #   * the glove/forearm bottom stays pinned to the bottom row — recoil is done
@@ -311,6 +315,11 @@ def main() -> int:
     ap.add_argument("--preview", action="store_true")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    for legacy in LEGACY_FLASH_OVERRIDES:
+        dst = OUT / legacy
+        blank = Image.new("RGBA", (1, 1), (0, 0, 0, 0))
+        blank.save(dst)
+        rewrite(dst, *desired_offset(legacy[:4], 1, 1), backup=False)
     frames_to_show: list[tuple[str, Image.Image]] = []
     for name in ([args.weapon] if args.weapon else list(SPEC)):
         sp = SPEC[name]

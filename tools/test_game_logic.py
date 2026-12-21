@@ -1661,6 +1661,20 @@ def test_r3_assets() -> None:
               "PISG D 3;" in wep_src and "CHGG C 1;" in wep_src
               and "CHGG E 2;" in wep_src and "PLSG C 2;" in wep_src
               and "PLSG D 2" in wep_src and "SHTG B 5;" in wep_src)
+        check("连发重射都显式绑定自定 Flash（不再回退父类 PISF/SHTF）",
+              wep_src.count('A_ReFire("Flash")') == 4
+              and not re.search(r'A_Re[Ff]ire\s*(?:;|\))', wep_src))
+        legacy_blank = []
+        for nm in ("PISFA0", "SHTFA0", "SHTFB0"):
+            p = spr / (nm + ".png")
+            if not p.exists():
+                legacy_blank.append(nm + ":missing")
+                continue
+            lim = Image.open(p).convert("RGBA")
+            if lim.getbbox() is not None:
+                legacy_blank.append(nm + ":visible")
+        check("旧 PISF/SHTF 枪口闪光已用透明图覆盖", not legacy_blank,
+              ",".join(legacy_blank))
     except Exception as e:  # noqa: BLE001
         check("武器后坐帧审计可运行", False, str(e))
 
