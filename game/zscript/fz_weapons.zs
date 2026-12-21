@@ -269,17 +269,41 @@ class FZRedCard : RedCard replaces RedCard
 // Player.StartItem 在子类里是累加的，不会覆盖父类那几条。
 class FZPlayer : DoomPlayer replaces DoomPlayer
 {
-	// 反诈喇叭已确认的A/B/C三条人声：01男“别转账！”→02女“警惕诈骗！”
-	// →03男“这是诈骗！”顺序循环，不随机、不马上重复同一条。
-	int mBroadcastCursor;
+	// 反诈喇叭已确认的17条人声。每次开火从01..17随机抽一条；如果抽到
+	// 上一发同一句，就向前随机跳1..16位，保证不会连续两次重复同一句。
+	// 文案与声线见 art/audio/broadcast_voices.json；全部成品都短于
+	// 1.257秒开火间隔。
+	int mLastBroadcast;
+	int mBroadcastPicks;
 
 	sound NextBroadcastVoice()
 	{
-		int idx = mBroadcastCursor % 3;
-		mBroadcastCursor = (mBroadcastCursor + 1) % 3;
-		if (idx == 0) return "fz/broadcast_01";
-		if (idx == 1) return "fz/broadcast_02";
-		return "fz/broadcast_03";
+		int idx = Random(0, 16);
+		if (mBroadcastPicks > 0 && idx == mLastBroadcast)
+			idx = (idx + Random(1, 16)) % 17;
+		mLastBroadcast = idx;
+		mBroadcastPicks++;
+		switch (idx)
+		{
+			case 0: return "fz/broadcast_01";
+			case 1: return "fz/broadcast_02";
+			case 2: return "fz/broadcast_03";
+			case 3: return "fz/broadcast_04";
+			case 4: return "fz/broadcast_05";
+			case 5: return "fz/broadcast_06";
+			case 6: return "fz/broadcast_07";
+			case 7: return "fz/broadcast_08";
+			case 8: return "fz/broadcast_09";
+			case 9: return "fz/broadcast_10";
+			case 10: return "fz/broadcast_11";
+			case 11: return "fz/broadcast_12";
+			case 12: return "fz/broadcast_13";
+			case 13: return "fz/broadcast_14";
+			case 14: return "fz/broadcast_15";
+			case 15: return "fz/broadcast_16";
+			case 16: return "fz/broadcast_17";
+		}
+		return "fz/broadcast_01";
 	}
 
 	Default

@@ -1,5 +1,5 @@
 {
- "notes": "Microsoft Kangkang / Huihui Desktop are offline Windows SAPI Chinese voices. Raw TTS is in art/audio/broadcast_raw for 01-03; approved lines only are loaded by the game.",
+ "notes": "All 17 lines below were auditioned and approved by the user on 2026-12-21 and are loaded by the game. Microsoft Kangkang / Huihui Desktop are offline Windows SAPI Chinese voices; raw TTS is kept in art/audio/broadcast_raw/. FZPlayer.NextBroadcastVoice() selects randomly from 01..17 each shot and guarantees no immediate repeat of the previous line.",
  "approved_in_game": [
   {
    "id": "01",
@@ -7,6 +7,7 @@
    "voice_style": "male",
    "rate": 2,
    "text": "别转账！",
+   "raw_file": "art/audio/broadcast_raw/male_biezhuang.wav",
    "file": "game/sounds/fz_broadcast_01.wav",
    "durationSec": 0.8371,
    "processing": "tools/gen_broadcast_voices.py"
@@ -17,6 +18,7 @@
    "voice_style": "female",
    "rate": 2,
    "text": "警惕诈骗！",
+   "raw_file": "art/audio/broadcast_raw/female_jingti.wav",
    "file": "game/sounds/fz_broadcast_02.wav",
    "durationSec": 0.9996,
    "processing": "tools/gen_broadcast_voices.py"
@@ -27,123 +29,165 @@
    "voice_style": "male",
    "rate": 2,
    "text": "这是诈骗！",
+   "raw_file": "art/audio/broadcast_raw/male_zhashipian.wav",
    "file": "game/sounds/fz_broadcast_03.wav",
    "durationSec": 1.0366,
    "processing": "tools/gen_broadcast_voices.py"
-  }
- ],
- "pending_audition": [
+  },
   {
    "id": "04",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "不要汇款！",
+   "voice_style": "male",
    "rate": 2,
-   "duration_sec": 0.975
+   "text": "不要汇款！",
+   "raw_file": "art/audio/broadcast_raw/04.wav",
+   "file": "game/sounds/fz_broadcast_04.wav",
+   "durationSec": 0.9746,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "05",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "别信别转！",
+   "voice_style": "female",
    "rate": 2,
-   "duration_sec": 1.049
+   "text": "别信别转！",
+   "raw_file": "art/audio/broadcast_raw/05.wav",
+   "file": "game/sounds/fz_broadcast_05.wav",
+   "durationSec": 1.0486,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "06",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "立刻挂断！",
+   "voice_style": "male",
    "rate": 2,
-   "duration_sec": 0.971
+   "text": "立刻挂断！",
+   "raw_file": "art/audio/broadcast_raw/06.wav",
+   "file": "game/sounds/fz_broadcast_06.wav",
+   "durationSec": 0.971,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "07",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "不要共享屏幕！",
+   "voice_style": "female",
    "rate": 2,
-   "duration_sec": 1.188
+   "text": "不要共享屏幕！",
+   "raw_file": "art/audio/broadcast_raw/07.wav",
+   "file": "game/sounds/fz_broadcast_07.wav",
+   "durationSec": 1.188,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "08",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "先核实再转账！",
+   "voice_style": "male",
    "rate": 3,
-   "duration_sec": 1.188
+   "text": "先核实再转账！",
+   "raw_file": "art/audio/broadcast_raw/08.wav",
+   "file": "game/sounds/fz_broadcast_08.wav",
+   "durationSec": 1.188,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "09",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "刷单都是诈骗！",
+   "voice_style": "female",
    "rate": 2,
-   "duration_sec": 1.213
+   "text": "刷单都是诈骗！",
+   "raw_file": "art/audio/broadcast_raw/09.wav",
+   "file": "game/sounds/fz_broadcast_09.wav",
+   "durationSec": 1.2127,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "10",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "通缉令是假的！",
+   "voice_style": "male",
    "rate": 2,
-   "duration_sec": 1.188
+   "text": "通缉令是假的！",
+   "raw_file": "art/audio/broadcast_raw/10.wav",
+   "file": "game/sounds/fz_broadcast_10.wav",
+   "durationSec": 1.188,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "11",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "陌生链接别点！",
+   "voice_style": "female",
    "rate": 2,
-   "duration_sec": 1.188
+   "text": "陌生链接别点！",
+   "raw_file": "art/audio/broadcast_raw/11.wav",
+   "file": "game/sounds/fz_broadcast_11.wav",
+   "durationSec": 1.188,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "12",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "验证码别给！",
+   "voice_style": "male",
    "rate": 2,
-   "duration_sec": 1.141
+   "text": "验证码别给！",
+   "raw_file": "art/audio/broadcast_raw/12.wav",
+   "file": "game/sounds/fz_broadcast_12.wav",
+   "durationSec": 1.1406,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "13",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "个人信息别乱给！",
+   "voice_style": "female",
    "rate": 4,
-   "duration_sec": 1.188
+   "text": "个人信息别乱给！",
+   "raw_file": "art/audio/broadcast_raw/13.wav",
+   "file": "game/sounds/fz_broadcast_13.wav",
+   "durationSec": 1.188,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "14",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "快停下！",
+   "voice_style": "male",
    "rate": 2,
-   "duration_sec": 0.89
+   "text": "快停下！",
+   "raw_file": "art/audio/broadcast_raw/14.wav",
+   "file": "game/sounds/fz_broadcast_14.wav",
+   "durationSec": 0.8903,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "15",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "别急着转账！",
+   "voice_style": "female",
    "rate": 3,
-   "duration_sec": 1.007
+   "text": "别急着转账！",
+   "raw_file": "art/audio/broadcast_raw/15.wav",
+   "file": "game/sounds/fz_broadcast_15.wav",
+   "durationSec": 1.0074,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "16",
-   "voice_style": "male",
    "voice": "Microsoft Kangkang",
-   "text": "这是诈骗电话！",
+   "voice_style": "male",
    "rate": 2,
-   "duration_sec": 1.191
+   "text": "这是诈骗电话！",
+   "raw_file": "art/audio/broadcast_raw/16.wav",
+   "file": "game/sounds/fz_broadcast_16.wav",
+   "durationSec": 1.1913,
+   "processing": "tools/gen_broadcast_voices.py"
   },
   {
    "id": "17",
-   "voice_style": "female",
    "voice": "Microsoft Huihui Desktop",
-   "text": "安全账户不存在！",
+   "voice_style": "female",
    "rate": 4,
-   "duration_sec": 1.188
+   "text": "安全账户不存在！",
+   "raw_file": "art/audio/broadcast_raw/17.wav",
+   "file": "game/sounds/fz_broadcast_17.wav",
+   "durationSec": 1.188,
+   "processing": "tools/gen_broadcast_voices.py"
   }
- ]
+ ],
+ "selection": "random_no_immediate_repeat"
 }

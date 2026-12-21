@@ -47,8 +47,8 @@ build_music.py   渲染 + 环境层 + 循环折叠 + −16 LUFS 归一 + OGG q5 
 > 2026-12-21 标题曲 v2：`title.json` 改由仓库内 `tools/title_theme_v2_score.py`
 > 生成（9轨、1523音符）。外部工程只调用 anyaudio 本地 SoundFont 渲染新谱，
 > 再用 `build_music.py` 做循环折叠、−16 LUFS 母带与 OGG 封装；旧《悬置》
-> 可从 git 历史取回。反诈喇叭已确认的01/02/03人声已进 `game/sounds/`；
-> 另外14条候选只放在 `dist/audio_preview/broadcast_pool_audition/`，
-> 不在游戏或本 manifest 中，待用户选定后才扩充轮换池。
+> 可从 git 历史取回。反诈喇叭17条已确认人声全部在 `game/sounds/` 并按
+> 随机抽取且不连续重复；试听副本在 `dist/audio_preview/broadcast_pool_audition/`，
+> 不属于配乐 manifest。
 
 格式细则见本文件；游戏内音频资产总览见 `docs/音频与配音.md`。

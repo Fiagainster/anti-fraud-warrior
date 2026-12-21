@@ -9,6 +9,20 @@ $sound fz/purify          sounds/fz_device_purifier.wav
 $sound fz/broadcast_01    sounds/fz_broadcast_01.wav
 $sound fz/broadcast_02    sounds/fz_broadcast_02.wav
 $sound fz/broadcast_03    sounds/fz_broadcast_03.wav
+$sound fz/broadcast_04    sounds/fz_broadcast_04.wav
+$sound fz/broadcast_05    sounds/fz_broadcast_05.wav
+$sound fz/broadcast_06    sounds/fz_broadcast_06.wav
+$sound fz/broadcast_07    sounds/fz_broadcast_07.wav
+$sound fz/broadcast_08    sounds/fz_broadcast_08.wav
+$sound fz/broadcast_09    sounds/fz_broadcast_09.wav
+$sound fz/broadcast_10    sounds/fz_broadcast_10.wav
+$sound fz/broadcast_11    sounds/fz_broadcast_11.wav
+$sound fz/broadcast_12    sounds/fz_broadcast_12.wav
+$sound fz/broadcast_13    sounds/fz_broadcast_13.wav
+$sound fz/broadcast_14    sounds/fz_broadcast_14.wav
+$sound fz/broadcast_15    sounds/fz_broadcast_15.wav
+$sound fz/broadcast_16    sounds/fz_broadcast_16.wav
+$sound fz/broadcast_17    sounds/fz_broadcast_17.wav
 
 // ---- 拾取 ----
 $sound fz/evidence        sounds/fz_evidence.wav

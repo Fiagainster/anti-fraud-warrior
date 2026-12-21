@@ -2,6 +2,14 @@
 
 > 当前版本：v1.8.0（2026-12-21）。更早版本见 GitHub Releases。
 
+## 未发版功能 · 反诈喇叭全17条已确认人声 + 随机不连播（2026-12-21 晚，第六轮）
+
+- **用户确认全收，后改为随机播放**：04–17 的14条新候选经试听全部通过。将 `dist/audio_preview/broadcast_pool_audition/line_04..17_*.wav` 原样复制为 `game/sounds/fz_broadcast_04..17.wav`；`SNDINFO` 增加 `fz/broadcast_04..17` 全部挂到对应 WAV。至此17条全是正式游戏资产，不再有候选资产。
+- **随机器（最终实现）**：按用户“可以改成是随机播放”，`FZPlayer.NextBroadcastVoice()` 不再是固定游标。每次先 `Random(0,16)` 抽取；若已经是第二发以上且抽到上一发同一条 `mLastBroadcast`，则向前 `Random(1,16)` 位模17，保证相邻两次绝不重复；记录 `mLastBroadcast`、`mBroadcastPicks`，switch 0..16 返回 `fz/broadcast_01..17`。`FZShotgun.AttackSound ""` 保持不变，仍只有 Fire 动作调一次 `A_PlaySound`，无自动叠音。实机按住开火约38秒共37发，随机序列 `1,0,11,13,5,10,11,10,6,1,12,11,5,14,15,10,0,1,12,14,2,12,5,6,16,6,14,0,11,12,10,0,9,13,14,12,14`：37发中出现13种、全部落在0..16，相邻重复0次（临时诊断已删），无未知 sound/脚本错误。
+- **成品/来源齐全**：17条 WAV 均为44.1k/16-bit/mono，时长0.837–1.213s，全部短于1.257s开火间隔；`art/audio/broadcast_raw/` 保存全部17条原料（01–03为英文名，04–17为数字名；未采用的18/19不归档）；`tools/gen_broadcast_voices.py` 的 `LINE_BANK` 已扩到17条，从原料重渲染与游戏内文件逐字节一致；`art/audio/broadcast_voices.json` 记录全17条 ID/声线/文本/语速/原料/成品/时长，`selection` 为 random_no_immediate_repeat。
+- **文案分配**：01别转账/02警惕诈骗/03这是诈骗/04不要汇款/05别信别转/06立刻挂断/07不要共享屏幕/08先核实再转账/09刷单都是诈骗/10通缉令是假的/11陌生链接别点/12验证码别给/13个人信息别乱给/14快停下/15别急着转账/16这是诈骗电话/17安全账户不存在。男声Kangkang、女声Huihui Desktop（Windows SAPI离线合成），未采用外部网络TTS。
+- **验证**：本轮不跑长机器人；`check` 通过；37发随机/不连播短测通过；本地重打后 `static` 见验收文档终态。线上 v1.8.0 Release 仍未更新。
+
 ## 未发版修复 · 反诈喇叭改为已确认的 A/B/C 人声顺序轮换（2026-12-21 晚，第五轮）
 
 - **用户听感裁定**：上一轮接入的 0.62s 双段汽笛仍不满意；纯铜管号角也明确不行。已试听后确认的三条人声可用：A 男声「别转账！」、B 女声「警惕诈骗！」、C 男声「这是诈骗！」。全部为离线 Windows SAPI 中文语音（Microsoft Kangkang / Huihui Desktop），再过仓库 `tools/gen_broadcast_voices.py` 的 PA 处理：带通310–3550Hz、鼻腔/空气共振、热过载、44/87/139ms短反射、30ms推键反馈fizz；原始TTS存 `art/audio/broadcast_raw/`，元数据 `art/audio/broadcast_voices.json`，素材登记已补。

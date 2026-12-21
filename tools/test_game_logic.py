@@ -1713,9 +1713,9 @@ def test_r3_assets() -> None:
         new_sounds = ("fz/scanner", "fz/report", "fz/purify")
         new_wavs = ("fz_device_scanner.wav",
                     "fz_device_report.wav", "fz_device_purifier.wav")
-        voice_sounds = ("fz/broadcast_01", "fz/broadcast_02", "fz/broadcast_03")
-        voice_wavs = ("fz_broadcast_01.wav", "fz_broadcast_02.wav", "fz_broadcast_03.wav")
-        check("四件道具不再引用旧枪声；终端/举报/净化用合成提示，喇叭用已批准的三条人声",
+        voice_sounds = tuple("fz/broadcast_%02d" % i for i in range(1, 18))
+        voice_wavs = tuple("fz_broadcast_%02d.wav" % i for i in range(1, 18))
+        check("四件道具不再引用旧枪声；终端/举报/净化用合成提示，喇叭用已批准的全17条人声",
               all(x in wep_src for x in new_sounds)
               and all(("sounds/" + x) in snd for x in new_wavs)
               and all(x in snd for x in voice_sounds)
@@ -1728,17 +1728,21 @@ def test_r3_assets() -> None:
               and 'Player.StartItem "Pistol";' not in wep_clean
               and 'AttackSound "fz/scanner";' in wep_clean
               and 'A_PlaySound("fz/scanner", CHAN_WEAPON);' in wep_clean)
-        check("装置合成音与三条人声 WAV 均已入库（非空）",
+        check("装置合成音与全17条人声 WAV 均已入库（非空）",
               all((GAME / "sounds" / x).exists()
                   and (GAME / "sounds" / x).stat().st_size > 8000
                   for x in new_wavs + voice_wavs)
               and not (GAME / "sounds" / "fz_device_broadcast.wav").exists())
-        check("已确认喇叭按01→02→03顺序轮换，单次显式播报不与AttackSound叠放",
-              'AttackSound "";' in wep_clean and "mBroadcastCursor" in wep_clean
+        check("已确认喇叭从17条中随机选、不连续重复，单次显式播报不与AttackSound叠放",
+              'AttackSound "";' in wep_clean and "mBroadcastCursor" not in wep_clean
+              and "int mLastBroadcast;" in wep_clean and "int mBroadcastPicks;" in wep_clean
+              and "int idx = Random(0, 16);" in wep_clean
+              and "mBroadcastPicks > 0 && idx == mLastBroadcast" in wep_clean
+              and "idx = (idx + Random(1, 16)) % 17;" in wep_clean
+              and "mLastBroadcast = idx;" in wep_clean
               and "sound NextBroadcastVoice()" in wep_clean
-              and 'return "fz/broadcast_01";' in wep_clean
-              and 'return "fz/broadcast_02";' in wep_clean
-              and 'return "fz/broadcast_03";' in wep_clean
+              and all(('case %d: return "fz/broadcast_%02d";' % (i - 1, i)) in wep_clean
+                      for i in range(1, 18))
               and "A_PlaySound(voicePl.NextBroadcastVoice(), CHAN_WEAPON);" in wep_clean
               and "fz/brass" not in wep_clean and "fanfare" not in wep_clean.lower())
         try:
@@ -1754,7 +1758,7 @@ def test_r3_assets() -> None:
             check("取证终端改为更长的三连读码提示（不再是短枪响）",
                   sdur >= 0.36 and speak >= 0.85, "%.3fs peak %.2f" % (sdur, speak))
             vstats = [_wav_metrics(x) for x in voice_wavs]
-            check("喇叭三条批准人声都短于每次开火的1.257秒间隔且清晰有峰",
+            check("喇叭全17条批准人声都短于每次开火的1.257秒间隔且清晰有峰",
                   all(0.75 <= d <= 1.23 and peak > 0.94 for d, peak, rms in vstats),
                   "; ".join("%.3fs peak %.2f" % (d, peak) for d, peak, rms in vstats))
         except Exception as e:  # noqa: BLE001
