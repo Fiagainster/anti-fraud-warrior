@@ -229,8 +229,20 @@ class FZReview : Object
 		int actionWrong = ev.RunWrongAction();
 		int seen = ev.RunHiddenSeen();
 		int hidden = ev.RunHiddenFirst();
+		int runMask = ev.RunDoneMask();
+		CVar dbgOverall = CVar.FindCVar("fz_bot");
+		if (dbgOverall != null && dbgOverall.GetInt() == 1)
+			Console.Printf("FZDBG: overall read main=%d shield=%d hidden=%d seen=%d",
+				first, shield, hidden, seen);
 
-		if (first >= 11 && shield >= 2)
+		if (runMask != 15)
+		{
+			// 从选关进入后段 = 新开一局，未游玩章节没有记录。不要拿只走完
+			// 一章的数字去套“全案十二题”的评语；只对真实走过的章节负责。
+			r.headline = "这一局只走了后段，未游玩章节不算对错";
+			r.body = "从选关进入会开始新的一局，前面没走过的章节没有本周目记录。\n想看到四章完整的结案评语，请从第一章连续通关到终章。";
+		}
+		else if (first >= 11 && shield >= 2)
 		{
 			r.headline = "骗术换了壳，你的判断没跟着跑";
 			r.body = "十二道主线里，你首答守住至少十一题；最后三轮也没被带偏。\n骗术换了壳，你靠的还是同一条原则：停一下，自己核实。";
@@ -263,7 +275,21 @@ class FZReview : Object
 		r.evidence = String.Format("主线首答 %d/12 · 护盾首答 %d/3 · 隐藏题首答对 %d/4（遇到 %d/4）",
 			first, shield, hidden, seen);
 		r.takeaway = TakeawayFor(0);
-		r.metaLine = "根据本周目四章首答记录 · 重答不覆盖首答";
+		if (runMask == 15)
+		{
+			r.metaLine = "根据本周目四章首答记录 · 重答不覆盖首答";
+		}
+		else
+		{
+			int doneN = 0;
+			for (int c = 1; c <= 4; c++)
+			{
+				if ((runMask & (1 << (c - 1))) != 0)
+					doneN++;
+			}
+			if (doneN == 0) r.metaLine = "本周目尚无已完成章节 · 选关会开新的一局";
+			else r.metaLine = String.Format("本周目只统计已完成 %d/4 章 · 未游玩章节不计", doneN);
+		}
 		return r;
 	}
 }
@@ -306,18 +332,18 @@ class FZReviewPainter
 		int sh = int(screen.GetHeight());
 		int vh = VH();
 
-		// 案件卷宗桌面是这页的主体美术，不是可有可无的底纹：旧版先用
-		// 72% 暗罩、正文区再叠 62% 暗底，昏暗底稿被压到近乎纯黑，玩家
-		// 只会看到一块空面板。现在底稿先提亮（gen_recap_bg.py），引擎
-		// 只加很轻的冷色/章节色定调，再盖半透明阅览卡，台灯、电脑、
-		// 照片与红线都能透出来，白色正文仍在暗卡上清楚。
+		// 卷宗桌面的底稿仍要看得见（gen_recap_bg.py 提亮过），但先用一层
+		// 偏暖黑的薄罩压住台灯高光，让背景只做氛围、不跟正文抢视线。
+		// 排版改成单张安静的大底卡 + 一条短章色书签：不再用铺满整边的高
+		// 饱和色条、右侧双竖线、蓝/绿/金同时争抢注意力。正文、统计、带走
+		// 一句靠字号、留白和细线分层；只有金句标题保留暖金色。
 		screen.Dim(0xff080d14, 1.0, 0, 0, sw, sh);
 		TextureID bg = TexMan.CheckForTexture(r.bgName, TexMan.Type_Any);
 		if (bg.IsValid())
 		{
 			screen.DrawTexture(bg, false, 0, 0, DTA_FullscreenEx, FSMode_ScaleToFill);
-			screen.Dim(0xff030914, 0.10, 0, 0, sw, sh);
-			screen.Dim(0xff000000 | r.accent, 0.05, 0, 0, sw, sh);
+			screen.Dim(0xff070b12, 0.30, 0, 0, sw, sh);
+			screen.Dim(0xff000000 | r.accent, 0.025, 0, 0, sw, sh);
 		}
 		else
 		{
@@ -326,59 +352,58 @@ class FZReviewPainter
 			screen.Dim(0xff000000 | r.accent, 0.22, 0, 0, sw, sh);
 		}
 
-		// Translucent editorial card: enough contrast for the body copy,
-		// transparent enough to keep the desk scene alive behind it.
-		Rect(0x06101a, 0.56, 16, 37, 368, vh - 55);
-		Rect(r.accent, 0.92, 16, 37, 3, vh - 55);
-		Rect(0x63e6d2, 0.52, 383, 50, 2, 28);
-		Rect(r.accent, 0.72, 383, 82, 2, 58);
-		Rect(0x020810, 0.88, 24, 33, 352, 2);
-		Rect(r.accent, 0.98, 24, 33, 90, 2);
+		// 一张居中、下缘收窄的雾蓝黑底卡，给长文稳定对比；四周仍露出桌面。
+		Rect(0x08121c, 0.77, 25, 34, 350, vh - 63);
+		// 顶部只用一段短章色书签 + 很淡的延伸细线，不再画整圈霓虹边框。
+		Rect(r.accent, 0.90, 25, 34, 42, 2);
+		Rect(0x8aa0b0, 0.30, 67, 35, 308, 1);
 
-		VT("fzfont_gold", 24, 5, "结案点评", 1.9);
+		VT("fzfont", 26, 5, "结案点评", 1.78);
 		String ch = r.chapterLabel;
 		Font grayFont = "fzfont_gray";
 		int cw = grayFont.StringWidth(ch);
 		double tagX = 376 - cw * 0.72;
-		Rect(0x07111c, 0.76, tagX - 11, 7, cw * 0.72 + 18, 21);
-		Rect(r.accent, 0.95, tagX - 11, 7, 2, 21);
-		VT("fzfont_gray", tagX, 10, ch, 0.72);
+		Rect(0x07111c, 0.62, tagX - 11, 8, cw * 0.72 + 19, 19);
+		VT("fzfont_gray", tagX, 11, ch, 0.70);
 
 		if (reveal >= 1)
-			VT("fzfont_gold", 24, 42, r.headline, 1.05);
+			VT("fzfont_gold", 30, 43, r.headline, 1.0);
 		if (reveal >= 2)
 		{
 			Font bodyFont = "fzfont";
 			// 400 虚拟宽画布：字面宽 475 再整体缩到 0.74，渲染后仍留足
 			// 左右边距；每行约 29 个全角字，整段最多三行。
 			let lines = bodyFont.BreakLines(r.body, 475);
-			double by = 69;
+			double by = 70;
 			for (int i = 0; i < lines.Count(); i++)
 			{
-				VT("fzfont", 24, by, lines.StringAt(i), 0.74);
-				by += 12.5;
+				VT("fzfont", 30, by, lines.StringAt(i), 0.74);
+				by += 12.8;
 			}
 		}
 		if (reveal >= 3)
 		{
-			Rect(0x091725, 0.76, 22, 131, 356, 17);
-			Rect(r.accent, 0.9, 22, 131, 2, 17);
-			VT("fzfont_gray", 30, 134, r.evidence, 0.62);
+			// 统计单独一行、只用低饱和灰蓝与一段章色标记，不再铺亮蓝底。
+			Rect(0x111c26, 0.74, 30, 128, 340, 19);
+			Rect(r.accent, 0.82, 30, 128, 2, 19);
+			VT("fzfont_gray", 38, 133, r.evidence, 0.62);
 		}
 		if (reveal >= 4)
 		{
-			Rect(0x08171a, 0.66, 22, 151, 356, 19);
-			Rect(0x4de0b0, 0.9, 22, 151, 2, 19);
-			VT("fzfont_green", 30, 155, r.takeaway, 0.8);
-			VT("fzfont_gray", 30, 176, r.metaLine, 0.56);
+			// “带走一句”是全文的收束：用白字与留白抬高优先级，青绿只留
+			// 一小段细书签，不再用整条高亮绿底和荧光绿字。
+			Rect(0x0d1921, 0.58, 30, 152, 340, 21);
+			Rect(0x86c8b3, 0.72, 30, 152, 2, 21);
+			VT("fzfont", 38, 156, r.takeaway, 0.81);
+			VT("fzfont_gray", 38, 174, r.metaLine, 0.55);
 		}
 
 		int hw = grayFont.StringWidth(hint);
 		double hx = 200 - hw * 0.39;
 		// 提示条比旧的裸字上移 9 个单位，避免 1518×817 窗口下缘裁掉半行。
 		double hy = vh - 27;
-		Rect(0x06101a, 0.84, hx - 11, hy - 5, hw * 0.78 + 22, 18);
-		Rect(r.accent, 0.92, hx - 11, hy - 5, 3, 18);
+		Rect(0x06101a, 0.80, hx - 11, hy - 5, hw * 0.78 + 22, 18);
+		Rect(0x86c8b3, 0.62, hx - 11, hy - 5, 2, 18);
 		VT("fzfont_gray", hx, hy, hint, 0.78);
 	}
 }

@@ -681,10 +681,13 @@ class FZElevatorButton : Actor
 	virtual int LiftTag() const { return 4041; }
 	virtual double LiftX() const { return 1376.0; }
 	virtual double LiftY() const { return 1248.0; }
+	// 外呼按钮站在固定楼层，不能跟着车台升降；车内按钮才跟随车台。
+	virtual bool TracksCar() const { return true; }
 
 	override void Tick()
 	{
 		Super.Tick();
+		if (!TracksCar()) return;
 		Sector car = level.PointInSector((LiftX(), LiftY()));
 		if (car != null && abs(Z - car.CenterFloor()) > 0.5)
 			SetZ(car.CenterFloor());
@@ -760,6 +763,22 @@ class FZLiftCDown : FZElevatorButton
 	override double LiftX() const { return 2464.0; }
 	override double LiftY() const { return 1056.0; }
 	States { Spawn: FZBT E -1 Bright; Stop; }
+}
+
+// 下层候梯侧的“召回”按钮。只负责把已经升到上层、空置的车台叫回
+// 你这一层（目标就是本层地板），不改变车内原有的上下行按钮权限。
+// 这样就算玩家阵亡重生、意外离开或旧存档里车台留在上层，也不会卡关。
+class FZLiftACallLow : FZFloorBtn1
+{
+	override bool TracksCar() const { return false; }
+}
+class FZLiftBCallLow : FZLiftBDown
+{
+	override bool TracksCar() const { return false; }
+}
+class FZLiftCCallLow : FZLiftCDown
+{
+	override bool TracksCar() const { return false; }
 }
 
 class FZPhoneRead : Inventory

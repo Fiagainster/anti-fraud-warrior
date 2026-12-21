@@ -672,6 +672,9 @@ class FZChoiceMenu : Menu
 class FZPlayEvents : EventHandler
 {
 	bool mEasyStart;
+	// 终章升降台防跌落：0=不在车上, 1/2/3=A/B/C车台。上一次仍在车台时
+	// 记录，下一tick若越过下层开放边沿、车台又高于下层，就送回车内。
+	int mRideMode[MAXPLAYERS];
 	// 最低难度（Skill 0，见习反诈员）。只影响这一档：伤害减半、普通怪
 	// 血量 70%、答错伏击只来 1 只、缓慢回血；其他四档保持原样。
 	static bool IsEasy()
@@ -766,6 +769,9 @@ class FZPlayEvents : EventHandler
 
 	override void NewGame()
 	{
+		CVar dbgNew = CVar.FindCVar("fz_bot");
+		if (dbgNew != null && dbgNew.GetInt() == 1)
+			Console.Printf("FZDBG: NewGame reset run totals");
 		StEvAtExit = 0;
 		StBossDown = false;
 		StScore = 0;
@@ -780,6 +786,7 @@ class FZPlayEvents : EventHandler
 		StRunWrongRecog = 0;
 		StRunWrongAction = 0;
 		StRunDoneMask = 0;
+		SaveRunTotals();
 		for (int i = 0; i < 64; i++)
 		{
 			StFirstTry[i] = 0;
@@ -789,6 +796,34 @@ class FZPlayEvents : EventHandler
 		}
 		StDeaths = 0;
 		StLastMap = "";
+	}
+
+	// EventHandler 的普通字段不是跨图存档：每进一张新图，引擎会创建新
+	// 的 FZPlayEvents。全案累计必须落到 server CVar（与成就/进度同一
+	// 存档机制），NewGame 才清零；每章离图写回，进图读回。
+	private void SaveRunTotals()
+	{
+		CVar c;
+		c = CVar.FindCVar("fz_run_mask"); if (c != null) c.SetInt(StRunDoneMask);
+		c = CVar.FindCVar("fz_run_main"); if (c != null) c.SetInt(StRunMainFirst);
+		c = CVar.FindCVar("fz_run_hidden_seen"); if (c != null) c.SetInt(StRunHiddenSeen);
+		c = CVar.FindCVar("fz_run_hidden_first"); if (c != null) c.SetInt(StRunHiddenFirst);
+		c = CVar.FindCVar("fz_run_shield_first"); if (c != null) c.SetInt(StRunShieldFirst);
+		c = CVar.FindCVar("fz_run_wrong_recog"); if (c != null) c.SetInt(StRunWrongRecog);
+		c = CVar.FindCVar("fz_run_wrong_action"); if (c != null) c.SetInt(StRunWrongAction);
+		CVar.SaveConfig();
+	}
+
+	private void LoadRunTotals()
+	{
+		CVar c;
+		c = CVar.FindCVar("fz_run_mask"); StRunDoneMask = c == null ? 0 : c.GetInt();
+		c = CVar.FindCVar("fz_run_main"); StRunMainFirst = c == null ? 0 : c.GetInt();
+		c = CVar.FindCVar("fz_run_hidden_seen"); StRunHiddenSeen = c == null ? 0 : c.GetInt();
+		c = CVar.FindCVar("fz_run_hidden_first"); StRunHiddenFirst = c == null ? 0 : c.GetInt();
+		c = CVar.FindCVar("fz_run_shield_first"); StRunShieldFirst = c == null ? 0 : c.GetInt();
+		c = CVar.FindCVar("fz_run_wrong_recog"); StRunWrongRecog = c == null ? 0 : c.GetInt();
+		c = CVar.FindCVar("fz_run_wrong_action"); StRunWrongAction = c == null ? 0 : c.GetInt();
 	}
 
 	// 卷宗页（StatusScreen）是 ui 作用域，而本类在 play。ui 不能直接调用
@@ -832,6 +867,7 @@ class FZPlayEvents : EventHandler
 	clearscope int RunShieldFirst() { return StRunShieldFirst; }
 	clearscope int RunWrongRecog() { return StRunWrongRecog; }
 	clearscope int RunWrongAction() { return StRunWrongAction; }
+	clearscope int RunDoneMask() { return StRunDoneMask; }
 	clearscope int BossHP() { return StBossHP; }
 	clearscope int BossMax() { return StBossMax; }
 	clearscope String BossName() { return StBossName; }
@@ -934,6 +970,12 @@ class FZPlayEvents : EventHandler
 			for (int gid = 45; gid <= 47; gid++)
 				if (FirstOf(gid) == 1) StRunShieldFirst++;
 		}
+		SaveRunTotals();
+		CVar dbgRun = CVar.FindCVar("fz_bot");
+		if (dbgRun != null && dbgRun.GetInt() == 1)
+			Console.Printf("FZDBG: run accumulate ch=%d main=%d shield=%d hidden=%d seen=%d mask=%d",
+				ch, StRunMainFirst, StRunShieldFirst, StRunHiddenFirst,
+				StRunHiddenSeen, StRunDoneMask);
 	}
 
 	// gate outcome config as primitive-returning helpers (struct assignment
@@ -1123,6 +1165,7 @@ class FZPlayEvents : EventHandler
 		mChatTick = 0;
 		mAmbB = false;
 		mAmbC = false;
+		for (int i = 0; i < MAXPLAYERS; i++) mRideMode[i] = 0;
 		// 选关菜单从标题页/游戏内都先 StartGameDirect 到 FZ01，再在这里
 		// 跳到目标章。标题页没有 Level，直接 SendNetworkEvent 是无效的。
 		CVar pend = CVar.FindCVar("fz_pending_chapter");
@@ -1143,6 +1186,7 @@ class FZPlayEvents : EventHandler
 		// 同图重开还要保留已答对的令牌/卡，避免死亡后把三道题重答一遍。
 		bool sameMap = StLastMap.CompareNoCase(level.mapname) == 0;
 		StatsReset(level.mapname);
+		LoadRunTotals();
 		for (int i = 0; i < MAXPLAYERS; i++)
 		{
 			if (!playeringame[i] || players[i].mo == null) continue;
@@ -1648,6 +1692,7 @@ class FZPlayEvents : EventHandler
 	override void WorldTick()
 	{
 		TickAchQueue();
+		if (level.mapname == "FZ04") GuardFinaleLifts();
 		if (IsEasy() && !mEasyStart)
 		{
 			for (int i = 0; i < MAXPLAYERS; i++)
@@ -1774,6 +1819,88 @@ class FZPlayEvents : EventHandler
 				Actor mo = players[i].mo;
 				if (mo.health > 0 && mo.health < 150) mo.health++;
 			}
+		}
+	}
+
+	// 终章三台车台的开放边只在下层齐平时可以自由上下。车台一升起来，
+	// 这条边就成了虚拟护栏：玩家若试图从车内跨出去踩空落回下层，本
+	// tick 立刻送回车内，避免车升在上层、人掉在下层。上层出口是另一
+	// 侧的门（走门不会经过这里的 spill 区），所以正常到站不受影响。
+	// 另配每层候梯侧的外呼按钮 FZLiftACallLow/BCallLow/CCallLow，即使
+	// 玩家阵亡重生、手滑或旧存档车台留在上层，也能把空车叫回本层。
+	private void GuardFinaleLifts()
+	{
+		Sector carA = level.PointInSector((1376.0, 1248.0));
+		Sector carB = level.PointInSector((2240.0, 1472.0));
+		Sector carC = level.PointInSector((2464.0, 1056.0));
+		if (carA == null || carB == null || carC == null) return;
+		double fa = carA.CenterFloor();
+		double fb = carB.CenterFloor();
+		double fc = carC.CenterFloor();
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i] || players[i].mo == null) continue;
+			Actor mo = players[i].mo;
+			if (mo.health <= 0)
+			{
+				mRideMode[i] = 0;
+				continue;
+			}
+			double px = mo.Pos.X;
+			double py = mo.Pos.Y;
+			int inside = 0;
+			if (px >= 1280 && px <= 1472 && py >= 1152 && py <= 1344) inside = 1;
+			else if (px >= 2112 && px <= 2336 && py >= 1376 && py <= 1568) inside = 2;
+			else if (px >= 2368 && px <= 2560 && py >= 960 && py <= 1152) inside = 3;
+			if (inside != 0)
+			{
+				mRideMode[i] = inside;
+				continue;
+			}
+			int prev = mRideMode[i];
+			if (prev == 0) continue;
+			// 只拦住“从车内跨向下层开放侧”的情况；上层正确出口在另一侧。
+			if (prev == 1 && fa > 1.0 && px >= 1264 && px <= 1488
+				&& py < 1152 && py >= 1090)
+			{
+				mo.SetOrigin((1376.0, 1180.0, fa), false);
+				mo.Vel.X = 0;
+				mo.Vel.Y = 0;
+				CVar dbgG = CVar.FindCVar("fz_bot");
+				if (dbgG != null && dbgG.GetInt() == 1)
+					Console.Printf("FZDBG: lift guard A floor=%.0f", fa);
+				continue;
+			}
+			if (prev == 2 && fb > 193.0 && px < 2112 && px >= 2040
+				&& py >= 1380 && py <= 1532)
+			{
+				double gy = py;
+				if (gy < 1408.0) gy = 1408.0;
+				if (gy > 1504.0) gy = 1504.0;
+				mo.SetOrigin((2134.0, gy, fb), false);
+				mo.Vel.X = 0;
+				mo.Vel.Y = 0;
+				CVar dbgGb = CVar.FindCVar("fz_bot");
+				if (dbgGb != null && dbgGb.GetInt() == 1)
+					Console.Printf("FZDBG: lift guard B floor=%.0f", fb);
+				continue;
+			}
+			if (prev == 3 && fc > 385.0 && px < 2368 && px >= 2300
+				&& py >= 956 && py <= 1156)
+			{
+				double gy = py;
+				if (gy < 976.0) gy = 976.0;
+				if (gy > 1136.0) gy = 1136.0;
+				mo.SetOrigin((2386.0, gy, fc), false);
+				mo.Vel.X = 0;
+				mo.Vel.Y = 0;
+				CVar dbgGc = CVar.FindCVar("fz_bot");
+				if (dbgGc != null && dbgGc.GetInt() == 1)
+					Console.Printf("FZDBG: lift guard C floor=%.0f", fc);
+				continue;
+			}
+			// 正常走出上层出口、传送或重生到别处：解除乘坐状态。
+			mRideMode[i] = 0;
 		}
 	}
 

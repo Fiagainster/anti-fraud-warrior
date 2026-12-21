@@ -1295,9 +1295,12 @@ def test_r1_ui(zs: str) -> None:
     check("点评保留卷宗底图，不退回纯色背景",
           "FZBKGRD%d" in recap and "DrawTexture(bg" in recap
           and 'r.bgName = "FZBKGRD4"' in recap)
-    check("点评底图真正可见：撤重暗罩、提亮原图并保留半透明阅览卡",
+    check("点评底图仍可见，但收敛为一张安静半透明底卡与短章色书签",
           "screen.Dim(0, 0.72" not in recap
-          and "Rect(0x06101a, 0.56, 16, 37" in recap
+          and "screen.Dim(0xff070b12, 0.30" in recap
+          and "Rect(0x08121c, 0.77, 25, 34" in recap
+          and "Rect(r.accent, 0.90, 25, 34, 42, 2)" in recap
+          and "0x63e6d2" not in recap and "fzfont_green" not in recap
           and "ImageEnhance.Color" in read(ROOT / "tools" / "gen_recap_bg.py"))
     try:
         from PIL import Image, ImageStat
@@ -1314,6 +1317,51 @@ def test_r1_ui(zs: str) -> None:
     check("全案首答在各章离图前累计",
           "AccumulateRun();" in zs and "StRunMainFirst++" in zs
           and "StRunDoneMask" in zs)
+    run_names = ("mask", "main", "hidden_seen", "hidden_first",
+                 "shield_first", "wrong_recog", "wrong_action")
+    run_cvar = strip_comments(read(GAME / "cvarinfo" / "CVARINFO"))
+    try:
+        ai = zs.index("private void AccumulateRun()")
+        ae = zs.index("private int GateCorrect(int gid)", ai)
+        acc = zs[ai:ae]
+        wi = zs.index("override void NewGame()")
+        we = zs.index("private void SaveRunTotals()", wi)
+        ng = zs[wi:we]
+        li = zs.index("override void WorldLoaded(WorldEvent e)")
+        le = zs.index("override void WorldTick()", li)
+        wl = zs[li:le]
+        si = zs.index("private void SaveRunTotals()")
+        se = zs.index("private void LoadRunTotals()", si)
+        sblock = zs[si:se]
+        lblock = zs[se:zs.index("clearscope int FirstOf(int gid)", se)]
+        check("全案累计跨图持久化：server CVar声明齐全，离图写回、进图读回、新游戏清零",
+              all(("server int fz_run_" + n) in run_cvar for n in run_names)
+              and all(("fz_run_" + n) in sblock and ("fz_run_" + n) in lblock
+                      for n in run_names)
+              and "SaveRunTotals();" in acc and "LoadRunTotals();" in wl
+              and "StRunDoneMask = 0;" in ng and "SaveRunTotals();" in ng
+              and "CVar.SaveConfig();" in zs
+              and "clearscope int RunDoneMask()" in zs)
+        check("全案页只对真实走过的章节下评语，选关部分局不再误套整卷成败",
+              "int runMask = ev.RunDoneMask();" in recap
+              and "if (runMask != 15)" in recap
+              and "未游玩章节不计" in recap and "从选关进入会开始新的一局" in recap)
+    except Exception as e:  # noqa: BLE001
+        check("跨图累计断言可运行", False, str(e))
+    lift_defs = read(ZSCRIPT / "fz_defs.zs")
+    lift_mapinfo = read(GAME / "mapinfo" / "MAPINFO")
+    lift_gen = read(ROOT / "tools" / "gen_maps.py")
+    check("终章三台电梯下层都有独立外呼按钮，不跟车台浮空",
+          all(c in lift_defs for c in ("FZLiftACallLow", "FZLiftBCallLow", "FZLiftCCallLow"))
+          and lift_defs.count("override bool TracksCar() const { return false; }") >= 3
+          and all(("399%d = %s" % (i, n)) in lift_mapinfo for i, n in
+                  ((2, "FZLiftACallLow"), (3, "FZLiftBCallLow"), (4, "FZLiftCCallLow")))
+          and all(("ED_LIFT_%sCALL, angle=0)" % s) in lift_gen for s in ("A", "B", "C")))
+    check("终章电梯升离下层时防乘车踩空，正常上层出口不受影响",
+          "GuardFinaleLifts();" in zs and "mRideMode[MAXPLAYERS]" in zs
+          and all(("lift guard %s" % s) in zs for s in ("A", "B", "C"))
+          and "fa > 1.0" in zs and "fb > 193.0" in zs and "fc > 385.0" in zs
+          and "mRideMode[i] = inside;" in zs and "mRideMode[i] = 0;" in zs)
     actors2 = strip_comments(read(ZSCRIPT / "fz_actors.zs"))
     weaver = actors2[actors2.find("class FZWeaver"):actors2.find("class FZClone")]
     cr = weaver[weaver.find("void OnShieldCorrect"):weaver.find("void OnShieldWrong")]

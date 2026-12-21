@@ -123,8 +123,11 @@ doomednums
 	3987 = FZFloorBtn2
 	3988 = FZLiftBUp
 	3989 = FZLiftBDown
-	3990 = FZLiftCUp
-	3991 = FZLiftCDown
+ 3990 = FZLiftCUp
+ 3991 = FZLiftCDown
+ 3992 = FZLiftACallLow
+ 3993 = FZLiftBCallLow
+ 3994 = FZLiftCCallLow
 }
 
 clearepisodes

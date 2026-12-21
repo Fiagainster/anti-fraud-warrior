@@ -23,6 +23,16 @@ server int fz_progress;
 user int fz_pending_chapter;
 // 通关第四章后解锁结局/全案标记
 server int fz_cleared;
+// 终章全案点评用的本周目累计。不能只放 EventHandler 实例字段：换图后
+// 处理器会重建，字段只剩当前章（旧版因此全案只算到第四章）。这些镜像
+// 由 NewGame 清零、每章离图 AccumulateRun 写回、进图 LoadRunTotals 读回。
+server int fz_run_mask;
+server int fz_run_main;
+server int fz_run_hidden_seen;
+server int fz_run_hidden_first;
+server int fz_run_shield_first;
+server int fz_run_wrong_recog;
+server int fz_run_wrong_action;
 // 周队无线电语音：98 条真人录音已入库（2026-12-13，game/sounds/radio/），
 // 默认打开。临时想回退成"只有字幕+电流声"，用控制台 `set fz_radio_voice 0`。
 server int fz_radio_voice = 1;

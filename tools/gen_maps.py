@@ -96,6 +96,9 @@ ED_LIFT3 = 3988      # 第四章：黄梯 B 上行至 3F（需黄卡）
 ED_LIFT4 = 3989      # 第四章：黄梯 B 下行回 L2
 ED_LIFT5 = 3990      # 第四章：红梯 C 上行至根核 576（需红卡）
 ED_LIFT6 = 3991      # 第四章：红梯 C 下行回 L3
+ED_LIFT_ACALL = 3992 # 第四章：L1 候梯侧外呼 A 回 1F（防车台留上层/重生卡关）
+ED_LIFT_BCALL = 3993 # 第四章：L2 候梯侧外呼 B 回 2F
+ED_LIFT_CCALL = 3994 # 第四章：L3 候梯侧外呼 C 回 L3
 
 # Engine ednums we place. Keep names explicit: 4 is "player 4 start" and 8
 # is "Backpack", both of which load without a single warning and quietly
@@ -2101,6 +2104,11 @@ def layout_core(palette, enemies1, enemies2, boss_adds, gate_a, gate_b,
     m.thing(2316, 1512, ED_LIFT4, angle=0)   # B: down to 2F / always
     m.thing(2548, 1024, ED_LIFT5, angle=0)   # C: up to core 576 / RedCard
     m.thing(2548, 1130, ED_LIFT6, angle=0)   # C: down to L3 / always
+    # 下层候梯侧的外呼按钮：车台留在上层、阵亡重生或意外离台时仍能把
+    # 空车叫回来。位置在闸口外、不挡中心动线；它们不随车台移动。
+    m.thing(1424, 1112, ED_LIFT_ACALL, angle=0)  # L1 hall, call A down to 0
+    m.thing(2082, 1410, ED_LIFT_BCALL, angle=0)  # L2 landing, call B down to 192
+    m.thing(2338, 982, ED_LIFT_CCALL, angle=0)   # L3 landing, call C down to 384
 
     # Narrative props, one visual motif per floor.
     for px, py, t in (
