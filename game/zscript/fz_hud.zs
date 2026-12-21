@@ -108,7 +108,7 @@ class FZStatusBar : BaseStatusBar
 				let g = FZPlayEvents(EventHandler.Find('FZPlayEvents'));
 				if (g != null && g.BossSealed()) return "织网人停火了：去亮塔";
 				if (g != null && g.BossStunTics() > 0)
-					return String.Format("破绽 %.1f 秒：输出", g.BossStunTics() / 35.0);
+					return String.Format("破绽 %.1f秒 输出", g.BossStunTics() / 35.0);
 				if (g != null && g.BossLive()) return "趁破盾攻击织网人";
 				return "破盾，击败织网人";
 			}
@@ -494,10 +494,15 @@ class FZStatusBar : BaseStatusBar
 			// 三道必经题，分母是 3；隐藏题不占分母。打主谋由右边目标文字
 			// 表达，不冒充成第四题。
 			DrawString(mWhite, String.Format("抉择 %d/3", ChoiceCount()), (6, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			DrawString(mCyan, ObjectiveText(), (80, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
-			// 第二行只留“抉择进度 + 当前目标 + 96110”。旧的钥匙三字
-			// 和“钥匙”标签在长目标时会压在一起；卡只负责开门，拿没拿
-			// 到由门和电梯的实际反馈说明，不再占底栏。
+			// 已获得的蓝/黄/红卡固定在抉择进度后亮起；未获得保留暗灰槽位。
+			// 目标行从 146 开始，给三张卡留出 3×24 的空间，不再互相压字。
+			bool hasBlue = mo.CountInv("BlueCard") > 0;
+			bool hasYellow = mo.CountInv("YellowCard") > 0;
+			bool hasRed = mo.CountInv("RedCard") > 0;
+			DrawString(hasBlue ? mBlue : mGray, "蓝卡", (70, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			DrawString(hasYellow ? mYellow : mGray, "黄卡", (94, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			DrawString(hasRed ? mRed : mGray, "红卡", (118, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
+			DrawString(mCyan, ObjectiveText(), (146, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 			DrawString(mYellow, "96110", (282, 174), DI_NOSHADOW, Font.CR_UNTRANSLATED);
 		}
 	}

@@ -4,7 +4,8 @@
 // 净网脉冲净化器）。槽位、弹药和开火节奏沿用原武器，只重调精灵状态：
 //   * 每个 Fire 周期仍是原来的总 tic 数；多出的 D/E/F 帧只把后坐、
 //     回摆、蓄能释放画出来，不改每次开火的伤害/次数。
-//   * 开火音效走 sndinfo/SNDINFO 里登记的 fz/pistol、fz/shotgun。
+//   * 开火音效走四套反诈装置自己的合成声：扫描读码、喇叭提示音、
+//     举报回执提示、净化器气流与线圈铃声（tools/gen_device_sfx.py）。
 //   * 弹药拾取物直接改 Inventory.Amount，地图里的 Clip / Shell 都是同一批
 //     类名，replaces 之后生成时自动换成新数值。
 // 2026-11-22 首版：试玩反馈"太难"，伤害约 ×2，拾取量 ×2，出生自带 100 发
@@ -15,6 +16,7 @@ class FZPistol : Pistol replaces Pistol
 	Default
 	{
 		Inventory.PickupMessage "拾取了【证据链】取证终端！";
+		AttackSound "fz/scanner";
 	}
 
 	States
@@ -23,15 +25,15 @@ class FZPistol : Pistol replaces Pistol
 		PISG A 4;
 		PISG B 3
 			{
-				A_PlaySound("fz/pistol", CHAN_WEAPON);
+				A_PlaySound("fz/scanner", CHAN_WEAPON);
 				A_FireBullets(5.6, 0, 1, 18, "BulletPuff");
 			}
 		PISG D 3;
 		PISG C 4;
 		PISG E 2;
-		// 必须显式传 "Flash"：无参 A_ReFire 的连发重射会按父类
-		// Doom 默认闪光重取 PISF，于是首枪正常、连射又冒出旧手枪火。
-		PISG C 3 A_ReFire("Flash");
+		// 显式传 "Flash" 会把主武器层切进闪光状态（连发后整把枪消失），
+		// 因此保留无参 A_ReFire；旧 PISF/SHTF 用资源层的透明覆盖归零。
+		PISG C 3 A_ReFire;
 		Goto Ready;
 	Flash:
 		// 父类 Pistol 的 PISF 是旧手枪枪口火焰，位置对不上新取证终端。
@@ -46,6 +48,7 @@ class FZShotgun : Shotgun replaces Shotgun
 	Default
 	{
 		Inventory.PickupMessage "拾取了【反诈喇叭】！";
+		AttackSound "fz/broadcast";
 	}
 
 	States
@@ -54,7 +57,7 @@ class FZShotgun : Shotgun replaces Shotgun
 		SHTG A 3;
 		SHTG A 7
 			{
-				A_PlaySound("fz/shotgun", CHAN_WEAPON);
+				A_PlaySound("fz/broadcast", CHAN_WEAPON);
 				A_FireBullets(5.6, 0, 7, 12, "BulletPuff");
 			}
 		SHTG B 5;
@@ -63,7 +66,7 @@ class FZShotgun : Shotgun replaces Shotgun
 		SHTG C 5;
 		SHTG B 5;
 		SHTG A 3;
-		SHTG A 7 A_ReFire("Flash");
+		SHTG A 7 A_Refire;
 		Goto Ready;
 	Flash:
 		// 父类 Shotgun 的 SHTF 是旧霰弹枪烟火，会飘在喇叭外面。
@@ -82,7 +85,7 @@ class FZChaingun : Chaingun replaces Chaingun
 	Default
 	{
 		Inventory.PickupMessage "拾取了【连环举报】！";
-		AttackSound "fz/chaingun";
+		AttackSound "fz/report";
 	}
 
 	States
@@ -92,8 +95,8 @@ class FZChaingun : Chaingun replaces Chaingun
 		CHGG B 1
 			{
 				// A_FireCGun hard-codes weapons/chngun, so use the generic
-				// bullet action and play our own sound instead.
-				A_PlaySound("fz/chaingun", CHAN_WEAPON);
+				// bullet action and our report-relay tick instead.
+				A_PlaySound("fz/report", CHAN_WEAPON);
 				A_FireBullets(5.6, 0, 1, 12, "BulletPuff");
 				A_Light2();
 			}
@@ -103,7 +106,7 @@ class FZChaingun : Chaingun replaces Chaingun
 		CHGG F 0
 			{
 				A_Light0();
-				A_ReFire("Flash");
+				A_ReFire();
 			}
 		Goto Ready;
 	Flash:
@@ -127,7 +130,7 @@ class FZPlasma : PlasmaRifle replaces PlasmaRifle
 	Default
 	{
 		Inventory.PickupMessage "拾取了【净网脉冲】！";
-		AttackSound "fz/plasma";
+		AttackSound "fz/purify";
 	}
 
 	States
@@ -135,13 +138,13 @@ class FZPlasma : PlasmaRifle replaces PlasmaRifle
 	Fire:
 		PLSG A 1
 			{
-				A_PlaySound("fz/plasma", CHAN_WEAPON);
+				A_PlaySound("fz/purify", CHAN_WEAPON);
 				A_FirePlasma();
 			}
 		PLSG B 2 A_Light2;
 		PLSG C 2;
 		PLSG D 2 A_Light0;
-		PLSG E 1 A_ReFire("Flash");
+		PLSG E 1 A_ReFire;
 		Goto Ready;
 	Flash:
 		TNT1 A 0 A_Light1;

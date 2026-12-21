@@ -1,11 +1,11 @@
 // 自定义音效表。路径相对 pk3 根目录。
-// 全部由 tools/gen_sfx.py 程序化合成，预听包在 sfx_preview/。
+// 大多由 tools/gen_sfx.py 程序化合成，预听包在 sfx_preview/。
 
-// ---- 玩家武器 ----
-$sound fz/pistol          sounds/fz_pistol.wav
-$sound fz/shotgun         sounds/fz_shotgun.wav
-$sound fz/chaingun        sounds/fz_chaingun.wav
-$sound fz/plasma          sounds/fz_plasma.wav
+// ---- 玩家反诈装置（不是枪声；由 tools/gen_device_sfx.py 合成）----
+$sound fz/scanner         sounds/fz_device_scanner.wav
+$sound fz/broadcast       sounds/fz_device_broadcast.wav
+$sound fz/report          sounds/fz_device_report.wav
+$sound fz/purify          sounds/fz_device_purifier.wav
 
 // ---- 拾取 ----
 $sound fz/evidence        sounds/fz_evidence.wav

@@ -1317,9 +1317,15 @@ def test_r1_ui(zs: str) -> None:
           "FZAmbushPortal" in zs and "pl.CheckSight(portal)" in zs
           and "m.target = mVictim;" in actors2
           and 'm.SetStateLabel("See");' in actors2)
-    check("HUD 去掉会压住长目标的钥匙栏",
-          'DrawString(mGray, "钥匙"' not in hud
+    check("HUD 恢复三色钥匙卡状态且不再用会重叠的旧钥匙标签",
+          all(x in hud for x in ('hasBlue ? mBlue : mGray, "蓝卡"',
+                                 'hasYellow ? mYellow : mGray, "黄卡"',
+                                 'hasRed ? mRed : mGray, "红卡"'))
+          and 'DrawString(mGray, "钥匙"' not in hud
           and "织网人停火了：去亮塔" in hud)
+    check("HUD 不再自绘准星，使用引擎原生准星（crosshair=1）",
+          "DrawCrosshair" not in hud
+          and "crosshair=1" in read(ROOT / "config" / "uzdoom.cfg"))
     genw = read(ROOT / "tools" / "gen_weapon_frames.py")
     check("四件第一人称道具改为原创反诈用具，不再以 Freedoom 帧为底",
           "af1.jpg" in genw and "load_master" in genw
@@ -1661,9 +1667,10 @@ def test_r3_assets() -> None:
               "PISG D 3;" in wep_src and "CHGG C 1;" in wep_src
               and "CHGG E 2;" in wep_src and "PLSG C 2;" in wep_src
               and "PLSG D 2" in wep_src and "SHTG B 5;" in wep_src)
-        check("连发重射都显式绑定自定 Flash（不再回退父类 PISF/SHTF）",
-              wep_src.count('A_ReFire("Flash")') == 4
-              and not re.search(r'A_Re[Ff]ire\s*(?:;|\))', wep_src))
+        check("连发重射不再误传Flash参数（否则主武器层会消失）",
+              'A_ReFire("Flash")' not in wep_src
+              and len(re.findall(r'A_Re[Ff]ire\s*(?:;\s*$|\(\s*\)\s*;)',
+                                 wep_src, re.MULTILINE)) == 4)
         legacy_blank = []
         for nm in ("PISFA0", "SHTFA0", "SHTFB0"):
             p = spr / (nm + ".png")
@@ -1675,6 +1682,34 @@ def test_r3_assets() -> None:
                 legacy_blank.append(nm + ":visible")
         check("旧 PISF/SHTF 枪口闪光已用透明图覆盖", not legacy_blank,
               ",".join(legacy_blank))
+        new_sounds = ("fz/scanner", "fz/broadcast", "fz/report", "fz/purify")
+        new_wavs = ("fz_device_scanner.wav", "fz_device_broadcast.wav",
+                    "fz_device_report.wav", "fz_device_purifier.wav")
+        check("四件反诈道具不再引用旧枪声，换用四套专属合成提示音",
+              all(x in wep_src for x in new_sounds)
+              and all(("sounds/" + x) in snd for x in new_wavs)
+              and not re.search(r'fz/(pistol|shotgun|chaingun|plasma)\b', wep_src))
+        check("四套装置提示音 WAV 均已生成（非空）",
+              all((GAME / "sounds" / x).exists()
+                  and (GAME / "sounds" / x).stat().st_size > 8000 for x in new_wavs))
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location(
+                "gf_spec_for_test", str(ROOT / "tools" / "gen_weapon_frames.py"))
+            gf_test = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(gf_test)
+            bad_aim = []
+            for item in gf_test.SPEC.values():
+                idle = item["frames"]["a"]
+                if idle != (0, 0, 0):
+                    bad_aim.append(item["prefix"] + ":idle")
+                for fr, (rise, tilt, dx) in item["frames"].items():
+                    if abs(tilt) > 1.2 or dx != 0:
+                        bad_aim.append(item["prefix"] + fr)
+            check("四件道具待机正向朝前、后坐不横甩且倾角<=1.2度",
+                  not bad_aim, ",".join(bad_aim))
+        except Exception as e:  # noqa: BLE001
+            check("武器朝向参数审计可运行", False, str(e))
     except Exception as e:  # noqa: BLE001
         check("武器后坐帧审计可运行", False, str(e))
 

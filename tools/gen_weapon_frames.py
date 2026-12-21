@@ -59,10 +59,10 @@ SPEC = {
         "prefix": "PISG", "base": (64, 68),
         "frames": {
             "a": (0, 0, 0),       # ready
-            "b": (8, -3.2, 1),    # scanner fires: sharp kick back/up
-            "c": (3, 2.2, -1),    # falls back through neutral
-            "d": (14, -1.0, 0),   # peak rise (follow-through)
-            "e": (1, 1.4, 0),     # damped return
+            "b": (8, -0.8, 0),    # scan pulse: short straight-back kick
+            "c": (3, 0.45, 0),    # spring settles through neutral
+            "d": (14, -0.25, 0),  # peak rise (follow-through), still forward
+            "e": (1, 0.3, 0),     # damped return, no sideways drift
         },
         "labels": "证据链取证终端",
     },
@@ -70,17 +70,17 @@ SPEC = {
         "prefix": "SHTG", "base": (54, 64),
         "frames": {
             "a": (0, 0, 0),       # ready
-            "b": (10, -5.5, 1),   # broadcast kick: up and to the right
-            "c": (5, 4.0, -2),    # swerves back through the grip
-            "d": (2, 1.5, -1),    # short overshoot before settling
+            "b": (9, -1.0, 0),    # broadcast pulse: brief upward recoil
+            "c": (4, 0.6, 0),     # damped return through neutral
+            "d": (2, 0.25, 0),    # tiny overshoot before settling
         },
         "labels": "反诈喇叭",
     },
     "chaingun": {
         "prefix": "CHGG", "base": (82, 56),
         "frames": {
-            "a": (0, -4.0, 0), "b": (2, -1.0, 1), "c": (4, 3.8, 1),
-            "d": (3, 5.0, 0), "e": (1, 1.0, -1), "f": (0, -2.8, 0),
+            "a": (0, 0, 0), "b": (2, -0.5, 0), "c": (4, 0.45, 0),
+            "d": (3, 0.8, 0), "e": (1, 0.3, 0), "f": (0, -0.35, 0),
         },
         "labels": "连环举报阵列",
     },
@@ -88,10 +88,10 @@ SPEC = {
         "prefix": "PLSG", "base": (50, 64),
         "frames": {
             "a": (0, 0, 0),       # idle / charge
-            "b": (5, -3.5, 1),    # capacitor dumps: upward recoil
-            "c": (8, 1.0, 0),     # rises further while coils glow
-            "d": (2, 2.2, -1),    # releases back down
-            "e": (0, -1.2, 0),    # settling hum
+            "b": (5, -0.8, 0),    # capacitor dump: short upward kick
+            "c": (8, 0.25, 0),    # rises while coils glow, stays on-axis
+            "d": (2, 0.5, 0),     # releases back down through neutral
+            "e": (0, -0.25, 0),   # settling hum
         },
         "labels": "净网脉冲净化器",
     },
