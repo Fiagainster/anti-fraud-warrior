@@ -52,45 +52,49 @@ LEGACY_FLASH_OVERRIDES = ("PISFA0.png", "SHTFA0.png", "SHTFB0.png")
 #   * no frame is a raw bitmap translation, so the hand can never lift off;
 #   * different tools have different motion: pistol kick+settle, megaphone
 #     kick-swerve-recover, report siren 6-phase rotation, purifier charge pulse.
-# Sizes sit near the Freedoom-era footprint (idle top around y=80–90 on the
-# 200-unit virtual screen) after the first in-game pass covered the crosshair.
+# 2026-12-22 用户实机反馈：道具本体太小、握持的手反而抢眼，且原来还有
+# 拳头攻击方式作对照。四件母版统一放大约1.36倍，后坐位移同比放大；
+# 武器底边锚点由虚拟行148下移到170，多出的下沿沉到HUD后。放大后的
+# 可见顶端仍在y≈80–97附近，不会顶到准星，但本体更饱满、手被挡掉。
 SPEC = {
     "pistol": {
-        "prefix": "PISG", "base": (64, 68),
+        "prefix": "PISG", "base": (87, 92),
         "frames": {
             "a": (0, 0, 0),       # ready
-            "b": (8, -0.8, 0),    # scan pulse: short straight-back kick
-            "c": (3, 0.45, 0),    # spring settles through neutral
-            "d": (14, -0.25, 0),  # peak rise (follow-through), still forward
+            "b": (11, -0.8, 0),   # scan pulse: short straight-back kick
+            "c": (4, 0.45, 0),    # spring settles through neutral
+            "d": (19, -0.25, 0),  # peak rise (follow-through), still forward
             "e": (1, 0.3, 0),     # damped return, no sideways drift
         },
         "labels": "证据链取证终端",
     },
     "shotgun": {
-        "prefix": "SHTG", "base": (54, 64),
+        "prefix": "SHTG", "base": (74, 87),
         "frames": {
             "a": (0, 0, 0),       # ready
-            "b": (9, -1.0, 0),    # broadcast pulse: brief upward recoil
-            "c": (4, 0.6, 0),     # damped return through neutral
-            "d": (2, 0.25, 0),    # tiny overshoot before settling
+            "b": (12, -1.0, 0),   # broadcast pulse: brief upward recoil
+            "c": (5, 0.6, 0),     # damped return through neutral
+            "d": (3, 0.25, 0),    # tiny overshoot before settling
         },
         "labels": "反诈喇叭",
     },
     "chaingun": {
-        "prefix": "CHGG", "base": (82, 56),
+        # 2026-12-22 第二轮：1.36倍+底边144实机太挡视线；收至约1.25倍，
+        # 底边改为160（见 fix_offsets.WEAPON_BOTTOM_ROWS）放低但不消失。
+        "prefix": "CHGG", "base": (102, 70),
         "frames": {
-            "a": (0, 0, 0), "b": (2, -0.5, 0), "c": (4, 0.45, 0),
-            "d": (3, 0.8, 0), "e": (1, 0.3, 0), "f": (0, -0.35, 0),
+            "a": (0, 0, 0), "b": (3, -0.5, 0), "c": (5, 0.45, 0),
+            "d": (4, 0.8, 0), "e": (1, 0.3, 0), "f": (0, -0.35, 0),
         },
         "labels": "连环举报阵列",
     },
     "plasma": {
-        "prefix": "PLSG", "base": (50, 64),
+        "prefix": "PLSG", "base": (68, 87),
         "frames": {
             "a": (0, 0, 0),       # idle / charge
-            "b": (5, -0.8, 0),    # capacitor dump: short upward kick
-            "c": (8, 0.25, 0),    # rises while coils glow, stays on-axis
-            "d": (2, 0.5, 0),     # releases back down through neutral
+            "b": (7, -0.8, 0),    # capacitor dump: short upward kick
+            "c": (11, 0.25, 0),   # rises while coils glow, stays on-axis
+            "d": (3, 0.5, 0),     # releases back down through neutral
             "e": (0, -0.25, 0),   # settling hum
         },
         "labels": "净网脉冲净化器",
@@ -291,7 +295,10 @@ def pose_frame(base: Image.Image, rise: int, tilt: float, dx: int,
 
 
 def preview(all_frames: list[tuple[str, Image.Image]]) -> None:
-    cell_w, cell_h = 160, 120
+    # 2026-12-22 放大后最高帧118px，预览格同步加高，避免裁掉枪顶/标题。
+    max_w = max(im.width for _, im in all_frames)
+    max_h = max(im.height for _, im in all_frames)
+    cell_w, cell_h = max_w + 24, max_h + 48
     cols = 7
     rows = (len(all_frames) + cols - 1) // cols
     out = Image.new("RGB", (cols * cell_w, rows * cell_h), (18, 21, 26))
@@ -300,11 +307,11 @@ def preview(all_frames: list[tuple[str, Image.Image]]) -> None:
         ox, oy = (i % cols) * cell_w, (i // cols) * cell_h
         # virtual 320x200 crop around the bottom centre; camera background
         # matches the game's dark interior so the silhouette can be judged.
-        d.rectangle((ox, oy + 84, ox + cell_w - 1, oy + cell_h - 1), fill=(25, 29, 35))
+        d.rectangle((ox, oy + 20, ox + cell_w - 1, oy + cell_h - 1), fill=(25, 29, 35))
         x = ox + (cell_w - im.width) // 2
-        y = oy + 94 - im.height  # bottom at row 94 within the cell
+        y = oy + cell_h - 10 - im.height
         out.paste(im, (x, y), im)
-        d.text((ox + 4, oy + 3), name, fill=(220, 220, 205))
+        d.text((ox + 4, oy + 2), name[:20], fill=(220, 220, 205))
     out.save(PREVIEW)
     print("preview ->", PREVIEW, out.size)
 

@@ -1746,6 +1746,32 @@ def test_r3_assets() -> None:
           not bad_anchor, ",".join(bad_anchor))
     try:
         from PIL import Image
+        want_wep = {
+            "PISG": ((103, 118), (-109, -52)),
+            "SHTG": ((90, 106), (-115, -64)),
+            "CHGG": ((118, 82), (-101, -78)),
+            "PLSG": ((84, 105), (-118, -65)),
+        }
+        wrong_wep = []
+        for name in weapon_frames:
+            pre = name[:4]
+            with Image.open(spr / (name + ".png")) as im:
+                got = (im.size, fix_offsets.read_grab((spr / (name + ".png")).read_bytes()))
+            if got != want_wep[pre]:
+                wrong_wep.append("%s:%s" % (name, got))
+        check("2026-12-22第一人称道具放大下移：PISG/SHTG/PLSG底边170，横构件CHGG收小放低到底边160",
+              not wrong_wep and fix_offsets.WEAPON_BOTTOM_ROW == 170
+              and fix_offsets.WEAPON_BOTTOM_ROWS == {"CHGG": 160},
+              ";".join(wrong_wep))
+        wide = Image.open(spr / "CHGGA0.png").convert("RGBA")
+        bb = wide.getbbox()
+        check("CHGG不挡准星：宽约1.25倍、仍四个警示喇叭完整可见而非缩到看不见",
+              bb is not None and 90 <= bb[2] - bb[0] <= 105 and 65 <= bb[3] - bb[1] <= 75,
+              "bbox=%s" % (bb,))
+    except Exception as e:  # noqa: BLE001
+        check("武器放大下移尺寸检查可运行", False, str(e))
+    try:
+        from PIL import Image
 
         detached = []
         for name in weapon_frames:

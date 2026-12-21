@@ -17,7 +17,8 @@ grAb 时不是这样。PIL 存图会丢掉 grAb，所以每次重新导出一批
 偏移规则（与 Doom 传统 patch 一致，真值见下方注释）：
   人形怪        (w/2, h-4)      水平居中，脚底埋进地板 4px 免得看着发飘
   地上道具      (w/2, h)        水平居中，图片底边正好落在脚下的原点
-  第一人称武器  (w/2-160, h-148) 另一套坐标系，见 WEAPON_BOTTOM_ROW
+  第一人称武器  (w/2-160, h-底边行) 另一套坐标系；2026-12-22 放大下移后
+                PISG/SHTG/PLSG底边170、矮胖的CHGG单独144，见 WEAPON_BOTTOM_ROWS
   弹道/烟/爆炸  (w/2, h/2)      没有"脚"，水平和垂直都居中
 
 这道体检现在有两道闸：`tools/build.py` 打包前会跑 apply（新立绘自动补上锚点），
@@ -110,7 +111,13 @@ def split_chunks(data: bytes):
 #   SAWGA0  96x132  left=-176  top= -60
 # 都是「负的、量级一百多」，因为武器是相对屏幕中线画的。
 VW_CENTER = 160          # 虚拟屏半宽，武器水平居中的基准
-WEAPON_BOTTOM_ROW = 148  # 标定值：枪底边落在 320x200 虚拟屏的哪一行
+# 2026-12-22：四件自制道具放大后，底边由148下移到170；多出的下沿由
+# HUD盖住，手不再和道具抢画面。水平仍按画布宽居中。
+WEAPON_BOTTOM_ROW = 170  # 标定值：枪底边落在 320x200 虚拟屏的哪一行
+# 纵向比例不同，不能机械共用一个底边：PISG/SHTG/PLSG 放大后下移被HUD
+# 遮住手正好；CHGG 是矮胖横构图，用户反馈1.36倍+底边144太挡视线，收至
+# 约1.25倍并单独用160的较低锚点，四只喇叭仍可见但不压住视野中心。
+WEAPON_BOTTOM_ROWS = {"CHGG": 160}
 FIGURE_SINK = 4          # 人形怪脚底埋进地板几像素，抄原版 POSSA1/TROOA1
 
 # 场景精灵（怪物/道具）的原版真值，从 vendor/freedoom-0.13.0/freedoom1.wad
@@ -128,7 +135,8 @@ FIGURE_SINK = 4          # 人形怪脚底埋进地板几像素，抄原版 POSS
 
 def desired_offset(name: str, w: int, h: int) -> tuple[int, int]:
     if name in WEAPONS:
-        return w // 2 - VW_CENTER, h - WEAPON_BOTTOM_ROW
+        row = WEAPON_BOTTOM_ROWS.get(name, WEAPON_BOTTOM_ROW)
+        return w // 2 - VW_CENTER, h - row
     if name in AIMLESS:
         return w // 2, h // 2
     if name in MONSTERS:
