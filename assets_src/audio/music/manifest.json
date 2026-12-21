@@ -2,54 +2,81 @@
  "songs": [
   {
    "key": "title",
-   "title": "悬置",
-   "bpm": 70.0,
-   "loopStartBar": 0,
-   "loopEndBar": 8,
-   "totalBars": 8,
-   "loopStartSec": 0.0,
-   "loopEndSec": 27.4286,
-   "tailSec": 6.0,
+   "title": "净网追缉",
+   "bpm": 104.0,
+   "loopStartBar": 4,
+   "loopEndBar": 36,
+   "totalBars": 36,
+   "loopStartSec": 9.2308,
+   "loopEndSec": 83.0769,
+   "tailSec": 4.0,
    "tracks": [
     {
-     "name": "低音铺底",
-     "instrument": "contrabass",
-     "notes": 4
+     "name": "追缉低音",
+     "instrument": "pick-bass",
+     "notes": 288
     },
     {
-     "name": "暖垫",
-     "instrument": "warm-pad",
-     "notes": 4
-    },
-    {
-     "name": "编钟",
-     "instrument": "bianzhong",
-     "notes": 6
-    },
-    {
-     "name": "脉冲",
+     "name": "追缉鼓组",
      "instrument": "drums",
-     "notes": 8
+     "notes": 636
+    },
+    {
+     "name": "弦乐推进",
+     "instrument": "tremolo-strings",
+     "notes": 36
+    },
+    {
+     "name": "人声铺底",
+     "instrument": "choir",
+     "notes": 36
+    },
+    {
+     "name": "金属垫",
+     "instrument": "metal-pad",
+     "notes": 36
+    },
+    {
+     "name": "主题铜管",
+     "instrument": "brass-section",
+     "notes": 123
+    },
+    {
+     "name": "线索拨弦",
+     "instrument": "pipa",
+     "notes": 320
+    },
+    {
+     "name": "编钟信标",
+     "instrument": "bianzhong",
+     "notes": 20
     },
     {
      "name": "定音鼓",
      "instrument": "timpani",
-     "notes": 2
-    },
-    {
-     "name": "空气层",
-     "instrument": "atmosphere",
-     "notes": 1
+     "notes": 28
     }
    ],
    "gains": {
-    "低音铺底": -2.0,
-    "暖垫": -11.94,
-    "编钟": -5.0,
-    "脉冲": -6.1,
-    "定音鼓": -5.96,
-    "空气层": 8.29
-   }
+    "追缉低音": 4.36,
+    "追缉鼓组": 0.0,
+    "弦乐推进": 3.75,
+    "人声铺底": -0.43,
+    "金属垫": 4.8,
+    "主题铜管": 1.1,
+    "线索拨弦": -4.27,
+    "编钟信标": 3.1,
+    "定音鼓": -0.11
+   },
+   "durationSec": 83.047,
+   "loopStartSample": 407078,
+   "loopEndSample": 3662368,
+   "integratedLufs": -16.1,
+   "truePeakDbfs": -1.7,
+   "seamJumpDb": -13.9,
+   "seamBeforeDb": -2.0,
+   "render": "anyaudio (local SoundFont) + build_music.py, 2026-12-21 v2",
+   "audition": "dist/audio_preview/title_v2_net_pursuit.ogg"
   },
   {
    "key": "ch1",

@@ -2,6 +2,13 @@
 
 > 当前版本：v1.8.0（2026-12-21）。更早版本见 GitHub Releases。
 
+## 未发版修复 · 真正换掉起始武器、重编标题曲（2026-12-21 晚，第四轮）
+
+- **你听到的确是原版手枪声，根因是起始道具没换类**：`FZPlayer.StartItem "Pistol"` 不经过 `replaces` 映射，实际生成的是引擎原版 `Pistol`；它和 `FZPistol` 共用 `PISG` 贴图，所以画面是新取证终端，但 `Fire` 没进 `FZPistol` 的 Action，仍播原版 `weapons/pistol`，并绕过自定义射速/后坐。已改为 `Player.StartItem "FZPistol"`。实测无任何展示道具时连续按开火，日志进入自定义 Fire 块，终端现在真正播放 `fz/scanner → fz_device_scanner.wav`（0.415s 光学扫频 + D6-G6-C7 三连读码）。
+- **首页音乐重做《净网追缉》**：原《悬置》70 BPM、27.4s、4个低音符+稀疏编钟+磁带底噪，循环点0→文件尾；听感单调，底噪结束后像断掉。新曲用 anyaudio 本地 SoundFont 插件实际渲染（非 numpy 波形拼曲），104 BPM D 小调，4小节前奏 + 32小节循环，总83.047s；9轨：拾取低音、鼓组、颤音弦乐、合唱、金属垫、主题铜管、琵琶琶音、编钟、定音鼓，共1523个音符。OGG Vorbis q5/44.1k立体声，integrated −16.1 LUFS，true peak −1.7 dBFS；循环 `LOOP_START=407078`（9.2308s）→ `LOOP_END=3662368`（83.0469s），非零起点的回环方式与 ch1–boss 一致。源乐谱 `assets_src/audio/music/title.json` 由 `tools/title_theme_v2_score.py` 生成；旧曲可从 git 历史取回。试听在 `dist/audio_preview/title_v2_net_pursuit.ogg/.wav`。
+- **反诈喇叭：新候选不写入游戏**。当前 `game/sounds/fz_device_broadcast.wav` 仍是上一轮已被你否定的双段汽笛，保持原样作占位；四款新候选只在 `dist/audio_preview/` 供试听：男声“别转账！”、女声“警惕诈骗！”、男声“这是诈骗！”（离线中文SAPI后过喇叭带通/过载/短回声，0.84–1.04s，约−11.1至−12.7 LUFS），以及纯铜管四击号角。选定后才替换 `fz/broadcast`、重打并同步。
+- **验证**：本轮不跑机器人长回归；`check` 预检与写完后本地重打包的 `static` 通过；另实机短测一次起始手枪，确认进入 `FZPistol`（该诊断打印已移除，不进发行代码）。
+
 ## 未发版修复 · 图鉴同步、非血腥受击、装置音效二版、Boss 不清场与点评背景（2026-12-21 晚，第三轮）
 
 - **图鉴装备页终于同步美术**：前四个武器条目原先仍画 `PISTA0/SHOTA0/MGUNA0/PLASA0` 旧枪拾取图，第三个还写着槽位2、名称是简称。现改用 `PISGA0/SHTGA0/CHGGA0/PLSGA0` 新手持造型；名称统一为「证据链取证终端 / 反诈喇叭 / 连环举报阵列 / 净网脉冲净化器」，四段说明重写为本代装置的读码、近距广播、四嘴轮巡、线圈气流；拾取提示同步全名。世界拾取小图标仍保留旧版（本轮只改图鉴展示）。

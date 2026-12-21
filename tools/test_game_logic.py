@@ -1717,6 +1717,12 @@ def test_r3_assets() -> None:
               all(x in wep_src for x in new_sounds)
               and all(("sounds/" + x) in snd for x in new_wavs)
               and not re.search(r'fz/(pistol|shotgun|chaingun|plasma)\b', wep_src))
+        wep_clean = strip_comments(wep_src)
+        check("出生武器直接发FZPistol（不再误发只共用贴图的原版Pistol）",
+              'Player.StartItem "FZPistol";' in wep_clean
+              and 'Player.StartItem "Pistol";' not in wep_clean
+              and 'AttackSound "fz/scanner";' in wep_clean
+              and 'A_PlaySound("fz/scanner", CHAN_WEAPON);' in wep_clean)
         check("四套装置提示音 WAV 均已生成（非空）",
               all((GAME / "sounds" / x).exists()
                   and (GAME / "sounds" / x).stat().st_size > 8000 for x in new_wavs))
@@ -1737,6 +1743,26 @@ def test_r3_assets() -> None:
                   brms > 0.42 and bpeak > 0.93, "rms %.3f peak %.2f" % (brms, bpeak))
         except Exception as e:  # noqa: BLE001
             check("新音效响度检查可运行", False, str(e))
+        try:
+            import json
+            mrec = json.loads((ROOT / "assets_src" / "audio" / "music" / "manifest.json")
+                              .read_text(encoding="utf-8"))["songs"][0]
+            ogg_head = (GAME / "music" / "title.ogg").read_bytes()[:65536]
+            check("标题曲换为anyaudio渲染的《净网追缉》（104BPM/9轨/83秒）",
+                  mrec["title"] == "净网追缉" and mrec["bpm"] == 104.0
+                  and len(mrec["tracks"]) == 9
+                  and sum(t["notes"] for t in mrec["tracks"]) > 1000
+                  and "净网追缉".encode("utf-8") in ogg_head
+                  and (GAME / "music" / "title.ogg").stat().st_size > 1500000)
+            check("标题曲循环从9.23秒开始、标签与文件等长且真实可回环",
+                  mrec["loopStartSample"] == 407078
+                  and mrec["loopStartSample"] > 0
+                  and mrec["loopEndSample"] == 3662368
+                  and f"LOOP_START={mrec['loopStartSample']}".encode() in ogg_head
+                  and f"LOOP_END={mrec['loopEndSample']}".encode() in ogg_head
+                  and mrec["integratedLufs"] <= -15.5)
+        except Exception as e:  # noqa: BLE001
+            check("标题曲渲染/循环标签检查可运行", False, str(e))
         try:
             import importlib.util
             spec = importlib.util.spec_from_file_location(

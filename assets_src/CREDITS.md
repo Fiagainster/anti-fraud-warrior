@@ -42,7 +42,7 @@
 | `game/sounds/fz_shield_seal/break/resist/recover.wav` | 织网人护盾四拍短音效 | 自制（程序化合成） | 本项目 `tools/gen_weaver_shield_sfx.py` | CC BY-NC-SA 4.0* | 无 | 44.1k 单声道 0.27–0.82s；锁网/碎盾/吸收/硬直恢复四种听感可区分 |
 | `art/sky/raw/SKY1..4.png`、`game/textures/SKY1..4.png` | 章节天空 | 自制（AI 生成） | Ark Seedream 5.0 Pro `doubao-seedream-5-0-pro-260628` / 2026-12-07 | CC BY-NC-SA 4.0* | 是 | 2:1 全景出图，缩到 256×128、64 色，左右 24px 交叉淡化做水平循环；提示词见 `tools/gen_sky.py` |
 | `game/sounds/fz_*.wav`（门/开关/升降/传送/爆炸/受伤/成就/无线电杂音） | 通用音效 | 自制（程序化合成） | 本项目 / `tools/gen_misc_sfx.py` | CC BY-NC-SA 4.0* | 无 | numpy 合成，44.1k 单声道；覆盖引擎 `doors/*` `switches/*` 等逻辑名 |
-| `game/music/title.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 70 BPM D 小调，27.4s 整曲循环 |
+| `game/music/title.ogg` | 音乐 | 自制（AI 辅助；v2 乐谱由本项目编写，乐器采样由本地插件渲染） | DSH Agent + anyaudio 本地 SoundFont 插件 / v2 2026-12-21 | CC BY-NC-SA 4.0* | 是 | 《净网追缉》v2：104 BPM D 小调，9轨1523音符，前奏4小节+32小节循环，83.047s，−16.1 LUFS；旧《悬置》见 git 历史。喇叭喊话候选仅试听、不进包，未登记为现役素材 |
 | `game/music/ch1.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 128 BPM A 小调，8 小节前奏 + 32 小节循环 |
 | `game/music/ch2.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 92 BPM E 小调，A16 + B16 |
 | `game/music/ch3.ogg` | 音乐 | 自制（AI 辅助） | DSH Agent + anyaudio 0.4.2 / 2026-11-23 | CC BY-NC-SA 4.0* | 是 | 110 BPM C 小调，16 小节慢起 + 32 小节进行 |

@@ -275,7 +275,10 @@ class FZPlayer : DoomPlayer replaces DoomPlayer
 		// Explicit starting weapons: with MAPINFO playerclasses pointing at
 		// FZPlayer, do not rely on the parent class' start-item inheritance
 		// for the actual playable pawn.
-		Player.StartItem "Pistol";
+		// 必须直接发 FZPistol。Player.StartItem 不吃 replaces 映射；写
+		// "Pistol" 实际拿到的是原版类——只共用 PISG 贴图，仍会播
+		// weapons/pistol 硬编码枪声，并绕过本类的 Fire/A_ReFire 状态。
+		Player.StartItem "FZPistol";
 		Player.StartItem "Fist";
 		Player.StartItem "Clip", 100;
 		Player.StartItem "Shell", 24;

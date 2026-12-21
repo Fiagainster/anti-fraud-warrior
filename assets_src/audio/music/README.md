@@ -6,7 +6,7 @@
 
 | 文件 | 曲目 | 渲染产物 |
 |---|---|---|
-| `title.json` | 标题 / 选章 | `game/music/title.ogg` |
+| `title.json` | 标题 / 选章：《净网追缉》v2（104 BPM，9轨，83.05s，9.23s起循环） | `game/music/title.ogg` |
 | `ch1.json` | 第一章 刷单深渊 | `game/music/ch1.ogg` |
 | `ch2.json` | 第二章 装备黑市 | `game/music/ch2.ogg` |
 | `ch3.json` | 第三章 警服幻影 | `game/music/ch3.ogg` |
@@ -32,7 +32,7 @@
 
 ## 怎么重新渲染
 
-渲染链**不在本仓库**，在配乐工作区 `D:\Project\音乐美术生成\music\`：
+渲染链**不在本仓库**，在配乐工作区 `D:\Desktop\Project\音乐美术生成\music\`：
 
 ```
 compose.py       编曲 → 本目录的 *.json
@@ -43,5 +43,11 @@ build_music.py   渲染 + 环境层 + 循环折叠 + −16 LUFS 归一 + OGG q5 
 它依赖两个外部件：DSH 的 `anyaudio` 插件（本地 SoundFont 渲染）与 ffmpeg
 （imageio-ffmpeg 的静态二进制即可）。改完乐谱后把 `build_music.py` 产出的
 `out/*.ogg` 拷回 `game/music/`，再 `python tools\build.py`。
+
+> 2026-12-21 标题曲 v2：`title.json` 改由仓库内 `tools/title_theme_v2_score.py`
+> 生成（9轨、1523音符）。外部工程只调用 anyaudio 本地 SoundFont 渲染新谱，
+> 再用 `build_music.py` 做循环折叠、−16 LUFS 母带与 OGG 封装；旧《悬置》
+> 可从 git 历史取回。反诈喇叭候选音只放在 `dist/audio_preview/`，不在
+> `game/sounds/` 或本 manifest 中，待用户选定后才接入。
 
 格式细则见本文件；游戏内音频资产总览见 `docs/音频与配音.md`。
