@@ -8,7 +8,7 @@
 | 脚本 | 作用 |
 |---|---|
 | `build.py` | 打包 `game/` → `build/fanzha-demo.pk3`；缺地图/字体会自动生成 |
-| `make_dist.py` | 出交付包 `dist/fanzha-demo-v1.6.3{.zip,/}`（会先重跑地图与打包） |
+| `make_dist.py` | 出交付包 `dist/fanzha-demo-v1.8.0{.zip,/}`（会先重跑地图与打包） |
 | `doctor.py` | 环境自检：Python/Pillow/vendor/配置绑定/内容文件，缺什么给什么命令 |
 | `fetch_vendor.py` | `status` 校验 vendor 完整性；`import` 从本地官方文件导入引擎/IWAD/字体（只校验本次导入项） |
 | `publish_api.py` | 备用发布通道：`github.com` 直连不通、但 `api.github.com` 可达时，用 `gh api` 逐 blob 上传当前 HEAD |
@@ -41,7 +41,7 @@
 
 | 脚本 | 定位 |
 |---|---|
-| `fz_ctl.py` | **主回归入口**。构建 → `-errorlog` 编译预检 → 启动 → 引擎内路线机器人走位 → 真实键鼠处理门/过场 → 截图与日志断言。场景：`check/boot/static/tour/gate/menu/door/exit/esc/chapter/lock/retry/boss/bosslock/full`；`chapter/lock/retry/boss/bosslock/full` 可带章名（如 `fz_ctl.py bosslock FZ03`） |
+| `fz_ctl.py` | **主回归入口**。构建 → `-errorlog` 编译预检 → 启动 → 引擎内路线机器人走位 → 真实键鼠处理门/过场 → 截图与日志断言。场景：`check/boot/static/tour/gate/menu/door/exit/esc/chapter/lock/retry/boss/bossphase/bosslock/recap/recap2/recap3/weaponshow/finale/full`；`chapter/lock/retry/boss/bosslock/full` 可带章名（如 `fz_ctl.py bosslock FZ03`） |
 | `winbot.py` | 底层驱动库：SendInput 扫描码注入、按 PID 锁窗口、DPI 感知截图 |
 | `test_smoke.py` | **legacy**：早期像素级冒烟（引擎内截图 + 逐色比对）。硬编码 26s 等待、依赖已不存在的 `t.cfg`，只在新机首次验证渲染时用；日常回归请用 `fz_ctl.py` |
 | `udmf_bisect.py` | 历史排查脚本（UDMF 崩溃二分定位），保留作档案，勿用于新流程 |

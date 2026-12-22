@@ -46,7 +46,6 @@ desktop.ini
 /.claude/
 /skills/
 /.trae-html-share-packages/
-/website/
 
 # 文档的 PDF 导出（由 .md 生成，用于外发；入库会和源文件双份漂移）
 /docs/*.pdf

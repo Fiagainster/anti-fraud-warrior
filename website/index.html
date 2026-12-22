@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>反诈战士 · 净网行动｜打起来是 Doom，判断起来是反诈</title>
+  <meta name="description" content="《反诈战士 · 净网行动》是一款免费开源的复古 FPS：四章战役、11 种诈骗妖魔、19 道反诈抉择。Windows 解压即玩，约 20–40 分钟。">
+  <meta name="author" content="Fiagainster">
+  <meta name="theme-color" content="#07111f">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://fiagainster.github.io/anti-fraud-warrior/">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/zcool-display.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fusion-pixel.woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/screenshots/hero.webp" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="反诈战士 · 净网行动">
+  <meta property="og:title" content="反诈战士 · 净网行动｜四章可玩的复古反诈 FPS">
+  <meta property="og:description" content="打起来是 Doom，判断起来是反诈。免费开源，Windows 解压即玩。">
+  <meta property="og:url" content="https://fiagainster.github.io/anti-fraud-warrior/">
+  <meta property="og:image" content="https://fiagainster.github.io/anti-fraud-warrior/assets/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="反诈战士 · 净网行动：打起来是 Doom，判断起来是反诈。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="反诈战士 · 净网行动">
+  <meta name="twitter:description" content="打起来是 Doom，判断起来是反诈。四章可玩、免费开源的反诈 FPS。">
+  <meta name="twitter:image" content="https://fiagainster.github.io/anti-fraud-warrior/assets/og-cover.jpg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "反诈战士 · 净网行动",
+    "alternateName": "反诈战士",
+    "url": "https://fiagainster.github.io/anti-fraud-warrior/",
+    "description": "一款基于 UZDoom 的中文反诈主题复古 FPS：四章战役、11 种诈骗角色、19 道反诈抉择，约 20–40 分钟。",
+    "image": "https://fiagainster.github.io/anti-fraud-warrior/assets/og-cover.jpg",
+    "genre": ["第一人称射击", "复古 FPS", "反诈科普"],
+    "gamePlatform": ["Windows", "macOS"],
+    "operatingSystem": "Windows 10/11 64 位",
+    "applicationCategory": "Game",
+    "version": "1.8.0",
+    "datePublished": "2026-12-22",
+    "inLanguage": "zh-CN",
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "downloadUrl": "https://github.com/Fiagainster/anti-fraud-warrior/releases/download/v1.8.0/fanzha-demo-v1.8.0.zip",
+    "sameAs": "https://github.com/Fiagainster/anti-fraud-warrior",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "CNY",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-row">
+      <a class="brand" href="#top" aria-label="反诈战士 · 净网行动，回到首页">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1.8 3.7 5.3v6.1c0 5.1 3.3 8.9 8.3 10.8 5-1.9 8.3-5.7 8.3-10.8V5.3L12 1.8Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="m7.8 11.9 2.9 2.9 5.5-6.4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+          <path d="M12 1.8v3.1" stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+        <span class="brand-name">反诈战士</span>
+        <span class="brand-sub">净网行动</span>
+      </a>
+
+      <button class="menu-toggle" id="menuToggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="打开导航菜单">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primaryNav" aria-label="主导航">
+        <a href="#brief">案卷</a>
+        <a href="#chapters">四章</a>
+        <a href="#how">玩法</a>
+        <a href="#arsenal">军械库</a>
+        <a href="#cast">角色</a>
+        <a href="#gallery">实机</a>
+        <a href="#faq">问答</a>
+      </nav>
+
+      <a class="nav-download" href="#download">下载 v1.8.0 <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================ HERO -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="hero-watermark" aria-hidden="true">净网</div>
+
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow"><span class="led" aria-hidden="true"></span>反诈科普 × 复古 FPS<span class="eyebrow-slash">//</span> CASE 001</p>
+
+          <h1 class="hero-title" id="hero-title">
+            <span class="hero-title-main">反诈战士</span>
+            <span class="hero-title-row">
+              <span class="hero-title-sub">净网行动</span>
+              <span class="hero-edition">四章可玩 / v1.8.0</span>
+            </span>
+          </h1>
+
+          <p class="hero-tagline">打起来是 <em>Doom</em>，<br>判断起来，是<span class="scribble">反诈</span>。</p>
+          <p class="hero-lead">你是净网特勤队的见习探员。用“净网装置”钻进诈骗集团的网络空间，把刷单、黑市、假警察和幕后金主，一间间打穿。</p>
+
+          <div class="hero-actions">
+            <a class="button button-primary" href="https://github.com/Fiagainster/anti-fraud-warrior/releases/download/v1.8.0/fanzha-demo-v1.8.0.zip">
+              <span class="button-icon" aria-hidden="true">↓</span>
+              <span class="button-copy"><strong>免费下载 v1.8.0</strong><small>Windows 64 位 · 100.5 MB</small></span>
+            </a>
+            <a class="button button-ghost" href="#gallery">先看实机画面 <span aria-hidden="true">→</span></a>
+          </div>
+
+          <ul class="hero-points">
+            <li><b>20–40</b> 分钟</li>
+            <li><b>19</b> 道反诈抉择</li>
+            <li><b>0</b> 元 · 开源</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" role="group" aria-label="v1.8.0 实机画面">
+          <div class="hero-frame-shadow" aria-hidden="true"></div>
+          <figure class="hero-frame">
+            <div class="frame-bar">
+              <span class="frame-live"><i aria-hidden="true"></i> LIVE CAPTURE</span>
+              <span class="frame-title">第一章 · 刷单深渊</span>
+              <span class="frame-ver">v1.8.0</span>
+            </div>
+            <div class="frame-image">
+              <img src="assets/screenshots/hero.webp" width="1480" height="756" fetchpriority="high" alt="《反诈战士》第一章实机战斗画面：玩家手持净网脉冲净化器，在分拣大厅中开火，底部 HUD 显示警惕值、防骗盾与证据进度。">
+            </div>
+            <span class="seal seal-hero" aria-hidden="true">实机</span>
+            <figcaption class="hero-caption">
+              <span>实机抓拍 / NO CGI</span>
+              <span>净网脉冲净化器 · 开火</span>
+            </figcaption>
+          </figure>
+
+          <div class="hero-sticker" aria-hidden="true">
+            <span class="sticker-kicker">ATTENTION</span>
+            <span class="sticker-main">先别转账</span>
+            <span class="sticker-small">先判这一题</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="container hero-foot">
+        <a class="scroll-cue" href="#brief"><span class="scroll-line" aria-hidden="true"></span>向下，打开案卷</a>
+        <p class="hero-foot-note">UZDoom 5.0.3 × Freedoom 0.13.0 · 无需安装 · 解压即玩</p>
+      </div>
+    </section>
+
+    <!-- ======================================================== INTERCEPT -->
+    <section class="intercept" aria-label="已拦截的诈骗话术滚动展示">
+      <div class="intercept-label">
+        <i class="rec-dot" aria-hidden="true"></i>
+        <span>拦截记录</span>
+        <small>INTERCEPTED</small>
+      </div>
+      <div class="intercept-viewport">
+        <div class="intercept-track">
+          <ul class="intercept-list">
+            <li><span class="intercept-quote">“亲，在吗？垫付 299 十分钟返 380。”</span><span class="intercept-type">刷单返利</span><span class="intercept-x" aria-hidden="true">×</span></li>
+            <li><span class="intercept-quote">“加微信直转，再便宜 50，秒发货。”</span><span class="intercept-type">游戏交易诈骗</span><span class="intercept-x" aria-hidden="true">×</span></li>
+            <li><span class="intercept-quote">“我是警察，你名下有一张通缉令。”</span><span class="intercept-type">冒充公检法</span><span class="intercept-x" aria-hidden="true">×</span></li>
+            <li><span class="intercept-quote">“借你的银行卡走个流水，按天结算。”</span><span class="intercept-type">出借卡 · 帮信罪</span><span class="intercept-x" aria-hidden="true">×</span></li>
+            <li><span class="intercept-quote">“下载会议 APP，共享屏幕我教你退款。”</span><span class="intercept-type">冒充客服</span><span class="intercept-x" aria-hidden="true">×</span></li>
+          </ul>
+          <ul class="intercept-list" aria-hidden="true">
+            <li><span class="intercept-quote">“亲，在吗？垫付 299 十分钟返 380。”</span><span class="intercept-type">刷单返利</span><span class="intercept-x">×</span></li>
+            <li><span class="intercept-quote">“加微信直转，再便宜 50，秒发货。”</span><span class="intercept-type">游戏交易诈骗</span><span class="intercept-x">×</span></li>
+            <li><span class="intercept-quote">“我是警察，你名下有一张通缉令。”</span><span class="intercept-type">冒充公检法</span><span class="intercept-x">×</span></li>
+            <li><span class="intercept-quote">“借你的银行卡走个流水，按天结算。”</span><span class="intercept-type">出借卡 · 帮信罪</span><span class="intercept-x">×</span></li>
+            <li><span class="intercept-quote">“下载会议 APP，共享屏幕我教你退款。”</span><span class="intercept-type">冒充客服</span><span class="intercept-x">×</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ BRIEF -->
+    <section class="brief paper" id="brief" aria-labelledby="brief-title">
+      <div class="container">
+        <div class="paper-topline">
+          <p class="eyebrow eyebrow-ink"><span class="eyebrow-num">01</span>案卷 / 这游戏是什么</p>
+          <span class="stamp stamp-red" aria-hidden="true">已立案</span>
+        </div>
+
+        <div class="brief-grid">
+          <div class="brief-copy" data-reveal>
+            <h2 id="brief-title">这首先是一款<br><em>能打爽的复古 FPS。</em></h2>
+            <p class="brief-lead">不是答题软件套了个壳，也不是一部点着看的剧情短片。</p>
+            <p>你拿的是净网装置，闯的是诈骗集团的数据空间，用 1993 年那套手感打穿四章——跑得快、道具硬、地上有补给、门后大概率有东西在等你。</p>
+            <p>反诈不藏在片头字幕里。它藏在你走近终端要做的那次判断、你手贱去捡的那个红包，以及你打死的这只怪，<strong>在现实里到底是谁。</strong></p>
+
+            <dl class="facts">
+              <div><dt>4</dt><dd>章完整战役</dd></div>
+              <div><dt>19</dt><dd>道反诈抉择</dd></div>
+              <div><dt>11</dt><dd>种诈骗角色</dd></div>
+              <div><dt>20</dt><dd>项可解锁成就</dd></div>
+            </dl>
+          </div>
+
+          <aside class="trail-card" data-reveal aria-label="贯穿四章的资金链">
+            <div class="trail-head">
+              <span>资金流向 / MONEY TRAIL</span>
+              <span>NO. 2026-001</span>
+            </div>
+            <ol class="trail-list">
+              <li>
+                <span class="trail-index">01</span>
+                <div><h3>小陈 <small>刷单返利</small></h3><p>想赚回 299 元垫付款，却越陷越深。</p></div>
+              </li>
+              <li>
+                <span class="trail-index">02</span>
+                <div><h3>室友 <small>装备黑市</small></h3><p>三折皮肤没到手，账号先被盗了。</p></div>
+              </li>
+              <li>
+                <span class="trail-index">03</span>
+                <div><h3>小陈父母 <small>假警察来电</small></h3><p>电话里的“警官”，催他们转进“安全账户”。</p></div>
+              </li>
+            </ol>
+            <div class="trail-end">
+              <span class="trail-end-label">三笔钱，同一个终点</span>
+              <strong>织网人</strong>
+              <span class="trail-end-meta">终章主谋 / 2400 HP / 三阶段</span>
+            </div>
+            <p class="trail-foot">四章不是四道孤立的题，而是一条完整的资金链。</p>
+          </aside>
+        </div>
+
+        <div class="takeaway" data-reveal>
+          <div class="takeaway-head">
+            <p class="eyebrow eyebrow-ink"><span class="eyebrow-num">★</span>行动结束，请带走四句话</p>
+            <h3>比通关更重要的，<br>是这四句。</h3>
+          </div>
+          <ul class="takeaway-list">
+            <li><span class="takeaway-mark" aria-hidden="true">01</span><span>让你<b>先垫钱</b>的，是骗子。</span></li>
+            <li><span class="takeaway-mark" aria-hidden="true">02</span><span>让你<b>共享屏幕</b>的，是骗子。</span></li>
+            <li><span class="takeaway-mark" aria-hidden="true">03</span><span>没有所谓的<b>“安全账户”</b>。</span></li>
+            <li><span class="takeaway-mark takeaway-phone" aria-hidden="true">96110</span><span>可疑电话，打 <b>96110</b> 核实。</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= CHAPTERS -->
+    <section class="chapters section" id="chapters" aria-labelledby="chapters-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">02</span>四章战役 / THE CAMPAIGN</p>
+            <h2 id="chapters-title">四层骗局，<br><span class="ink-cyan">一路打到金主。</span></h2>
+          </div>
+          <p class="section-lead">每章一套完整流程：三道抉择拿三张卡，收齐证据，推开审判门，击败本章主谋。<br>每一关的场景、敌人和骗术，都换了一副面孔。</p>
+        </header>
+
+        <div class="chapter-grid">
+          <article class="chapter-card chapter-card--mint" data-reveal>
+            <div class="chapter-top">
+              <span class="chapter-no" aria-hidden="true">01</span>
+              <div><span class="chapter-fraud">骗术 / 刷单返利</span><h3>刷单深渊</h3></div>
+            </div>
+            <div class="chapter-image">
+              <img src="assets/screenshots/chapter-1.webp" width="1480" height="756" loading="lazy" alt="第一章「刷单深渊」实机画面：分拣大厅中，玩家手持反诈喇叭面对敌人。">
+            </div>
+            <p class="chapter-desc">“新手单 29 返 35，已到账。”先给你甜头，再让你垫 299。分拣大厅、晒单舞台、假到账提示——每一道工位，都瞄准你的本金。</p>
+            <div class="chapter-foot"><span>本章主谋</span><strong>群主「闪电哥」</strong><span class="chapter-arrow" aria-hidden="true">→</span></div>
+          </article>
+
+          <article class="chapter-card chapter-card--gold" data-reveal>
+            <div class="chapter-top">
+              <span class="chapter-no" aria-hidden="true">02</span>
+              <div><span class="chapter-fraud">骗术 / 游戏交易</span><h3>装备黑市</h3></div>
+            </div>
+            <div class="chapter-image">
+              <img src="assets/screenshots/chapter-2.webp" width="1480" height="756" loading="lazy" alt="第二章「装备黑市」实机画面：霓虹夜市大厅，玩家手持反诈喇叭，前方有黑市敌人。">
+            </div>
+            <p class="chapter-desc">三折皮肤、低价点券、私下直转。霓虹夜市里，最贵的不是装备，是你交出去的账号和定金。</p>
+            <div class="chapter-foot"><span>本章主谋</span><strong>黑市商人「暗影」</strong><span class="chapter-arrow" aria-hidden="true">→</span></div>
+          </article>
+
+          <article class="chapter-card chapter-card--blue" data-reveal>
+            <div class="chapter-top">
+              <span class="chapter-no" aria-hidden="true">03</span>
+              <div><span class="chapter-fraud">骗术 / 冒充公检法</span><h3>警服幻影</h3></div>
+            </div>
+            <div class="chapter-image">
+              <img src="assets/screenshots/chapter-3.webp" width="1480" height="756" loading="lazy" alt="第三章「警服幻影」实机画面：贴满通缉令的假警局走廊，玩家手持取证终端对抗敌人。">
+            </div>
+            <p class="chapter-desc">电话那头自称警察，发来“通缉令”，还催你转进“安全账户”。在假警局和假指挥棚里，把戏演到底，再拆穿它。</p>
+            <div class="chapter-foot"><span>本章主谋</span><strong>影子会长</strong><span class="chapter-arrow" aria-hidden="true">→</span></div>
+          </article>
+
+          <article class="chapter-card chapter-card--red" data-reveal>
+            <div class="chapter-top">
+              <span class="chapter-no" aria-hidden="true">04</span>
+              <div><span class="chapter-fraud">骗术 / 金主与盘总</span><h3>终局织网人</h3></div>
+            </div>
+            <div class="chapter-image">
+              <img src="assets/screenshots/chapter-4.webp" width="1480" height="756" loading="lazy" alt="第四章「终局织网人」实机画面：蓝光服务器长廊核心数据塔，玩家手持连环举报阵列。">
+            </div>
+            <p class="chapter-desc">推流任务、出借银行卡、视频办案——三笔钱的终点，都在核心数据塔顶。三座护盾塔，三轮问答，2400 血的最终主谋。</p>
+            <div class="chapter-foot"><span>最终主谋</span><strong>织网人</strong><span class="chapter-arrow" aria-hidden="true">→</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================== GAMEPLAY -->
+    <section class="gameplay section section--alt" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">03</span>核心玩法 / 打 · 判 · 捡</p>
+            <h2 id="how-title">打起来要快。<br><span class="ink-gold">判起来，要慢半拍。</span></h2>
+          </div>
+          <p class="section-lead">射击是骨架，抉择才是关卡真正的大门。<br>走近闪烁的数据终端，它会给你三个选项——总有一个，看起来“好像也行”。</p>
+        </header>
+
+        <div class="play-layout">
+          <div class="terminal" id="terminalDemo" data-reveal>
+            <div class="terminal-bar">
+              <span class="terminal-id">DATA TERMINAL // 01</span>
+              <span class="terminal-status"><i aria-hidden="true"></i> 终端在线</span>
+            </div>
+            <div class="terminal-body">
+              <div class="terminal-chapter">
+                <span>第一章 · 刷单深渊</span>
+                <span class="terminal-kind">行动题</span>
+              </div>
+
+              <div class="terminal-chat">
+                <span class="chat-avatar" aria-hidden="true">群</span>
+                <div>
+                  <p class="chat-meta">群主 · 新消息</p>
+                  <blockquote>“新手单 29 返 35，已到账。<br>现在垫付 299，十分钟返 380。”</blockquote>
+                </div>
+              </div>
+
+              <h3 class="terminal-question">这一单，你接不接？</h3>
+              <p class="terminal-hint">选一个答案。这里点的每一步，都和游戏里一样有后果。</p>
+
+              <div class="terminal-options" id="terminalOptions" role="group" aria-label="刷单深渊抉择一选项">
+                <button class="choice" type="button" data-choice="refuse"><span class="choice-key" aria-hidden="true">A</span><span>拒绝垫付，举报该群</span></button>
+                <button class="choice" type="button" data-choice="pay"><span class="choice-key" aria-hidden="true">B</span><span>垫付 299，抢下大单</span></button>
+                <button class="choice" type="button" data-choice="small"><span class="choice-key" aria-hidden="true">C</span><span>先垫 29 元试试水</span></button>
+              </div>
+              <noscript><p class="terminal-noscript">互动答题需要启用 JavaScript；完整的 19 道抉择，都在下载的游戏里。</p></noscript>
+
+              <div class="terminal-result" id="terminalResult" role="status" aria-live="polite" tabindex="-1" hidden>
+                <div class="result-mark" aria-hidden="true"></div>
+                <div class="result-copy">
+                  <p class="result-kicker"></p>
+                  <p class="result-title"></p>
+                  <p class="result-explain"></p>
+                </div>
+                <div class="result-stats" aria-hidden="true"></div>
+              </div>
+
+              <div class="terminal-foot">
+                <button class="terminal-reset" id="terminalReset" type="button" hidden><span aria-hidden="true">↻</span> 再答一次</button>
+                <p>实机共 19 道抉择。<br>选项顺序与光标起点随机；答错后离开终端冷却，再回来可重答。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="play-side">
+            <article class="play-mini play-mini--hit" data-reveal>
+              <div class="mini-art">
+                <img src="assets/screenshots/weapon-sirens.webp" width="1480" height="756" loading="lazy" alt="实机画面：玩家手持连环举报阵列，四只警示喇叭正对前方。">
+              </div>
+              <div class="mini-copy">
+                <p class="mini-label"><span>打</span> / SHOOT</p>
+                <h3>四件道具，<br>没有一件是换皮枪。</h3>
+                <p>取证终端、反诈喇叭、连环举报阵列、净网脉冲净化器。造型、后坐、开火声，各自为战。</p>
+                <a class="text-link" href="#arsenal">进军械库 <span aria-hidden="true">→</span></a>
+              </div>
+            </article>
+
+            <article class="play-mini play-mini--pick" data-reveal>
+              <div class="pick-wrap" aria-hidden="true">
+                <div class="packet-glow"></div>
+                <svg class="packet-art" viewBox="0 0 96 128" shape-rendering="crispEdges">
+                  <path d="M8 18 48 4l40 14v86L48 124 8 104Z" fill="#0e1b2b"/>
+                  <path d="M16 24 48 12l32 12v70L48 112 16 94Z" fill="#ff505c"/>
+                  <path d="M16 24 48 12l32 12v70L48 112 16 94Z" fill="none" stroke="#ffd166" stroke-width="4"/>
+                  <path d="M16 24 48 48l32-24" fill="none" stroke="#ffd166" stroke-width="4"/>
+                  <path d="M48 48v64" stroke="#ffd166" stroke-width="2" opacity=".55"/>
+                  <rect x="36" y="58" width="24" height="24" fill="#ffd166"/>
+                  <path d="M42 64h12v4h-4v10h-4V68h-4Z" fill="#a82b35"/>
+                  <path d="M28 103h40" stroke="#ffd166" stroke-width="3" stroke-dasharray="4 4"/>
+                </svg>
+                <span class="pick-float pick-float--a">补给？</span>
+                <span class="pick-float pick-float--b">捡一下</span>
+              </div>
+              <div class="mini-copy">
+                <p class="mini-label"><span>捡</span> / PICK</p>
+                <h3>发光的东西，<br>不一定是补给。</h3>
+                <p>走廊角落里的红包，捡了之后，身后会冒出两只刷手。天上不会掉红包——这堂课，我们让你自己撞一次。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="rule-strip" role="group" data-reveal aria-label="抉择规则速览">
+          <div><span class="rule-tag rule-tag--mint">答对</span><p>防骗盾 +10，拿下一张钥匙卡，终端退休。</p></div>
+          <div><span class="rule-tag rule-tag--red">答错</span><p>警惕值 −15 / −20，召来伏兵；但不会锁死关卡。</p></div>
+          <div><span class="rule-tag rule-tag--gold">重答</span><p>离开终端冷却后再回来，答对才算数。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ ARSENAL -->
+    <section class="arsenal section" id="arsenal" aria-labelledby="arsenal-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">04</span>军械库 / THE ARSENAL</p>
+            <h2 id="arsenal-title">把“反诈”，<br><span class="ink-cyan">握在手里。</span></h2>
+          </div>
+          <p class="section-lead">没有换皮军火库。四件原创第一人称反诈道具，<br>从造型、动作到声音都为这个题材重做。</p>
+        </header>
+
+        <div class="arsenal-layout" id="arsenalDemo" data-reveal>
+          <div class="arsenal-stage">
+            <div class="stage-bar">
+              <span><i aria-hidden="true"></i> EQUIPPED / 实机演示</span>
+              <span id="arsenalSlot">SLOT 02</span>
+            </div>
+            <div class="stage-image">
+              <img id="arsenalImage" src="assets/screenshots/weapon-scanner.webp" width="1480" height="756" loading="lazy" alt="实机画面：证据链取证终端开火，镜片发出扫描光环。">
+            </div>
+            <p class="stage-caption"><span id="arsenalCaption">证据链取证终端 · 开火实机</span><span class="stage-stamp" aria-hidden="true">v1.8.0</span></p>
+          </div>
+
+          <div class="arsenal-side">
+            <div class="weapon-tabs" role="tablist" aria-label="选择反诈装备" aria-orientation="vertical">
+              <button class="weapon-tab" id="weaponTab1" type="button" role="tab" aria-selected="true" aria-controls="weaponPanel" tabindex="0"
+                data-name="证据链取证终端" data-slot="SLOT 02" data-desc="镜片扫描读码，线索弹点射稳、适合中距离。它是你从第一间房就带在身上的“证据链”。"
+                data-image="assets/screenshots/weapon-scanner.webp" data-caption="证据链取证终端 · 开火实机" data-alt="实机画面：证据链取证终端开火，镜片发出扫描光环。"
+                data-tags="初始自带|点射|中距离">
+                <span class="weapon-tab-no">01</span>
+                <span class="weapon-tab-text"><strong>证据链取证终端</strong><small>扫描读码 · 中距离点射</small></span>
+                <span class="weapon-tab-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="weapon-tab" id="weaponTab2" type="button" role="tab" aria-selected="false" aria-controls="weaponPanel" tabindex="-1"
+                data-name="反诈喇叭" data-slot="SLOT 03" data-desc="贴近一次公告广播，话术弹能放倒一片。17 条已确认喊话随机抽取，不会连续重复同一句。"
+                data-image="assets/screenshots/chapter-1.webp" data-caption="反诈喇叭 · 开火实机" data-alt="实机画面：反诈喇叭开火，喇叭口涌出声波弧线与火花。"
+                data-tags="第一章起|近距扇形|17 条喊话">
+                <span class="weapon-tab-no">02</span>
+                <span class="weapon-tab-text"><strong>反诈喇叭</strong><small>贴近广播 · 话术弹扇形清场</small></span>
+                <span class="weapon-tab-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="weapon-tab" id="weaponTab3" type="button" role="tab" aria-selected="false" aria-controls="weaponPanel" tabindex="-1"
+                data-name="连环举报阵列" data-slot="SLOT 04" data-desc="四只警示喇叭轮巡，连续发射线索弹，回执纸带一起打出去。火力更密，记得留出准星周围的空间。"
+                data-image="assets/screenshots/weapon-sirens.webp" data-caption="连环举报阵列 · 开火实机" data-alt="实机画面：连环举报阵列开火，四只红色警示喇叭与回执纸带占据画面下方。"
+                data-tags="第一章蓝门后|连发|高射速">
+                <span class="weapon-tab-no">03</span>
+                <span class="weapon-tab-text"><strong>连环举报阵列</strong><small>四嘴轮巡 · 连续发射线索弹</small></span>
+                <span class="weapon-tab-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="weapon-tab" id="weaponTab4" type="button" role="tab" aria-selected="false" aria-controls="weaponPanel" tabindex="-1"
+                data-name="净网脉冲净化器" data-slot="SLOT 05" data-desc="双叉线圈气流放电，持续发射净网能量弹。第二章起可捡到，终章起点还有保底一把。"
+                data-image="assets/screenshots/hero.webp" data-caption="净网脉冲净化器 · 开火实机" data-alt="实机画面：净网脉冲净化器开火，线圈之间爆出紫蓝色净网能量。"
+                data-tags="第二章起|高伤持续|净网能量">
+                <span class="weapon-tab-no">04</span>
+                <span class="weapon-tab-text"><strong>净网脉冲净化器</strong><small>双叉放电 · 持续输出净网能量</small></span>
+                <span class="weapon-tab-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
+
+            <div class="weapon-panel" id="weaponPanel" role="tabpanel" aria-labelledby="weaponTab1" tabindex="0">
+              <div class="weapon-panel-head"><span>装备档案</span><span id="weaponSlot">SLOT 02</span></div>
+              <h3 id="weaponName">证据链取证终端</h3>
+              <p id="weaponDesc">镜片扫描读码，线索弹点射稳、适合中距离。它是你从第一间房就带在身上的“证据链”。</p>
+              <ul class="weapon-tags" id="weaponTags">
+                <li>初始自带</li><li>点射</li><li>中距离</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== CAST -->
+    <section class="cast section section--alt" id="cast" aria-labelledby="cast-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">05</span>角色图鉴 / THE CAST</p>
+            <h2 id="cast-title">骗局有很多张脸。<br><span class="ink-red">这里，有十一张。</span></h2>
+          </div>
+          <p class="section-lead">从刷单群里那句“亲，在吗”，到电话那头的“王警官”。<br>每一种怪，都对应现实里的一套角色和话术。点开看看：它是谁，怎么打。</p>
+        </header>
+
+        <div class="cast-layout" id="castDemo" data-reveal>
+          <div class="cast-detail" id="castDetail" aria-live="polite" aria-atomic="true">
+            <div class="cast-detail-top"><span id="castIndex">01 / 11</span><span>数据妖魔档案</span></div>
+            <div class="cast-art">
+              <span class="cast-art-grid" aria-hidden="true"></span>
+              <img id="castImage" src="assets/cast/shill.png" width="171" height="165" alt="刷手的像素立绘：低头操作手机、身穿灰色连帽衫。">
+              <span class="cast-art-code" aria-hidden="true">FZ-01</span>
+            </div>
+            <div class="cast-detail-copy">
+              <p class="cast-real" id="castReal">刷单群里那句“亲，在吗”</p>
+              <h3 id="castName">刷手</h3>
+              <div class="cast-tactic"><span>怎么打 / TACTIC</span><p id="castTactic">三段手机连射；别站开阔处对枪。</p></div>
+            </div>
+          </div>
+
+          <div class="cast-grid" role="group" aria-label="选择要查看的角色">
+            <button class="cast-card is-active" type="button" aria-pressed="true" data-cast="shill" data-index="01" data-name="刷手" data-real="刷单群里那句“亲，在吗”" data-tactic="三段手机连射；别站开阔处对枪。" data-image="assets/cast/shill.png" data-alt="刷手的像素立绘：低头操作手机、身穿灰色连帽衫。" data-accent="#55dff2">
+              <span class="cast-card-art"><img src="assets/cast/shill.png" width="171" height="165" loading="lazy" alt=""></span><span class="cast-card-name">刷手</span><span class="cast-card-no">01</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="runner" data-index="02" data-name="跑分马仔" data-real="收你的卡、走你流水的“兼职”" data-tactic="远距三连、贴脸两连；保持中距离。" data-image="assets/cast/runner.png" data-alt="跑分马仔的像素立绘：红色棒球帽，一手持卡一手持手机。" data-accent="#ffc44d">
+              <span class="cast-card-art"><img src="assets/cast/runner.png" width="138" height="180" loading="lazy" alt=""></span><span class="cast-card-name">跑分马仔</span><span class="cast-card-no">02</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="scalper" data-index="03" data-name="黄牛" data-real="倒票、倒号、倒皮肤" data-tactic="抛红包雷、近身抓；抬手就横移。" data-image="assets/cast/scalper.png" data-alt="黄牛的像素立绘：壮硕的身形，怀抱一叠票券。" data-accent="#ff7d66">
+              <span class="cast-card-art"><img src="assets/cast/scalper.png" width="135" height="177" loading="lazy" alt=""></span><span class="cast-card-name">黄牛</span><span class="cast-card-no">03</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="broker" data-index="04" data-name="黑市掮客" data-real="抽成后失联的中间人" data-tactic="蓄力冲撞；侧移让开，再回身打。" data-image="assets/cast/broker.png" data-alt="黑市掮客的像素立绘：深色西装，一手夹着现金。" data-accent="#6de7a0">
+              <span class="cast-card-art"><img src="assets/cast/broker.png" width="141" height="177" loading="lazy" alt=""></span><span class="cast-card-name">黑市掮客</span><span class="cast-card-no">04</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="fakecop" data-index="05" data-name="假警察" data-real="电话里那位“王警官”" data-tactic="追踪通缉令会拐弯；绕柱断锁定。" data-image="assets/cast/fakecop.png" data-alt="假警察的像素立绘：蓝色警服、白色大檐帽，手持对讲机。" data-accent="#7bb7ff">
+              <span class="cast-card-art"><img src="assets/cast/fakecop.png" width="150" height="186" loading="lazy" alt=""></span><span class="cast-card-name">假警察</span><span class="cast-card-no">05</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="chairman" data-index="06" data-name="影子会长" data-real="每章背后出钱的人" data-tactic="800 血，半血召唤；三章三种签名招：红包雷、传送、追踪。" data-image="assets/cast/chairman.png" data-alt="影子会长的像素立绘：红黑长袍、白色面具、金色项链。" data-accent="#ff5d6c">
+              <span class="cast-card-art"><img src="assets/cast/chairman.png" width="213" height="321" loading="lazy" alt=""></span><span class="cast-card-name">影子会长</span><span class="cast-card-no">06</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="linker" data-index="07" data-name="引流客" data-real="发链接把你拉进群的手" data-tactic="扇形链接弹＋召无人机；先清无人机。" data-image="assets/cast/linker.png" data-alt="引流客的像素立绘：戴兜帽，手持发光的手机。" data-accent="#ffc44d">
+              <span class="cast-card-art"><img src="assets/cast/linker.png" width="102" height="180" loading="lazy" alt=""></span><span class="cast-card-name">引流客</span><span class="cast-card-no">07</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="carder" data-index="08" data-name="卡农" data-real="收卡的二道贩子" data-tactic="半透明突袭，近战偷你弹药（不碰钥匙）；别贴脸。" data-image="assets/cast/carder.png" data-alt="卡农的像素立绘：紫色兜帽斗篷，苍白的脸，怀抱一叠银行卡。" data-accent="#a897ff">
+              <span class="cast-card-art"><img src="assets/cast/carder.png" width="96" height="183" loading="lazy" alt=""></span><span class="cast-card-name">卡农</span><span class="cast-card-no">08</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="ledger" data-index="09" data-name="账房" data-real="水房里洗钱的那位" data-tactic="追踪流水弹；保持移动、用掩体。" data-image="assets/cast/ledger.png" data-alt="账房的像素立绘：灰白头发，绿色西装，手指向前方。" data-accent="#ff9e55">
+              <span class="cast-card-art"><img src="assets/cast/ledger.png" width="147" height="177" loading="lazy" alt=""></span><span class="cast-card-name">账房</span><span class="cast-card-no">09</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="unsealer" data-index="10" data-name="解封匠" data-real="给诈骗续命的技术" data-tactic="回血、复活视线内的尸体；看不到就不会触发，优先集火。" data-image="assets/cast/unsealer.png" data-alt="解封匠的像素立绘：橙铜色护甲、深色面罩，手持工具。" data-accent="#6de7a0">
+              <span class="cast-card-art"><img src="assets/cast/unsealer.png" width="144" height="177" loading="lazy" alt=""></span><span class="cast-card-name">解封匠</span><span class="cast-card-no">10</span>
+            </button>
+            <button class="cast-card" type="button" aria-pressed="false" data-cast="weaver" data-index="11" data-name="织网人" data-real="最后那张网的持有者" data-tactic="2400 血、三阶段。先答三座护盾塔，答对破盾，抓住破绽集中输出。" data-image="assets/cast/weaver.png" data-alt="织网人的像素立绘：银白色面具、红色横条眼部、蜘蛛般伸展的机械臂。" data-accent="#ff5d6c">
+              <span class="cast-card-art"><img src="assets/cast/weaver.png" width="270" height="282" loading="lazy" alt=""></span><span class="cast-card-name">织网人</span><span class="cast-card-no">11</span>
+            </button>
+            <a class="cast-more" href="#download">
+              <span class="cast-more-plus" aria-hidden="true">＋</span>
+              <strong>更多档案</strong>
+              <small>图鉴、案例与成就在游戏内「行动档案」</small>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ GALLERY -->
+    <section class="gallery section" id="gallery" aria-labelledby="gallery-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">06</span>实机画廊 / FIELD FOOTAGE</p>
+            <h2 id="gallery-title">不靠概念图，<br><span class="ink-cyan">就看现在能玩到的。</span></h2>
+          </div>
+          <p class="section-lead">以下画面全部截取自 v1.8.0。<br>点开看大图，也可以先听一段标题曲《净网追缉》。</p>
+        </header>
+
+        <div class="gallery-top" data-reveal>
+          <button class="shot shot--big" type="button" data-full="assets/screenshots/chapter-4.webp" data-caption="第四章 · 终局织网人 — 潜入核心数据塔">
+            <img src="assets/screenshots/chapter-4.webp" width="1480" height="756" loading="lazy" alt="第四章核心数据塔的蓝光服务器长廊，玩家手持连环举报阵列。">
+            <span class="shot-info"><small>第四章 · 终局织网人</small><strong>潜入核心数据塔</strong></span>
+            <span class="shot-zoom" aria-hidden="true">↗</span>
+          </button>
+          <button class="shot" type="button" data-full="assets/screenshots/chapter-2.webp" data-caption="第二章 · 装备黑市 — 霓虹夜市里的反诈喇叭">
+            <img src="assets/screenshots/chapter-2.webp" width="1480" height="756" loading="lazy" alt="第二章霓虹夜市大厅，玩家手持反诈喇叭面对黑市敌人。">
+            <span class="shot-info"><small>第二章 · 装备黑市</small><strong>霓虹夜市</strong></span>
+            <span class="shot-zoom" aria-hidden="true">↗</span>
+          </button>
+          <button class="shot" type="button" data-full="assets/screenshots/chapter-3.webp" data-caption="第三章 · 警服幻影 — 贴满伪造通缉令的假警局">
+            <img src="assets/screenshots/chapter-3.webp" width="1480" height="756" loading="lazy" alt="第三章假警局走廊，墙上贴着伪造通缉令，玩家手持证据链取证终端。">
+            <span class="shot-info"><small>第三章 · 警服幻影</small><strong>假警局走廊</strong></span>
+            <span class="shot-zoom" aria-hidden="true">↗</span>
+          </button>
+        </div>
+
+        <div class="gallery-bottom" data-reveal>
+          <button class="shot" type="button" data-full="assets/screenshots/chapter-1.webp" data-caption="第一章 · 刷单深渊 — 反诈喇叭，开火">
+            <img src="assets/screenshots/chapter-1.webp" width="1480" height="756" loading="lazy" alt="第一章分拣大厅，反诈喇叭开火，喇叭口出现声波弧线。">
+            <span class="shot-info"><small>第一章 · 刷单深渊</small><strong>反诈喇叭，开火</strong></span>
+            <span class="shot-zoom" aria-hidden="true">↗</span>
+          </button>
+          <button class="shot" type="button" data-full="assets/screenshots/gallery-review.webp" data-caption="终章 · 结案点评 — 看看这一局，你带走了什么">
+            <img src="assets/screenshots/gallery-review.webp" width="1480" height="756" loading="lazy" alt="终章结案点评界面：档案分 87，反诈称号「反诈精英」，用时 00:53。">
+            <span class="shot-info"><small>终章 · 结案点评</small><strong>这局，你带走了什么</strong></span>
+            <span class="shot-zoom" aria-hidden="true">↗</span>
+          </button>
+          <button class="shot" type="button" data-full="assets/screenshots/hero.webp" data-caption="第一章 · 刷单深渊 — 净网脉冲净化器开火">
+            <img src="assets/screenshots/hero.webp" width="1480" height="756" loading="lazy" alt="第一章分拣大厅，净网脉冲净化器开火，双叉线圈间爆出紫蓝色净网能量。">
+            <span class="shot-info"><small>第一章 · 刷单深渊</small><strong>净网脉冲，开火</strong></span>
+            <span class="shot-zoom" aria-hidden="true">↗</span>
+          </button>
+        </div>
+
+        <div class="tune-card" data-reveal>
+          <div class="tune-copy">
+            <p class="eyebrow eyebrow-small">主题曲 / ORIGINAL SOUNDTRACK</p>
+            <h3>净网追缉</h3>
+            <p>104 BPM · D 小调 · 9 轨 · 83 秒</p>
+          </div>
+          <div class="equalizer" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <button class="tune-toggle" id="tuneToggle" type="button" aria-pressed="false" aria-label="播放主题曲《净网追缉》">
+            <span class="tune-icon" aria-hidden="true"><span class="icon-play">▶</span><span class="icon-pause">❚❚</span></span>
+            <span class="tune-toggle-copy"><strong>试听主题曲</strong><small>游戏内标题曲 · 本地音频</small></span>
+          </button>
+          <audio id="tuneAudio" src="assets/audio/net-pursuit.ogg" preload="none"></audio>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ DOWNLOAD -->
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="hazard" aria-hidden="true"></div>
+      <div class="container">
+        <div class="download-inner" data-reveal>
+          <div class="download-main">
+            <p class="eyebrow eyebrow-ink"><span class="eyebrow-num">07</span>行动开始 / GET THE GAME</p>
+            <h2 id="download-title">现在，<br>轮到你净网。</h2>
+            <p class="download-lead">v1.8.0 最终重发版。下载、解压、双击，就能开始四章行动。</p>
+            <a class="button-download" href="https://github.com/Fiagainster/anti-fraud-warrior/releases/download/v1.8.0/fanzha-demo-v1.8.0.zip">
+              <span class="button-download-icon" aria-hidden="true">↓</span>
+              <span><strong>免费下载 v1.8.0</strong><small>ZIP · 100.5 MB · 解压即玩</small></span>
+            </a>
+            <p class="download-links"><a href="https://github.com/Fiagainster/anti-fraud-warrior/releases/tag/v1.8.0" target="_blank" rel="noopener">在 GitHub 查看发行说明 <span aria-hidden="true">↗</span></a><a href="https://github.com/Fiagainster/anti-fraud-warrior" target="_blank" rel="noopener">开源仓库 <span aria-hidden="true">↗</span></a></p>
+            <p class="download-req">Windows 10 / 11 · 64 位 <span>·</span> 无需安装 <span>·</span> 无需联网</p>
+          </div>
+
+          <div class="download-side">
+            <div class="launch-card">
+              <p class="launch-title">三步开始</p>
+              <ol class="launch-steps">
+                <li><span>01</span><p><strong>下载 ZIP</strong><small>完整下载到本地</small></p></li>
+                <li><span>02</span><p><strong>完整解压</strong><small>不要在压缩包里直接运行</small></p></li>
+                <li><span>03</span><p><strong>双击「反诈战士启动器.exe」</strong><small>包内自带引擎与全部资源</small></p></li>
+              </ol>
+            </div>
+            <dl class="download-file">
+              <div><dt>版本</dt><dd>v1.8.0 · 最终重发版</dd></div>
+              <div><dt>文件大小</dt><dd>100.5 MB（100,495,633 字节）</dd></div>
+              <div><dt>许可证</dt><dd>GPL-3.0 · 免费开源</dd></div>
+              <div class="checksum-row">
+                <dt>SHA-256</dt>
+                <dd><code id="checksumText">AB07A054C8744669A4064382DBC6F392FF3715658B6D2F5405490E83F8F6A07A</code><button class="copy-btn" id="copyChecksum" type="button" aria-label="复制 SHA-256 校验值">复制</button></dd>
+              </div>
+            </dl>
+            <p class="mac-note">macOS 玩家：需自备 UZDoom 5.0.3，使用包内 <code>run-mac.command</code> 启动，详见 <a href="https://github.com/Fiagainster/anti-fraud-warrior/blob/main/docs/Mac%E9%80%82%E9%85%8D.md" target="_blank" rel="noopener">Mac 适配说明 <span aria-hidden="true">↗</span></a>。</p>
+          </div>
+
+          <span class="download-seal" aria-hidden="true">免费<br>开源</span>
+        </div>
+      </div>
+      <div class="hazard" aria-hidden="true"></div>
+    </section>
+
+    <!-- ================================================================= FAQ -->
+    <section class="faq section" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="faq-layout">
+          <header class="faq-head" data-reveal>
+            <p class="eyebrow"><span class="eyebrow-num">08</span>常见问题 / FAQ</p>
+            <h2 id="faq-title">出发前，<br><span class="ink-cyan">你可能还想问。</span></h2>
+            <p class="section-lead">还有别的问题？去 <a href="https://github.com/Fiagainster/anti-fraud-warrior/issues" target="_blank" rel="noopener">GitHub Issues</a> 留一句。或者，先下下来打一局。</p>
+          </header>
+
+          <div class="faq-list" data-reveal>
+            <details name="faq" open>
+              <summary><span class="faq-no">01</span><span>这游戏到底像什么？</span><i aria-hidden="true"></i></summary>
+              <div class="faq-answer"><p>像 1993 年的 Doom：跑得快、边跑边打、四章关卡、约 20–40 分钟。只是你手里的“武器”换成了取证终端、反诈喇叭、连环举报阵列和净网脉冲净化器，而敌人是现实骗局的化身。</p></div>
+            </details>
+            <details name="faq">
+              <summary><span class="faq-no">02</span><span>答错题会卡关吗？</span><i aria-hidden="true"></i></summary>
+              <div class="faq-answer"><p>不会。答错会扣警惕值并召来伏兵，离开终端冷却后再回来可以重答；只有答对才拿钥匙卡。终章护盾题答错时，织网人会停火等你清掉伏兵，再回来答对才算破盾。</p></div>
+            </details>
+            <details name="faq">
+              <summary><span class="faq-no">03</span><span>需要什么配置？</span><i aria-hidden="true"></i></summary>
+              <div class="faq-answer"><p>Windows 10 / 11 64 位即可，不需要独显、运行库或联网。安装包自带 UZDoom 5.0.3、Freedoom 与全部内容。macOS 需要自备 UZDoom 5.0.3，详见 <a href="https://github.com/Fiagainster/anti-fraud-warrior/blob/main/docs/Mac%E9%80%82%E9%85%8D.md" target="_blank" rel="noopener">Mac 适配说明</a>。</p></div>
+            </details>
+            <details name="faq">
+              <summary><span class="faq-no">04</span><span>真的免费吗？开源吗？</span><i aria-hidden="true"></i></summary>
+              <div class="faq-answer"><p>完全免费，无广告、无内购。代码与自制内容以 GPL-3.0 开放，第三方引擎和素材许可见压缩包内 <code>LICENSES/</code> 目录与仓库中的致谢登记。</p></div>
+            </details>
+            <details name="faq">
+              <summary><span class="faq-no">05</span><span>它是官方反诈宣传吗？</span><i aria-hidden="true"></i></summary>
+              <div class="faq-answer"><p>这是一款独立制作的反诈科普游戏，不代表任何机关。反诈内容仅供宣传教育参考，具体案件处置以公安机关为准。遇到可疑来电，请先挂断，拨打 <strong>96110</strong> 核实；紧急情况请拨 <strong>110</strong>。</p></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <a class="brand brand--footer" href="#top" aria-label="回到顶部">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 1.8 3.7 5.3v6.1c0 5.1 3.3 8.9 8.3 10.8 5-1.9 8.3-5.7 8.3-10.8V5.3L12 1.8Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m7.8 11.9 2.9 2.9 5.5-6.4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+          </svg>
+          <span class="brand-name">反诈战士</span><span class="brand-sub">净网行动</span>
+        </a>
+        <p class="footer-tagline">打起来是 Doom，判断起来，是反诈。</p>
+      </div>
+
+      <div class="footer-grid">
+        <div class="footer-about">
+          <p>一款用 UZDoom 引擎制作的中文反诈主题 FPS。四章可玩、免费开源、解压即玩。</p>
+          <p class="footer-disclaimer">反诈内容仅供宣传教育参考，具体案件处置以公安机关为准。<br>反诈战士 © 2026 · 代码与自制内容采用 <a href="https://github.com/Fiagainster/anti-fraud-warrior/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> 许可。</p>
+        </div>
+
+        <nav class="footer-nav" aria-label="页脚导航">
+          <a href="#brief">案卷</a><a href="#chapters">四章战役</a><a href="#how">核心玩法</a><a href="#arsenal">军械库</a><a href="#cast">角色图鉴</a><a href="#gallery">实机画廊</a><a href="#download">下载游戏</a>
+        </nav>
+
+        <div class="footer-emergency">
+          <span class="emergency-label">可疑来电 · 先挂断，再核实</span>
+          <a class="emergency-number" href="tel:96110">96110</a>
+          <span class="emergency-note">紧急情况请拨 <a href="tel:110">110</a></span>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>引擎 UZDoom 5.0.3 · IWAD Freedoom 0.13.0</span>
+        <span>字体 Fusion Pixel 12px / ZCOOL QingKe HuangYou（SIL OFL）</span>
+        <span>实机画面截取自 v1.8.0</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="实机画面大图">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" id="lightboxClose" type="button" aria-label="关闭大图">×</button>
+      <button class="lightbox-nav lightbox-prev" id="lightboxPrev" type="button" aria-label="上一张">←</button>
+      <figure class="lightbox-figure">
+        <img id="lightboxImage" src="assets/screenshots/chapter-4.webp" width="1480" height="756" alt="">
+        <figcaption><span id="lightboxCaption"></span><span id="lightboxCount"></span></figcaption>
+      </figure>
+      <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" aria-label="下一张">→</button>
+    </div>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
